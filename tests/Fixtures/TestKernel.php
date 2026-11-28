@@ -17,7 +17,10 @@ use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Tollbooth\Tests\Fixtures\Correlation\FakeWorkflows;
 use Tollbooth\TollboothBundle;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
 final class TestKernel extends Kernel
 {
@@ -193,6 +196,11 @@ final class TestKernel extends Kernel
         }
         if ('monitoring' === $this->environment) {
             $services->load('Tollbooth\\Tests\\Fixtures\\Health\\', __DIR__.'/Health/');
+            $services->set(FakeWorkflows::class)
+                ->args([tagged_iterator('switchyard.cause_provider')])
+                ->tag('kernel.event_listener', ['event' => 'kernel.controller', 'method' => 'onController'])
+                ->tag('switchyard.caused_objects_provider')
+                ->tag('switchyard.reference_resolver');
             $services->set('clock', MockClock::class)->args([self::NOW, 'UTC'])->public();
             $services->set('tollbooth.test_connection', Connection::class)
                 ->factory([DriverManager::class, 'getConnection'])

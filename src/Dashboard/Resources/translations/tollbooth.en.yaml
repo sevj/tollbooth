@@ -278,6 +278,8 @@ dashboard:
     headers_note: rebuilt from what was recorded
     body: Response body
     body_not_stored: Response bodies are not stored.
+    started: Started
+    started_note: launched by this call in the other products
   changes:
     kind:
       breaking: breaking

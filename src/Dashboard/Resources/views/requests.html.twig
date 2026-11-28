@@ -82,6 +82,16 @@
 </div>
 </div>
 
+{% if started is not empty %}
+<div class="cd-block flush" data-started>
+<div class="cd-sub pad"><span>{{ 'dashboard.requests.started'|trans }}</span><span class="sy-m sy-mu">{{ 'dashboard.requests.started_note'|trans }}</span></div>
+<div class="sy-feed">
+{% for object in started %}<div class="sy-feed-row" style="grid-template-columns: 10px minmax(0, 1fr)"><span class="sy-dot neutral"></span><span>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}{{ object.label }}{% endif %}</span></div>
+{% endfor %}
+</div>
+</div>
+{% endif %}
+
 <div class="cd-block">
 <div class="cd-sub"><span>{{ 'dashboard.requests.pipeline'|trans }}</span><span class="sy-m sy-mu">{% if detail.stoppedAt %}{{ 'dashboard.requests.stopped'|trans({'%step%': ('dashboard.endpoint.step.' ~ detail.stoppedAt)|trans}) }} · {% endif %}{{ call.duration|round(1) }} ms</span></div>
 {% for step in detail.pipeline %}

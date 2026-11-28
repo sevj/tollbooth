@@ -7,6 +7,7 @@ namespace Tollbooth;
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
 use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
+use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
@@ -90,11 +91,13 @@ use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Dashboard\Map\MapBuilder;
 use Tollbooth\Dashboard\Map\Thresholds;
 use Tollbooth\Dashboard\Models\ModelCatalogFactory;
+use Tollbooth\Dashboard\Requests\StartedObjects;
 use Tollbooth\Dashboard\Shell;
 use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
 use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
 use Tollbooth\Dashboard\Suite\TollboothNavigation;
 use Tollbooth\Dashboard\Suite\TollboothProduct;
+use Tollbooth\Dashboard\Suite\TollboothReferenceResolver;
 use Tollbooth\Dashboard\Suite\TollboothSearchProvider;
 use Tollbooth\Dashboard\Suite\TollboothSummaryProvider;
 use Tollbooth\Dashboard\Traffic\NoCalls;
@@ -986,9 +989,21 @@ final class TollboothBundle extends AbstractBundle
                     service('twig'),
                     $config['auth']['api_key_header'],
                     service('clock')->nullOnInvalid(),
+                    service(StartedObjects::class),
                 ])
                 ->public()
                 ->tag('controller.service_arguments');
+            $services->set(StartedObjects::class)
+                ->args([
+                    tagged_iterator('switchyard.caused_objects_provider'),
+                    tagged_iterator('switchyard.reference_resolver'),
+                    service('logger')->nullOnInvalid(),
+                ]);
+            if (interface_exists(ObjectReferenceResolverInterface::class)) {
+                $services->set(TollboothReferenceResolver::class)
+                    ->args([service(CallReaderInterface::class), service(GroupCatalog::class), service('router'), service(DashboardAccess::class)])
+                    ->tag('switchyard.reference_resolver');
+            }
         }
         if ($config['docs']['enabled']) {
             $services->set(ModelCatalogFactory::class)

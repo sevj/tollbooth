@@ -14,6 +14,7 @@ use Tollbooth\Core\Metadata\EndpointMetadata;
 use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Dashboard\Requests\CallDetail;
 use Tollbooth\Dashboard\Requests\RequestFilter;
+use Tollbooth\Dashboard\Requests\StartedObjects;
 use Tollbooth\Dashboard\Shell;
 use Tollbooth\Monitoring\CallBreakdownInterface;
 use Tollbooth\Monitoring\CallQuery;
@@ -37,6 +38,7 @@ final readonly class RequestsController
         private Environment $twig,
         private string $apiKeyHeader = 'X-Api-Key',
         private ?ClockInterface $clock = null,
+        private ?StartedObjects $started = null,
     ) {
     }
 
@@ -61,6 +63,7 @@ final readonly class RequestsController
             'names' => $this->names($group),
             'prefix' => $this->groups->pathPrefix(),
             'curl' => null === $selected ? null : $this->curl($request, $selected, $this->endpoint($group, $selected->endpoint)),
+            'started' => null === $selected || null === $this->started ? [] : $this->started->of($selected),
             'last' => self::lastRecorded($rows),
             'older' => \count($rows) >= self::PAGE ? end($rows)->id : null,
         ]), headers: ['Cache-Control' => 'no-store']);
