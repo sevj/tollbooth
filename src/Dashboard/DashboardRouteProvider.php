@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tollbooth\Dashboard;
 
 use Switchyard\Ui\Asset\AssetRoutes;
+use Symfony\Bundle\FrameworkBundle\Controller\RedirectController;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 use Tollbooth\Core\Routing\RouteProviderInterface;
@@ -102,7 +103,7 @@ final readonly class DashboardRouteProvider implements RouteProviderInterface
             ));
         }
         if (self::LEGACY_PATH !== $base) {
-            $routes->add(self::LEGACY.'home', new Route(self::LEGACY_PATH, ['_controller' => HomeController::class], methods: ['GET']));
+            $routes->add(self::LEGACY.'home', new Route(self::LEGACY_PATH, ['_controller' => RedirectController::class.'::urlRedirectAction', 'path' => '' === $base ? '/' : $base, 'permanent' => true], methods: ['GET']));
         }
 
         $routes->remove(array_merge(

@@ -35,7 +35,7 @@ final class DashboardTest extends FunctionalTestCase
         $client = self::createClient();
 
         foreach ([
-            '/_tollbooth' => '/switchyard/tollbooth/default/map',
+            '/_tollbooth' => '/switchyard/tollbooth',
             '/_tollbooth/map/default?range=1h' => '/switchyard/tollbooth/default/map?range=1h',
             '/_tollbooth/endpoints/default/get_thing' => '/switchyard/tollbooth/default/endpoints/get_thing',
             '/_tollbooth/status/default' => '/switchyard/tollbooth/default/health',
@@ -43,10 +43,6 @@ final class DashboardTest extends FunctionalTestCase
             '/switchyard/tollbooth/consumers/default/acme' => '/switchyard/tollbooth/default/consumers/acme',
         ] as $old => $new) {
             $client->request('GET', $old);
-            if ('/_tollbooth' === $old) {
-                self::assertResponseRedirects('/switchyard/tollbooth/default/map', 302);
-                continue;
-            }
             self::assertResponseRedirects($new, 301, $old);
         }
 
