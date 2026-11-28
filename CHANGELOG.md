@@ -15,6 +15,12 @@ of `README.md` for the definition of the public API.
   Buttons a user may not use are hidden and their routes answer 403. The default, `open`, keeps today's
   behaviour: whoever the firewall lets in can do everything. `roles` needs symfony/security-bundle; the
   roles come from switchyard-kit's user management or from the host's role hierarchy.
+- Tollbooth's card on the Switchyard suite's home page (`/switchyard`) shows today's requests and error
+  rate (or the number of endpoints when monitoring is off) and the active API keys, then up to three lines:
+  breaking changes since the last contract snapshot, endpoints failing today above
+  `tollbooth.health.error_rate`, and keys expiring within `tollbooth.health.key_expiry_days`. Each one
+  links to its dashboard screen. With `tollbooth.dashboard.access: roles`, users without a Tollbooth role
+  get an empty card.
 
 ### Changed
 - The dashboard is drawn with [switchyard-ui](https://github.com/sevj/switchyard-ui), the shared look of the

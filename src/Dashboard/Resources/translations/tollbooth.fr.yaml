@@ -529,3 +529,13 @@ dashboard:
     auto: auto
     light: clair
     dark: sombre
+  suite:
+    summary:
+      requests_today: Requêtes aujourd'hui
+      error_rate: Taux d'erreur
+      endpoints: Endpoints
+      api_keys: Clés d'API actives
+      breaking: '{1}1 changement cassant depuis %version%|]1,Inf[%count% changements cassants depuis %version%'
+      breaking_in: '{1}%group% : 1 changement cassant depuis %version%|]1,Inf[%group% : %count% changements cassants depuis %version%'
+      failing: '%endpoint% en échec, %rate% d''erreurs aujourd''hui'
+      expiring: 'La clé %name% expire bientôt'

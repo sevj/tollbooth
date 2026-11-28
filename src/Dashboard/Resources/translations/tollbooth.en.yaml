@@ -529,3 +529,13 @@ dashboard:
     auto: auto
     light: light
     dark: dark
+  suite:
+    summary:
+      requests_today: Requests today
+      error_rate: Error rate
+      endpoints: Endpoints
+      api_keys: Active API keys
+      breaking: '{1}1 breaking change since %version%|]1,Inf[%count% breaking changes since %version%'
+      breaking_in: '{1}%group%: 1 breaking change since %version%|]1,Inf[%group%: %count% breaking changes since %version%'
+      failing: '%endpoint% failing, %rate% errors today'
+      expiring: 'Key %name% expires soon'

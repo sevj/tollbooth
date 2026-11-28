@@ -7,6 +7,7 @@ namespace Tollbooth;
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
+use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Switchyard\Ui\Form\FormGuard;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\Console\Application;
@@ -90,6 +91,7 @@ use Tollbooth\Dashboard\Shell;
 use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
 use Tollbooth\Dashboard\Suite\TollboothNavigation;
 use Tollbooth\Dashboard\Suite\TollboothProduct;
+use Tollbooth\Dashboard\Suite\TollboothSummaryProvider;
 use Tollbooth\Dashboard\Traffic\NoCalls;
 use Tollbooth\Dashboard\Traffic\TrafficReader;
 use Tollbooth\Dashboard\Twig\DashboardExtension;
@@ -864,6 +866,23 @@ final class TollboothBundle extends AbstractBundle
             $services->set(TollboothHealthProvider::class)
                 ->args([service(HealthRunner::class), service(GroupCatalog::class), service('router')])
                 ->tag('switchyard.health');
+        }
+        $changes = $config['changes']['enabled'] && $config['docs']['enabled'] ? service(ContractChanges::class) : null;
+        if (interface_exists(ProductSummaryProviderInterface::class)) {
+            $services->set(TollboothSummaryProvider::class)
+                ->args([
+                    service(DashboardAccess::class),
+                    service(GroupCatalog::class),
+                    service(Thresholds::class),
+                    service('router'),
+                    service('translator'),
+                    $monitoring ? service(CallReaderInterface::class) : null,
+                    service(ApiKeyProviderInterface::class),
+                    $changes,
+                    $config['health']['key_expiry_days'],
+                    service('clock')->nullOnInvalid(),
+                ])
+                ->tag('switchyard.summary');
         }
         if ($config['changes']['enabled'] && $config['docs']['enabled']) {
             $services->set(ContractChanges::class)

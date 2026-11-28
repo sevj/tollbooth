@@ -1,0 +1,149 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tollbooth\Tests\Unit\Dashboard;
+
+use PHPUnit\Framework\TestCase;
+use Switchyard\Kit\Navigation\Tone;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Translation\Loader\YamlFileLoader;
+use Symfony\Component\Translation\Translator;
+use Tollbooth\Auth\ApiKey\ApiKey;
+use Tollbooth\Auth\ApiKey\ListableApiKeyProviderInterface;
+use Tollbooth\Core\Metadata\EndpointRegistry;
+use Tollbooth\Dashboard\Access\DashboardAccess;
+use Tollbooth\Dashboard\DashboardRouteProvider;
+use Tollbooth\Dashboard\GroupCatalog;
+use Tollbooth\Dashboard\Map\Thresholds;
+use Tollbooth\Dashboard\Suite\TollboothSummaryProvider;
+use Tollbooth\Monitoring\CallQuery;
+use Tollbooth\Monitoring\CallReaderInterface;
+use Tollbooth\Monitoring\LatencyHistogram;
+use Tollbooth\Monitoring\Stats;
+
+final class SuiteProvidersTest extends TestCase
+{
+    private const string NOW = '2026-11-28 15:00:00';
+
+    public function testTheSummaryShowsTodaysTrafficThenFailingEndpointsAndKeysAboutToExpire(): void
+    {
+        $calls = self::calls([
+            new Stats('tollbooth_list_orders', 'default', 900, 10, 0, 0, 0.0, 0.0, array_fill(0, LatencyHistogram::buckets(), 0)),
+            new Stats('tollbooth_get_order', 'default', 100, 30, 10, 0, 0.0, 0.0, array_fill(0, LatencyHistogram::buckets(), 0)),
+        ]);
+        $summary = new TollboothSummaryProvider(new DashboardAccess(), self::catalog(), new Thresholds(), self::urls(), self::translator('fr'), $calls, self::keys(), null, 14, new MockClock(self::NOW));
+
+        $result = $summary->summary();
+
+        self::assertSame(['Requêtes aujourd\'hui', 'Taux d\'erreur', 'Clés d\'API actives'], array_map(static fn ($figure): string => $figure->label, $result->figures));
+        self::assertSame(["1\u{202F}000", '5%', '2'], array_map(static fn ($figure): string => $figure->value, $result->figures));
+        self::assertNull($result->figures[1]->tone);
+        self::assertSame([
+            'GET /api/orders/{id} en échec, 40% d\'erreurs aujourd\'hui',
+            'La clé partner expire bientôt',
+        ], array_map(static fn ($line): string => $line->text, $result->lines));
+        self::assertSame('/switchyard/tollbooth/default/endpoints/get_order', $result->lines[0]->url);
+        self::assertSame(Tone::Warning, $result->lines[1]->tone);
+        self::assertEquals(new \DateTimeImmutable('2026-12-05'), $result->lines[1]->at);
+    }
+
+    public function testTheSummaryCountsEndpointsWithoutMonitoringAndHidesFromUsersWithoutTheViewerRole(): void
+    {
+        $summary = new TollboothSummaryProvider(new DashboardAccess(), self::catalog(), new Thresholds(), self::urls(), self::translator(), clock: new MockClock(self::NOW));
+        self::assertSame(['Endpoints' => '3'], array_column(array_map(static fn ($figure): array => [$figure->label, $figure->value], $summary->summary()->figures), 1, 0));
+
+        $hidden = new TollboothSummaryProvider(self::denied(), self::catalog(), new Thresholds(), self::urls(), self::translator(), keys: self::keys());
+        self::assertSame([], $hidden->summary()->figures);
+    }
+
+    private static function catalog(): GroupCatalog
+    {
+        $endpoint = static fn (string $name, string $method, string $path): array => [
+            'name' => $name, 'method' => $method, 'path' => $path, 'status' => 200, 'serviceId' => $name, 'class' => self::class, 'file' => __FILE__,
+            'requirements' => [], 'group' => 'default', 'envelope' => 'plain', 'case' => 'preserve', 'auth' => ['anonymous'], 'scopes' => [], 'limits' => [], 'deprecation' => null,
+        ];
+
+        return new GroupCatalog(new EndpointRegistry([
+            $endpoint('list_orders', 'GET', '/orders'),
+            $endpoint('get_order', 'GET', '/orders/{id}'),
+            $endpoint('delete_order', 'DELETE', '/orders/{id}'),
+        ]), [], '/api');
+    }
+
+    private static function urls(): UrlGenerator
+    {
+        return new UrlGenerator((new DashboardRouteProvider())->routes(), new RequestContext());
+    }
+
+    private static function translator(string $locale = 'en'): Translator
+    {
+        $translator = new Translator($locale);
+        $translator->addLoader('yaml', new YamlFileLoader());
+        foreach (['en', 'fr'] as $language) {
+            $translator->addResource('yaml', \dirname(__DIR__, 3).'/src/Dashboard/Resources/translations/tollbooth.'.$language.'.yaml', $language, 'tollbooth');
+        }
+
+        return $translator;
+    }
+
+    private static function denied(): DashboardAccess
+    {
+        return new DashboardAccess(DashboardAccess::ROLES, new class implements AuthorizationCheckerInterface {
+            public function isGranted(mixed $attribute, mixed $subject = null, mixed $accessDecision = null): bool
+            {
+                return false;
+            }
+        });
+    }
+
+    private static function keys(): ListableApiKeyProviderInterface
+    {
+        return new class implements ListableApiKeyProviderInterface {
+            public function find(string $id): ?ApiKey
+            {
+                return null;
+            }
+
+            public function all(): iterable
+            {
+                yield new ApiKey('k1', 'reporting-tool', 'secret-hash', createdAt: new \DateTimeImmutable('2026-11-20 09:00'));
+                yield new ApiKey('k2', 'partner', 'secret-hash', plan: 'pro', expiresAt: new \DateTimeImmutable('2026-12-05'));
+                yield new ApiKey('k3', 'legacy', 'secret-hash', expiresAt: new \DateTimeImmutable('2026-11-10'));
+            }
+        };
+    }
+
+    /**
+     * @param list<Stats> $endpoints
+     */
+    private static function calls(array $endpoints): CallReaderInterface
+    {
+        return new readonly class($endpoints) implements CallReaderInterface {
+            /**
+             * @param list<Stats> $endpoints
+             */
+            public function __construct(private array $endpoints)
+            {
+            }
+
+            public function recent(CallQuery $query): array
+            {
+                return [];
+            }
+
+            public function series(int $from, int $to, ?CallQuery $filter = null): array
+            {
+                return [];
+            }
+
+            public function totals(int $from, int $to, string $by, ?CallQuery $filter = null): array
+            {
+                return 'endpoint' === $by ? $this->endpoints : [];
+            }
+        };
+    }
+}
