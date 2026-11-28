@@ -79,7 +79,7 @@
 {% for key, ms in time.segments %}{% if ms > 0 %}<div class="seg-{{ key }}" style="flex: {{ ms }}"></div>{% endif %}{% endfor %}
 </div>
 <div class="legend-row">
-{% for key, ms in time.segments %}<span{% if key == 'handler' %} style="color: var(--sy-text)"{% elseif key == 'rate_limit' %} style="color: var(--sy-accent)"{% endif %}>{{ ('dashboard.endpoint.time.' ~ key)|trans }} {{ ms|round(1) }}</span>{% endfor %}
+{% for key, ms in time.segments %}<span{% if key == 'handler' %} style="color: var(--sy-text)"{% elseif key == 'rate_limit' %} style="color: var(--sy-amber, var(--sy-accent))"{% endif %}>{{ ('dashboard.endpoint.time.' ~ key)|trans }} {{ ms|round(1) }}</span>{% endfor %}
 </div>
 </div>
 {% endif %}
