@@ -89,11 +89,22 @@ Twig, rendered on the server, assets shipped prebuilt, every string translated (
 - [x] Configuration screen: every rate limit plan edited from the UI and stored with Doctrine, current settings
 - [x] Switchyard correlation: an API call is the cause of the Fluxx workflows it starts, and its detail links to them
 
+## After 1.0
+
+### 1.x · Inbound beyond the API
+Tollbooth becomes the gate for everything that comes in, not only API calls. An optional module, off
+by default; design in [switchyard/docs/design/tollbooth-inbound.md](https://github.com/sevj/switchyard/blob/main/docs/design/tollbooth-inbound.md).
+- [ ] Sources and receptions: raw content kept, states (handled, failed, quarantined, duplicate, rejected), retention
+- [ ] Webhooks: one endpoint per source, HMAC or Symfony Webhook request parsers, dedup, quick 2xx, async handling
+- [ ] Files through Flysystem: polling a partner's SFTP or bucket, drop folders, stable files, fingerprints, archive
+- [ ] Expectations: "an event every 6 h", "a file every weekday by 8:00", credentials expiry
+- [ ] Handling by a host handler or a Fluxx workflow (reception as the cause), replay from the original
+- [ ] Deferred outcomes through the contracts (delivery reports, acknowledgement files), for Signalbox
+- [ ] Inbound screens, health checks, signals for Flagman
+- [ ] Later: mailboxes (IMAP), content checks before handling
+
 ## Later
 - [ ] HMAC request signatures and mTLS consumers
-- [ ] Inbound partner webhooks (Stripe, carriers, e-signature…): per-partner signature check, dedup of
-      redelivered events, raw event stored and replayable, "no event from this partner for N hours"
-      finding, an event as the cause of the Fluxx workflows it starts
 - [ ] JSON:API relationships and `included`
 - [ ] Pagination conventions (offset, cursor, `Link` header)
 - [ ] Idempotency keys, ETag and 304
