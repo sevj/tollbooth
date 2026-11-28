@@ -6,6 +6,8 @@ namespace Tollbooth;
 
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
+use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
+use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
@@ -89,11 +91,13 @@ use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Dashboard\Map\MapBuilder;
 use Tollbooth\Dashboard\Map\Thresholds;
 use Tollbooth\Dashboard\Models\ModelCatalogFactory;
+use Tollbooth\Dashboard\Requests\StartedObjects;
 use Tollbooth\Dashboard\Shell;
 use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
 use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
 use Tollbooth\Dashboard\Suite\TollboothNavigation;
 use Tollbooth\Dashboard\Suite\TollboothProduct;
+use Tollbooth\Dashboard\Suite\TollboothReferenceResolver;
 use Tollbooth\Dashboard\Suite\TollboothSearchProvider;
 use Tollbooth\Dashboard\Suite\TollboothSummaryProvider;
 use Tollbooth\Dashboard\Traffic\NoCalls;
@@ -110,11 +114,13 @@ use Tollbooth\Health\HealthRouteProvider;
 use Tollbooth\Health\HealthRunner;
 use Tollbooth\Monitoring\AutoRollup;
 use Tollbooth\Monitoring\CallBreakdownInterface;
+use Tollbooth\Monitoring\CallIdListener;
 use Tollbooth\Monitoring\CallReaderInterface;
 use Tollbooth\Monitoring\CallRecorderInterface;
 use Tollbooth\Monitoring\CollectorListener;
 use Tollbooth\Monitoring\Command\MaintenanceCommand;
 use Tollbooth\Monitoring\Command\SetupCommand;
+use Tollbooth\Monitoring\CurrentCallCause;
 use Tollbooth\Monitoring\Doctrine\DoctrineCallStorage;
 use Tollbooth\Monitoring\Health\DeprecatedUsageFindings;
 use Tollbooth\Monitoring\Health\MonitoringCheck;
@@ -983,9 +989,21 @@ final class TollboothBundle extends AbstractBundle
                     service('twig'),
                     $config['auth']['api_key_header'],
                     service('clock')->nullOnInvalid(),
+                    service(StartedObjects::class),
                 ])
                 ->public()
                 ->tag('controller.service_arguments');
+            $services->set(StartedObjects::class)
+                ->args([
+                    tagged_iterator('switchyard.caused_objects_provider'),
+                    tagged_iterator('switchyard.reference_resolver'),
+                    service('logger')->nullOnInvalid(),
+                ]);
+            if (interface_exists(ObjectReferenceResolverInterface::class)) {
+                $services->set(TollboothReferenceResolver::class)
+                    ->args([service(CallReaderInterface::class), service(GroupCatalog::class), service('router'), service(DashboardAccess::class)])
+                    ->tag('switchyard.reference_resolver');
+            }
         }
         if ($config['docs']['enabled']) {
             $services->set(ModelCatalogFactory::class)
@@ -1147,6 +1165,16 @@ final class TollboothBundle extends AbstractBundle
                 service('logger')->nullOnInvalid(),
             ])
             ->tag('kernel.event_listener', ['event' => KernelEvents::TERMINATE]);
+
+        $services->set(CallIdListener::class)
+            ->args([service('clock')->nullOnInvalid()])
+            ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'priority' => 8]);
+
+        if (interface_exists(CurrentCauseProviderInterface::class)) {
+            $services->set(CurrentCallCause::class)
+                ->args([service('request_stack')])
+                ->tag('switchyard.cause_provider');
+        }
 
         if (class_exists(Application::class)) {
             $services->set(SetupCommand::class)

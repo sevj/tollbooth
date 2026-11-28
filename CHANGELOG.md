@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
+## [Unreleased]
+
+### Added
+- With sevj/switchyard-contracts (`^0.2`, now suggested) installed and monitoring on, an API call is linked
+  with the Fluxx workflows it starts. While an endpoint serves the main request, Tollbooth answers
+  `tollbooth:call:<id>` as the current cause (tag `switchyard.cause_provider`), which Fluxx records on the
+  runs the handler starts. Tollbooth also resolves `tollbooth:call:<id>` into a link to the call on the
+  requests screen, labelled with its method, path and consumer (tag `switchyard.reference_resolver`), so
+  Fluxx's "Started by" opens the call. Nothing to configure.
+- The call detail on the requests screen gains a *Started* section listing what the other Switchyard
+  products started because of the call (every `switchyard.caused_objects_provider`), each linked through
+  the installed reference resolvers. It is hidden when the call started nothing.
+- `CallReaderInterface::find(string $id)` loads one recorded call by id, or null once it is pruned.
+- `?call=<id>` on the requests screen opens that call even when the filters or the page do not include it.
+
+### Changed
+- A call gets its id when its request starts instead of when it is recorded, and keeps it in the
+  `_tollbooth_call_id` request attribute. Ids keep their format and still sort by time, now the time the
+  call started. The live tail follows the time calls were recorded, so a slow call that finishes after a
+  quicker one started later is not missed.
+
+### Upgrade notes
+- `Tollbooth\Monitoring\CallReaderInterface` has a new method, `find(string $id): ?CallRecord`. A host that
+  implements the interface itself must add it; hosts that only use Tollbooth's Doctrine storage have
+  nothing to do.
+
 ## [0.27.0] - 2026-11-28
 
 ### Added

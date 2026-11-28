@@ -14,6 +14,7 @@ use Tollbooth\Core\Metadata\EndpointMetadata;
 use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Dashboard\Requests\CallDetail;
 use Tollbooth\Dashboard\Requests\RequestFilter;
+use Tollbooth\Dashboard\Requests\StartedObjects;
 use Tollbooth\Dashboard\Shell;
 use Tollbooth\Monitoring\CallBreakdownInterface;
 use Tollbooth\Monitoring\CallQuery;
@@ -37,6 +38,7 @@ final readonly class RequestsController
         private Environment $twig,
         private string $apiKeyHeader = 'X-Api-Key',
         private ?ClockInterface $clock = null,
+        private ?StartedObjects $started = null,
     ) {
     }
 
@@ -47,8 +49,7 @@ final readonly class RequestsController
         $query = $this->query($group, $filter, self::PAGE, before: self::id($request->query->get('before')));
         $rows = $this->rows($query, $filter);
 
-        $selectedId = self::id($request->query->get('call')) ?? ($rows[0]->id ?? null);
-        $selected = null === $selectedId ? null : ($this->calls->recent(new CallQuery(group: $group, limit: 1, id: $selectedId))[0] ?? null);
+        $selected = $this->selected($group, self::id($request->query->get('call')), $rows);
         $now = $this->now();
         $count = array_sum($this->breakdown->statuses($now - $filter->seconds(), $now + 60, $this->query($group, $filter, 1)));
 
@@ -62,6 +63,8 @@ final readonly class RequestsController
             'names' => $this->names($group),
             'prefix' => $this->groups->pathPrefix(),
             'curl' => null === $selected ? null : $this->curl($request, $selected, $this->endpoint($group, $selected->endpoint)),
+            'started' => null === $selected || null === $this->started ? [] : $this->started->of($selected),
+            'last' => self::lastRecorded($rows),
             'older' => \count($rows) >= self::PAGE ? end($rows)->id : null,
         ]), headers: ['Cache-Control' => 'no-store']);
     }
@@ -74,7 +77,7 @@ final readonly class RequestsController
         $rows = null === $after ? [] : $this->rows($this->query($group, $filter, self::PAGE, after: $after), $filter);
 
         return new JsonResponse([
-            'last' => $rows[0]->id ?? $after,
+            'last' => self::lastRecorded($rows) ?? $after,
             'html' => [] === $rows ? '' : $this->twig->render('@TollboothDashboard/_request_rows.html.twig', [
                 'rows' => $rows,
                 'filter' => $filter,
@@ -164,6 +167,39 @@ final readonly class RequestsController
         $needle = strtolower($filter->text);
 
         return array_values(array_filter($rows, static fn (CallRecord $call): bool => str_contains(strtolower($call->method.' '.$call->path.' '.($call->error ?? '')), $needle)));
+    }
+
+    /**
+     * @param list<CallRecord> $rows
+     */
+    private function selected(string $group, ?string $id, array $rows): ?CallRecord
+    {
+        if (null === $id) {
+            return $rows[0] ?? null;
+        }
+        foreach ($rows as $row) {
+            if ($row->id === $id) {
+                return $row;
+            }
+        }
+        $call = $this->calls->find($id);
+
+        return null !== $call && $call->group === $group ? $call : null;
+    }
+
+    /**
+     * @param list<CallRecord> $rows
+     */
+    private static function lastRecorded(array $rows): ?string
+    {
+        $last = null;
+        foreach ($rows as $row) {
+            if (null === $last || $row->occurredAt > $last->occurredAt || ($row->occurredAt === $last->occurredAt && $row->id > $last->id)) {
+                $last = $row;
+            }
+        }
+
+        return $last?->id;
     }
 
     private function consumerId(string $group, ?string $consumer): ?string

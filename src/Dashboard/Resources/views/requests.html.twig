@@ -25,7 +25,7 @@
 <div class="sub">{{ 'dashboard.requests.subtitle'|trans }}</div>
 </div>
 <div class="sy-actions">
-<button class="sy-btn" type="button" aria-pressed="false" data-live="{{ path('tollbooth_dashboard_requests_feed', {group: group, q: q}) }}" data-last="{{ rows[0].id ?? '' }}"><span class="sy-dot" style="background: var(--sy-dim)"></span>{{ 'dashboard.requests.live'|trans }}</button>
+<button class="sy-btn" type="button" aria-pressed="false" data-live="{{ path('tollbooth_dashboard_requests_feed', {group: group, q: q}) }}" data-last="{{ last ?? '' }}"><span class="sy-dot" style="background: var(--sy-dim)"></span>{{ 'dashboard.requests.live'|trans }}</button>
 <a class="sy-btn" href="{{ path('tollbooth_dashboard_requests_export', {group: group, q: q}) }}" download>{{ 'dashboard.requests.export'|trans }}</a>
 </div>
 </div>
@@ -81,6 +81,16 @@
 {% if call.responseSize is not null %}<span>{{ 'dashboard.requests.kv.size'|trans }}</span><span>{{ call.responseSize|sy_number }} B</span>{% endif %}
 </div>
 </div>
+
+{% if started is not empty %}
+<div class="cd-block flush" data-started>
+<div class="cd-sub pad"><span>{{ 'dashboard.requests.started'|trans }}</span><span class="sy-m sy-mu">{{ 'dashboard.requests.started_note'|trans }}</span></div>
+<div class="sy-feed">
+{% for object in started %}<div class="sy-feed-row" style="grid-template-columns: 10px minmax(0, 1fr)"><span class="sy-dot neutral"></span><span>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}{{ object.label }}{% endif %}</span></div>
+{% endfor %}
+</div>
+</div>
+{% endif %}
 
 <div class="cd-block">
 <div class="cd-sub"><span>{{ 'dashboard.requests.pipeline'|trans }}</span><span class="sy-m sy-mu">{% if detail.stoppedAt %}{{ 'dashboard.requests.stopped'|trans({'%step%': ('dashboard.endpoint.step.' ~ detail.stoppedAt)|trans}) }} · {% endif %}{{ call.duration|round(1) }} ms</span></div>

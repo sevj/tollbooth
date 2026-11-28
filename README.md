@@ -316,7 +316,19 @@ Each call costs one append-only `INSERT`: no row is updated on every call, so ca
 
 Under heavy traffic, point `connection` at a dedicated database so that monitoring never competes with the application's queries.
 
-`Tollbooth\Monitoring\CallReaderInterface` gives the latest calls (filtered by endpoint, group, consumer or status class, with a cursor), a series per minute and totals per endpoint or per consumer. The dashboard reads it; so can the application.
+`Tollbooth\Monitoring\CallReaderInterface` gives the latest calls (filtered by endpoint, group, consumer or status class, with a cursor), one call by id, a series per minute and totals per endpoint or per consumer. The dashboard reads it; so can the application.
+
+Each call gets its id as soon as its request is known to be one of Tollbooth's endpoints, kept in the `_tollbooth_call_id` request attribute, so what the handler starts can point at the call before it is recorded. Ids are 26 hexadecimal characters: the time the call started in milliseconds, then 14 random ones, so they sort by start time.
+
+### Links with the other Switchyard products
+
+With [sevj/switchyard-contracts](https://github.com/sevj/switchyard-contracts) installed (`composer require sevj/switchyard-contracts`) and monitoring on, Tollbooth links an API call with what it starts in the other products of the Switchyard suite, such as a [Fluxx](https://github.com/sevj/fluxx) workflow launched by an endpoint:
+
+- while an endpoint serves the main request, Tollbooth's `switchyard.cause_provider` answers `tollbooth:call:<id>`, which Fluxx records on the runs the handler starts; in the console, in workers and on other pages it answers nothing;
+- its `switchyard.reference_resolver` turns `tollbooth:call:<id>` into a link to the call on the requests screen (`<dashboard.path>/{group}/requests?call=<id>`), labelled `Tollbooth · POST /api/orders · Acme ERP`. A call pruned by retention, or a user without access to the dashboard, gets no link;
+- the call's detail on the requests screen lists, under *Started*, what every `switchyard.caused_objects_provider` says it started because of the call, through the installed resolvers.
+
+Nothing is configured: each product registers its side when it is installed.
 
 ## Health
 
@@ -451,7 +463,7 @@ composer require symfony/twig-bundle symfony/translation
 | `/switchyard/tollbooth/{group}/endpoints` | Every endpoint of the group with its resource and authentication, and with monitoring its calls, error rate, p95 and 429s over the chosen range; sorted on any column, filtered by failing, slow, throttled, deprecated or uncalled |
 | `/switchyard/tollbooth/{group}/endpoints/{name}` | One endpoint: its request pipeline with this endpoint's settings, its declaration, request fields and rules, responses, example calls (cURL, PHP, JS) and response, and with monitoring its latency, status codes, top consumers and grouped errors |
 | `/switchyard/tollbooth/{group}/models/{model}` | Models of the group (outputs, inputs, enums) with a diagram of the selected one and the models it refers to (depth 1, 2 or all), a table of its fields and rules, the endpoints that use it and a preview of how it is serialized in each envelope and case; the diagram exports to SVG |
-| `/switchyard/tollbooth/{group}/requests` | Recorded calls, newest first, filtered with `endpoint:`, `status:4xx` or `status:429`, `consumer:`, `duration:>100` and `last:15m|1h|24h|7d`, with a live tail and an NDJSON export (`/switchyard/tollbooth/{group}/requests.ndjson`). A call opens its detail: consumer, pipeline steps and where it stopped, the limiters at that moment, the response headers and problem body rebuilt from what was recorded |
+| `/switchyard/tollbooth/{group}/requests` | Recorded calls, newest first, filtered with `endpoint:`, `status:4xx` or `status:429`, `consumer:`, `duration:>100` and `last:15m|1h|24h|7d`, with a live tail and an NDJSON export (`/switchyard/tollbooth/{group}/requests.ndjson`). A call opens its detail: consumer, pipeline steps and where it stopped, the limiters at that moment, the response headers and problem body rebuilt from what was recorded, and what the call started in the other Switchyard products. `?call=<id>` opens one call |
 | `/switchyard/tollbooth/{group}/consumers` | Plans with their limits and keys, who calls what (consumers to resources over 24 hours), and every consumer with its plan, calls, daily quota used, peak per minute against its limit, 429s, errors and last call; filtered by near limit, throttled or idle |
 | `/switchyard/tollbooth/{group}/consumers/{consumer}` | One consumer: daily quota with the time it runs out at the current pace, the minute limiter over the last hour, endpoints used, upcoming breaking or risky changes and deprecated endpoints it still calls, and its key (id, expiry, allowed IPs, scopes, last call) |
 | `/switchyard/tollbooth/{group}/changes` | The contract of the group compared between the latest snapshot (or any two) and the code: changes by kind with the calls and consumers they touch, the next version, the CI command, a Markdown changelog for consumers and the releases with their breaking changes |

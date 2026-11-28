@@ -278,6 +278,8 @@ dashboard:
     headers_note: reconstruits à partir de l'enregistrement
     body: Corps de réponse
     body_not_stored: Les corps de réponse ne sont pas stockés.
+    started: Lancé
+    started_note: lancé par cet appel dans les autres produits
   changes:
     kind:
       breaking: cassant

@@ -242,10 +242,35 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         }
 
         if (null !== $query->after) {
-            $builder->andWhere('id > :after')->setParameter('after', $query->after);
+            $builder->andWhere('(occurred_at > :after_at OR (occurred_at = :after_at AND id > :after))')
+                ->setParameter('after', $query->after)
+                ->setParameter('after_at', $this->recordedAt($query->after), ParameterType::INTEGER);
         }
 
         return array_map($this->hydrate(...), $builder->executeQuery()->fetchAllAssociative());
+    }
+
+    public function find(string $id): ?CallRecord
+    {
+        $row = $this->connection->createQueryBuilder()
+            ->select('*')
+            ->from($this->calls)
+            ->where('id = :id')
+            ->setParameter('id', $id)
+            ->executeQuery()
+            ->fetchAssociative();
+
+        return false === $row ? null : $this->hydrate($row);
+    }
+
+    private function recordedAt(string $id): int
+    {
+        $at = $this->connection->fetchOne(\sprintf('SELECT occurred_at FROM %s WHERE id = ?', $this->calls), [$id]);
+        if (false !== $at && null !== $at) {
+            return (int) self::scalar($at);
+        }
+
+        return 1 === preg_match('/^[0-9a-f]{12}/', $id) ? (int) hexdec(substr($id, 0, 12)) : 0;
     }
 
     public function series(int $from, int $to, ?CallQuery $filter = null): array

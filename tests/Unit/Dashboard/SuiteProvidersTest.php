@@ -36,6 +36,7 @@ use Tollbooth\Dashboard\Suite\TollboothSummaryProvider;
 use Tollbooth\Health\HealthRunner;
 use Tollbooth\Monitoring\CallQuery;
 use Tollbooth\Monitoring\CallReaderInterface;
+use Tollbooth\Monitoring\CallRecord;
 use Tollbooth\Monitoring\LatencyHistogram;
 use Tollbooth\Monitoring\Stats;
 
@@ -231,6 +232,11 @@ final class SuiteProvidersTest extends TestCase
             public function recent(CallQuery $query): array
             {
                 return [];
+            }
+
+            public function find(string $id): ?CallRecord
+            {
+                return null;
             }
 
             public function series(int $from, int $to, ?CallQuery $filter = null): array
