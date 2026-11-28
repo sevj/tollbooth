@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
-## [Unreleased]
+## [0.27.0] - 2026-11-28
 
 ### Added
 - `tollbooth.dashboard.access: roles` lets the Switchyard suite's roles decide what each user reaches in
