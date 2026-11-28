@@ -8,6 +8,14 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Changed
+- Requires switchyard-kit 1.0 and switchyard-ui 1.0, the suite's first stable versions, and
+  sevj/switchyard-contracts 1.0 when it is installed. The PHP constraint reads `^8.4` instead of `>=8.4`.
+
+### Upgrade notes
+- A host that pins switchyard-kit or switchyard-ui to 0.x moves them to `^1.0` with Tollbooth. Nothing else
+  changes for the host.
+
 ## [0.28.0] - 2026-11-28
 
 ### Added
