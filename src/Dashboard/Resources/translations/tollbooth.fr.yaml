@@ -539,3 +539,8 @@ dashboard:
       breaking_in: '{1}%group% : 1 changement cassant depuis %version%|]1,Inf[%group% : %count% changements cassants depuis %version%'
       failing: '%endpoint% en échec, %rate% d''erreurs aujourd''hui'
       expiring: 'La clé %name% expire bientôt'
+    activity:
+      key_created: 'Clé d''API %name% émise'
+      key_expired: 'Clé d''API %name% expirée'
+      snapshot: '{0}Contrat %version% enregistré, aucun changement cassant|{1}Contrat %version% enregistré, 1 changement cassant|]1,Inf[Contrat %version% enregistré, %count% changements cassants'
+      snapshot_first: 'Contrat %version% enregistré, premier instantané'

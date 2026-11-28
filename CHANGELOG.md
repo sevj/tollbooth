@@ -21,6 +21,9 @@ of `README.md` for the definition of the public API.
   `tollbooth.health.error_rate`, and keys expiring within `tollbooth.health.key_expiry_days`. Each one
   links to its dashboard screen. With `tollbooth.dashboard.access: roles`, users without a Tollbooth role
   get an empty card.
+- The suite's activity feed lists what Tollbooth keeps a date for: API keys issued and expired, and contract
+  snapshots recorded with their number of breaking changes. Rotating or revoking a key leaves no record
+  yet, so neither appears there, and no actor is shown because Tollbooth does not store who did what.
 
 ### Changed
 - The dashboard is drawn with [switchyard-ui](https://github.com/sevj/switchyard-ui), the shared look of the

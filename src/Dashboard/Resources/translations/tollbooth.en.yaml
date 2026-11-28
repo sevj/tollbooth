@@ -539,3 +539,8 @@ dashboard:
       breaking_in: '{1}%group%: 1 breaking change since %version%|]1,Inf[%group%: %count% breaking changes since %version%'
       failing: '%endpoint% failing, %rate% errors today'
       expiring: 'Key %name% expires soon'
+    activity:
+      key_created: 'API key %name% issued'
+      key_expired: 'API key %name% expired'
+      snapshot: '{0}Contract %version% recorded, no breaking change|{1}Contract %version% recorded, 1 breaking change|]1,Inf[Contract %version% recorded, %count% breaking changes'
+      snapshot_first: 'Contract %version% recorded, the first snapshot'

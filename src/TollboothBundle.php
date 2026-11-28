@@ -6,6 +6,7 @@ namespace Tollbooth;
 
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
+use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Switchyard\Ui\Form\FormGuard;
@@ -88,6 +89,7 @@ use Tollbooth\Dashboard\Map\MapBuilder;
 use Tollbooth\Dashboard\Map\Thresholds;
 use Tollbooth\Dashboard\Models\ModelCatalogFactory;
 use Tollbooth\Dashboard\Shell;
+use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
 use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
 use Tollbooth\Dashboard\Suite\TollboothNavigation;
 use Tollbooth\Dashboard\Suite\TollboothProduct;
@@ -883,6 +885,19 @@ final class TollboothBundle extends AbstractBundle
                     service('clock')->nullOnInvalid(),
                 ])
                 ->tag('switchyard.summary');
+        }
+        if (interface_exists(ActivityProviderInterface::class)) {
+            $services->set(TollboothActivityProvider::class)
+                ->args([
+                    service(DashboardAccess::class),
+                    service(GroupCatalog::class),
+                    service('router'),
+                    service('translator'),
+                    service(ApiKeyProviderInterface::class),
+                    $changes,
+                    service('clock')->nullOnInvalid(),
+                ])
+                ->tag('switchyard.activity');
         }
         if ($config['changes']['enabled'] && $config['docs']['enabled']) {
             $services->set(ContractChanges::class)

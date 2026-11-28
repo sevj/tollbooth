@@ -27,7 +27,7 @@ final class SuiteProvidersTest extends FunctionalTestCase
         $client->request('GET', '/switchyard', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        foreach (['Requests today', '>21<', 'Error rate', '95.2%', 'Active API keys', 'GET /api/things/{id} failing, 95.2% errors today'] as $text) {
+        foreach (['Requests today', '>21<', 'Error rate', '95.2%', 'Active API keys', 'GET /api/things/{id} failing, 95.2% errors today', 'API key reporting-tool issued'] as $text) {
             self::assertStringContainsString($text, $html);
         }
         self::assertStringContainsString('/switchyard/tollbooth/default/endpoints/get_thing', $html);

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tollbooth\Tests\Unit\Dashboard;
 
 use PHPUnit\Framework\TestCase;
+use Switchyard\Kit\Activity\ActivityEntry;
 use Switchyard\Kit\Navigation\Tone;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -14,11 +16,15 @@ use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\Translator;
 use Tollbooth\Auth\ApiKey\ApiKey;
 use Tollbooth\Auth\ApiKey\ListableApiKeyProviderInterface;
+use Tollbooth\Changes\CurrentContract;
+use Tollbooth\Changes\SnapshotStore;
 use Tollbooth\Core\Metadata\EndpointRegistry;
 use Tollbooth\Dashboard\Access\DashboardAccess;
+use Tollbooth\Dashboard\Changes\ContractChanges;
 use Tollbooth\Dashboard\DashboardRouteProvider;
 use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Dashboard\Map\Thresholds;
+use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
 use Tollbooth\Dashboard\Suite\TollboothSummaryProvider;
 use Tollbooth\Monitoring\CallQuery;
 use Tollbooth\Monitoring\CallReaderInterface;
@@ -58,6 +64,30 @@ final class SuiteProvidersTest extends TestCase
 
         $hidden = new TollboothSummaryProvider(self::denied(), self::catalog(), new Thresholds(), self::urls(), self::translator(), keys: self::keys());
         self::assertSame([], $hidden->summary()->figures);
+    }
+
+    public function testActivityMergesIssuedAndExpiredKeysWithContractSnapshotsNewestFirst(): void
+    {
+        $directory = sys_get_temp_dir().'/tollbooth-tests/suite-snapshots';
+        (new Filesystem())->remove($directory);
+        $store = new SnapshotStore($directory);
+        $path = ['paths' => ['/orders' => ['get' => ['operationId' => 'tollbooth_list_orders', 'responses' => ['200' => ['description' => 'OK']]]]]];
+        $store->save('1.0.0', ['default' => ['openapi' => '3.1.0', ...$path]], new \DateTimeImmutable('2026-11-01 10:00'));
+        $store->save('1.1.0', ['default' => ['openapi' => '3.1.0', 'paths' => []]], new \DateTimeImmutable('2026-11-26 10:00'));
+        $contract = (new \ReflectionClass(CurrentContract::class))->newInstanceWithoutConstructor();
+        $activity = new TollboothActivityProvider(new DashboardAccess(), self::catalog(), self::urls(), self::translator(), self::keys(), new ContractChanges($contract, $store), new MockClock(self::NOW));
+
+        $entries = [...$activity->recent(10)];
+
+        self::assertSame([
+            'Contract 1.1.0 recorded, 1 breaking change',
+            'API key reporting-tool issued',
+            'API key legacy expired',
+            'Contract 1.0.0 recorded, the first snapshot',
+        ], array_map(static fn (ActivityEntry $entry): string => $entry->text, $entries));
+        self::assertSame(Tone::Bad, $entries[0]->tone);
+        self::assertSame('/switchyard/tollbooth/default/consumers/k1', $entries[1]->url);
+        self::assertCount(2, [...$activity->recent(2)]);
     }
 
     private static function catalog(): GroupCatalog
