@@ -6,6 +6,7 @@ namespace Tollbooth;
 
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
+use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Ui\Form\FormGuard;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\Console\Application;
@@ -86,6 +87,7 @@ use Tollbooth\Dashboard\Map\MapBuilder;
 use Tollbooth\Dashboard\Map\Thresholds;
 use Tollbooth\Dashboard\Models\ModelCatalogFactory;
 use Tollbooth\Dashboard\Shell;
+use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
 use Tollbooth\Dashboard\Suite\TollboothNavigation;
 use Tollbooth\Dashboard\Suite\TollboothProduct;
 use Tollbooth\Dashboard\Traffic\NoCalls;
@@ -858,6 +860,11 @@ final class TollboothBundle extends AbstractBundle
         $services->set(TollboothNavigation::class)
             ->args([service(Shell::class), service('request_stack')])
             ->tag('switchyard.navigation');
+        if ($config['health']['enabled'] && interface_exists(HealthCheckProviderInterface::class)) {
+            $services->set(TollboothHealthProvider::class)
+                ->args([service(HealthRunner::class), service(GroupCatalog::class), service('router')])
+                ->tag('switchyard.health');
+        }
         if ($config['changes']['enabled'] && $config['docs']['enabled']) {
             $services->set(ContractChanges::class)
                 ->args([service(CurrentContract::class), service(SnapshotStore::class), service('cache.app')->nullOnInvalid(), param(EndpointPass::HASH_PARAMETER)]);
