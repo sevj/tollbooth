@@ -7,6 +7,7 @@ namespace Tollbooth\Tests\Fixtures;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Psr\Log\NullLogger;
+use Switchyard\Ui\SwitchyardUiBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\SecurityBundle\SecurityBundle;
@@ -67,6 +68,7 @@ final class TestKernel extends Kernel
         }
         if (\in_array($this->environment, ['test', 'monitoring'], true)) {
             yield new TwigBundle();
+            yield new SwitchyardUiBundle();
         }
         yield new TollboothBundle();
     }

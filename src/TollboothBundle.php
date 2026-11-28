@@ -6,6 +6,7 @@ namespace Tollbooth;
 
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
+use Switchyard\Ui\Form\FormGuard;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\Console\Application;
 use Symfony\Component\DependencyInjection\ChildDefinition;
@@ -59,12 +60,10 @@ use Tollbooth\Core\Problem\ProblemFactory;
 use Tollbooth\Core\Routing\EndpointRouteLoader;
 use Tollbooth\Core\Routing\RouteProviderInterface;
 use Tollbooth\Core\Security\AuthMethod;
-use Tollbooth\Dashboard\Assets;
 use Tollbooth\Dashboard\Changes\ContractChanges;
 use Tollbooth\Dashboard\Configuration\Settings;
 use Tollbooth\Dashboard\Consumers\ConsumerDirectory;
 use Tollbooth\Dashboard\Consumers\ConsumerInsights;
-use Tollbooth\Dashboard\Controller\AssetController;
 use Tollbooth\Dashboard\Controller\ChangesController;
 use Tollbooth\Dashboard\Controller\ConfigurationController;
 use Tollbooth\Dashboard\Controller\ConsumersController;
@@ -80,8 +79,6 @@ use Tollbooth\Dashboard\DashboardRouteProvider;
 use Tollbooth\Dashboard\Endpoint\EndpointPageBuilder;
 use Tollbooth\Dashboard\Endpoints\EndpointList;
 use Tollbooth\Dashboard\GroupCatalog;
-use Tollbooth\Dashboard\Keys\FormGuard;
-use Tollbooth\Dashboard\LocaleListener;
 use Tollbooth\Dashboard\Map\MapBuilder;
 use Tollbooth\Dashboard\Map\Thresholds;
 use Tollbooth\Dashboard\Models\ModelCatalogFactory;
@@ -464,7 +461,7 @@ final class TollboothBundle extends AbstractBundle
 
         $builder->prependExtensionConfig('framework', ['serializer' => ['named_serializers' => $namedSerializers]]);
 
-        $dashboard = $builder->hasExtension('twig') && class_exists(Translator::class);
+        $dashboard = $builder->hasExtension('twig') && class_exists(Translator::class) && $builder->hasExtension('switchyard_ui');
         $builder->setParameter(self::DASHBOARD_AVAILABLE, $dashboard);
         if (!$dashboard) {
             $builder->prependExtensionConfig('tollbooth', ['dashboard' => ['enabled' => false]]);
@@ -474,6 +471,19 @@ final class TollboothBundle extends AbstractBundle
 
         $builder->prependExtensionConfig('twig', ['paths' => [__DIR__.'/Dashboard/Resources/views' => 'TollboothDashboard']]);
         $builder->prependExtensionConfig('framework', ['translator' => ['paths' => [__DIR__.'/Dashboard/Resources/translations']]]);
+
+        $ui = [
+            'route_prefixes' => [DashboardRouteProvider::PREFIX],
+            'asset_packages' => ['tollbooth' => __DIR__.'/Dashboard/Resources/public'],
+        ];
+        foreach ($builder->getExtensionConfig('tollbooth') as $tollbooth) {
+            $dashboardConfig = \is_array($tollbooth) && \is_array($tollbooth['dashboard'] ?? null) ? $tollbooth['dashboard'] : [];
+            $locale = $dashboardConfig['locale'] ?? null;
+            if (\is_string($locale)) {
+                $ui['locale'] = $locale;
+            }
+        }
+        $builder->prependExtensionConfig('switchyard_ui', $ui);
     }
 
     /**
@@ -510,7 +520,7 @@ final class TollboothBundle extends AbstractBundle
         }
         if ($config['dashboard']['enabled']) {
             if ($builder->hasParameter(self::DASHBOARD_AVAILABLE) && false === $builder->getParameter(self::DASHBOARD_AVAILABLE)) {
-                throw new \LogicException('The Tollbooth dashboard needs symfony/twig-bundle and symfony/translation. Install them, or set tollbooth.dashboard.enabled to false.');
+                throw new \LogicException('The Tollbooth dashboard needs symfony/twig-bundle, symfony/translation and Switchyard\Ui\SwitchyardUiBundle registered in config/bundles.php (Symfony Flex registers it on install). Add them, or set tollbooth.dashboard.enabled to false.');
             }
             $this->loadDashboard($config, $container);
         }
@@ -819,7 +829,6 @@ final class TollboothBundle extends AbstractBundle
                 service(ApiKeyProviderInterface::class),
                 service('clock')->nullOnInvalid(),
             ]);
-        $services->set(Assets::class);
         $services->set(Shell::class)
             ->args([
                 service(GroupCatalog::class),
@@ -958,11 +967,6 @@ final class TollboothBundle extends AbstractBundle
             ])
             ->public()
             ->tag('controller.service_arguments');
-        $services->set(AssetController::class)
-            ->args([service(Assets::class)])
-            ->public()
-            ->tag('controller.service_arguments');
-
         $settings = $config;
         $settings['auth']['api_keys'] = [];
         $settings['health']['token'] = null === $config['health']['token'] ? null : '••••••';
@@ -985,14 +989,8 @@ final class TollboothBundle extends AbstractBundle
             ->public()
             ->tag('controller.service_arguments');
 
-        $services->set(FormGuard::class)
-            ->args([param('kernel.secret'), service('request_stack')->nullOnInvalid()]);
         $services->set(DashboardExtension::class)
-            ->args([service(Assets::class), service('router'), service(FormGuard::class)])
             ->tag('twig.extension');
-        $services->set(LocaleListener::class)
-            ->args([$config['dashboard']['locale']])
-            ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'priority' => 20]);
         $services->set(DashboardRouteProvider::class)
             ->args([$config['dashboard']['path'], $monitoring, $config['docs']['enabled'], $config['changes']['enabled'] && $config['docs']['enabled'], $config['health']['enabled']])
             ->tag(RouteProviderInterface::TAG);

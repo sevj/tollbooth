@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tollbooth\Tests\Unit\Dashboard;
 
 use PHPUnit\Framework\TestCase;
+use Switchyard\Ui\Form\FormGuard;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -14,7 +15,6 @@ use Tollbooth\Auth\ApiKey\ApiKey;
 use Tollbooth\Auth\ApiKey\ChainApiKeyProvider;
 use Tollbooth\Auth\ApiKey\InMemoryApiKeyProvider;
 use Tollbooth\Auth\ApiKey\ManageableApiKeyProviderInterface;
-use Tollbooth\Dashboard\Keys\FormGuard;
 use Tollbooth\Dashboard\Keys\KeyForm;
 
 final class KeysTest extends TestCase

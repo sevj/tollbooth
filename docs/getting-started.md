@@ -4,7 +4,7 @@ This guide installs Tollbooth in an existing Symfony application, declares a fir
 
 ## Requirements
 
-- PHP 8.3 or later (8.4 or later for Symfony 8).
+- PHP 8.4 or later.
 - Symfony 7.4 or 8.x with FrameworkBundle.
 - Optional, per feature:
 

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tollbooth\Tests\Functional;
 
 use Psr\Cache\CacheItemPoolInterface;
+use Switchyard\Ui\Form\FormGuard;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Filesystem\Filesystem;
 use Tollbooth\Auth\ApiKey\ApiKeyFormat;
 use Tollbooth\Auth\Doctrine\DoctrineApiKeyStore;
 use Tollbooth\Changes\CurrentContract;
 use Tollbooth\Changes\SnapshotStore;
-use Tollbooth\Dashboard\Keys\FormGuard;
 use Tollbooth\Monitoring\CallRecord;
 use Tollbooth\Monitoring\Doctrine\DoctrineCallStorage;
 use Tollbooth\RateLimit\Doctrine\DoctrinePlanStore;
@@ -74,7 +74,7 @@ final class DashboardTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('<strong>57</strong>', $html);
-        self::assertStringContainsString('Needs attention<span class="m">2</span>', $html);
+        self::assertStringContainsString('Needs attention<span class="sy-m">2</span>', $html);
         self::assertStringContainsString('sunset on <span class="v">2027-03-01</span>', $html);
         self::assertStringContainsString('by <span class="v"><a href="/_tollbooth/consumers/default/acme">Acme ERP</a></span>', $html);
         self::assertStringContainsString('mostly <span class="v">422 · name: This value should not be blank.</span>', $html);
@@ -97,7 +97,7 @@ final class DashboardTest extends FunctionalTestCase
         $client->request('GET', '/_tollbooth/endpoints/default?range=1h', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('<a class="nav on" href="/_tollbooth/endpoints/default" aria-current="page">', $html);
+        self::assertStringContainsString('<a class="sy-nav on" href="/_tollbooth/endpoints/default" aria-current="page">', $html);
         self::assertLessThan(strpos($html, 'create_thing</small>'), strpos($html, 'get_thing</small>'), 'The most called endpoint comes first.');
 
         $client->request('GET', '/_tollbooth/endpoints/default?range=1h&filter=failing');
@@ -129,7 +129,7 @@ final class DashboardTest extends FunctionalTestCase
         self::assertStringContainsString('<span class="ep-method POST">POST</span>/things</h1>', $html);
         self::assertStringContainsString('<span class="at">#[</span><span class="at">Endpoint</span>', $html);
         self::assertStringContainsString('body → CreateThingInput', $html);
-        self::assertStringContainsString('<div class="stat"><div class="th">Calls 1h</div><div class="v">23</div></div>', $html);
+        self::assertStringContainsString('<div class="sy-stat"><div class="sy-th">Calls 1h</div><div class="v">23</div></div>', $html);
         self::assertStringContainsString('<div class="msg">name: This value should not be blank.</div><div class="sub">×3 · 1 consumer', $html);
         self::assertStringContainsString('<a href="/_tollbooth/consumers/default/acme">Acme ERP</a>', $html);
         self::assertStringContainsString('curl -X POST &#039;http://localhost/api/things&#039;', $html);
@@ -169,7 +169,7 @@ final class DashboardTest extends FunctionalTestCase
         self::assertStringContainsString('<span class="at">"unitCount"</span>', $html);
         self::assertStringContainsString('<span class="at">"type"</span>: <span class="s">"things"</span>', $html);
         self::assertStringContainsString('Your configuration: plain, names as declared. <a href="/_tollbooth/models/default/ThingView?view=diagram&amp;depth=all&amp;envelope=plain&amp;case=preserve#preview-title">Back to your configuration</a>', $html);
-        self::assertStringContainsString('class="seg cfg" title="your configuration"', $html);
+        self::assertStringContainsString('class="sy-seg cfg" title="your configuration"', $html);
 
         $client->request('GET', '/_tollbooth/models/default/Color?view=table');
         self::assertResponseIsSuccessful();
@@ -240,7 +240,7 @@ final class DashboardTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('<h1 class="ep-title">Acme ERP</h1>', $html);
-        self::assertStringContainsString('<div class="stat"><div class="th">Calls 24h</div><div class="v">4</div></div>', $html);
+        self::assertStringContainsString('<div class="sy-stat"><div class="sy-th">Calls 24h</div><div class="v">4</div></div>', $html);
         self::assertStringContainsString('/things/{id}</a><span class="r">3</span>', $html);
 
         $client->request('GET', '/_tollbooth/consumers/default/nobody');
@@ -268,10 +268,10 @@ final class DashboardTest extends FunctionalTestCase
         $client->request('GET', '/_tollbooth/changes/default', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('<div class="stat"><div class="th">breaking</div><div class="v kc-breaking">1</div></div>', $html);
+        self::assertStringContainsString('<div class="sy-stat"><div class="sy-th">breaking</div><div class="v kc-breaking">1</div></div>', $html);
         self::assertStringContainsString('<span class="el">GET /gone</span>', $html);
         self::assertStringContainsString('## 2.0.0 (unreleased)', $html);
-        self::assertStringContainsString('<span class="count" style="color: var(--bad)">1</span>', $html);
+        self::assertStringContainsString('<span class="count" style="color: var(--sy-bad)">1</span>', $html);
         (new Filesystem())->remove(TestKernel::contractDirectory());
     }
 
@@ -320,13 +320,13 @@ final class DashboardTest extends FunctionalTestCase
     public function testAssetsShipWithTheBundleAndAreCachedByVersion(): void
     {
         $client = self::createClient();
-        $client->request('GET', '/_tollbooth/assets/dashboard.css?v=1');
+        $client->request('GET', '/_tollbooth/assets/tollbooth/dashboard.css?v=1');
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'text/css; charset=UTF-8');
         self::assertStringContainsString('immutable', (string) $client->getResponse()->headers->get('Cache-Control'));
 
-        $client->request('GET', '/_tollbooth/assets/missing.css');
+        $client->request('GET', '/_tollbooth/assets/tollbooth/missing.css');
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -421,7 +421,7 @@ final class DashboardTest extends FunctionalTestCase
         $client->request('GET', '/_tollbooth/configuration/default', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('<h2 id="plans-title">Rate limit plans<span class="m">0</span></h2>', $html);
+        self::assertStringContainsString('<h2 id="plans-title">Rate limit plans<span class="sy-m">0</span></h2>', $html);
         self::assertStringContainsString('<span>tollbooth.monitoring.calls_retention_days</span><span>7</span>', $html);
         self::assertStringNotContainsString('probe-secret', $html);
 

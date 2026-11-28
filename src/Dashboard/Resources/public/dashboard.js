@@ -1,81 +1,9 @@
-const search = document.querySelector('[data-search]');
+// Tollbooth dashboard: what only Tollbooth's screens do. Shared behaviour (filter, tabs, copy,
+// confirmations, theme) comes from switchyard-ui's switchyard.js.
 
-if (search) {
-  const rows = [...document.querySelectorAll('[data-search-text]')];
-
-  search.addEventListener('input', () => {
-    const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    for (const row of rows) {
-      const text = row.dataset.searchText;
-      row.classList.toggle('dim', terms.length > 0 && !terms.every((term) => text.includes(term)));
-    }
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      search.focus();
-      search.select();
-    } else if (event.key === 'Escape' && document.activeElement === search) {
-      search.value = '';
-      search.dispatchEvent(new Event('input'));
-      search.blur();
-    }
-  });
-}
-
-for (const menu of document.querySelectorAll('details.groups')) {
+for (const menu of document.querySelectorAll('details.groups, details.chip')) {
   document.addEventListener('click', (event) => {
-    if (menu.open && !menu.contains(event.target)) {
-      menu.open = false;
-    }
-  });
-}
-
-for (const tabs of document.querySelectorAll('[data-tabs]')) {
-  const buttons = [...tabs.querySelectorAll('[role=tab]')];
-  const select = (button) => {
-    for (const other of buttons) {
-      const selected = other === button;
-      other.setAttribute('aria-selected', String(selected));
-      document.getElementById(other.getAttribute('aria-controls')).hidden = !selected;
-    }
-  };
-  for (const button of buttons) {
-    button.addEventListener('click', () => {
-      select(button);
-      if ('tabsHash' in tabs.dataset) {
-        history.replaceState(null, '', `#${button.dataset.hash}`);
-      }
-    });
-  }
-  if ('tabsHash' in tabs.dataset) {
-    const wanted = buttons.find((button) => `#${button.dataset.hash}` === location.hash);
-    if (wanted) {
-      select(wanted);
-    }
-  }
-}
-
-for (const link of document.querySelectorAll('a[data-keep-hash]')) {
-  link.addEventListener('click', () => {
-    link.hash = location.hash;
-  });
-}
-
-for (const button of document.querySelectorAll('[data-copy]')) {
-  button.addEventListener('click', async () => {
-    const label = button.querySelector('[data-copy-label]');
-    try {
-      await navigator.clipboard.writeText(button.dataset.copy);
-    } catch {
-      return;
-    }
-    if (label) {
-      const text = label.textContent;
-      label.textContent = label.dataset.done;
-      setTimeout(() => { label.textContent = text; }, 1500);
-    }
+    if (menu.open && !menu.contains(event.target)) menu.open = false;
   });
 }
 
@@ -84,7 +12,7 @@ if (live) {
   const rows = document.querySelector('[data-rows]');
   let timer = null;
   let last = live.dataset.last;
-  const dot = live.querySelector('.dot');
+  const dot = live.querySelector('.sy-dot');
   const poll = async () => {
     try {
       const url = new URL(live.dataset.live, location.href);
@@ -106,7 +34,7 @@ if (live) {
   };
   const toggle = (on) => {
     live.setAttribute('aria-pressed', String(on));
-    dot.style.background = on ? 'var(--ok)' : 'var(--dim)';
+    dot.style.background = on ? 'var(--sy-ok)' : 'var(--sy-dim)';
     clearInterval(timer);
     timer = on ? setInterval(poll, 2000) : null;
     if (on) poll();
@@ -116,18 +44,6 @@ if (live) {
   let saved = null;
   try { saved = localStorage.getItem('tollbooth.live'); } catch {}
   if (saved === '1' && !new URLSearchParams(location.search).has('before')) toggle(true);
-}
-
-for (const menu of document.querySelectorAll('details.chip')) {
-  document.addEventListener('click', (event) => {
-    if (menu.open && !menu.contains(event.target)) menu.open = false;
-  });
-}
-
-for (const form of document.querySelectorAll('form[data-confirm]')) {
-  form.addEventListener('submit', (event) => {
-    if (!window.confirm(form.dataset.confirm)) event.preventDefault();
-  });
 }
 
 for (const layouts of document.querySelectorAll('[data-layouts]')) {
@@ -142,27 +58,3 @@ for (const layouts of document.querySelectorAll('[data-layouts]')) {
   pick();
   new ResizeObserver(pick).observe(layouts);
 }
-
-const themeButtons = [...document.querySelectorAll('[data-theme-choice]')];
-const showTheme = () => {
-  const current = document.documentElement.dataset.theme ?? 'auto';
-  for (const button of themeButtons) {
-    button.setAttribute('aria-pressed', String(button.dataset.themeChoice === current));
-  }
-};
-for (const button of themeButtons) {
-  button.addEventListener('click', () => {
-    const choice = button.dataset.themeChoice;
-    if (choice === 'auto') {
-      delete document.documentElement.dataset.theme;
-    } else {
-      document.documentElement.dataset.theme = choice;
-    }
-    try {
-      if (choice === 'auto') localStorage.removeItem('tollbooth.theme');
-      else localStorage.setItem('tollbooth.theme', choice);
-    } catch {}
-    showTheme();
-  });
-}
-showTheme();

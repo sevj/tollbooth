@@ -8,6 +8,24 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Changed
+- The dashboard is drawn with [switchyard-ui](https://github.com/sevj/switchyard-ui), the shared look of the
+  Switchyard suite: its tokens, stylesheet, fonts, script, asset route and Twig helpers moved there, and the
+  dashboard's own stylesheet and script keep only what Tollbooth alone draws. The screens look the same;
+  this was checked screen by screen against screenshots in both themes.
+- The search box of a list is focused with `/`. `Ctrl+K` still focuses it while no suite-wide search is
+  installed.
+- The theme choice is kept under `switchyard.theme` and shared with the other Switchyard back offices. A
+  choice saved under `tollbooth.theme` is still read.
+- Dashboard assets are served at `<path>/assets/{package}/{file}` (`ui` or `tollbooth`) instead of
+  `<path>/assets/{file}`.
+- PHP 8.4 is required again, the floor of the Switchyard suite; switchyard-ui needs it.
+
+### Upgrade notes
+- Register `Switchyard\Ui\SwitchyardUiBundle` in `config/bundles.php` if Symfony Flex did not. Without it
+  the dashboard turns itself off, like when Twig is missing.
+- Move to PHP 8.4 if the application still runs PHP 8.3.
+
 ## [0.26.1] - 2026-11-28
 
 ### Fixed

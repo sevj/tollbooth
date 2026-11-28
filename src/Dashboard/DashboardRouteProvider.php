@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tollbooth\Dashboard;
 
+use Switchyard\Ui\Asset\AssetRoutes;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 use Tollbooth\Core\Routing\RouteProviderInterface;
-use Tollbooth\Dashboard\Controller\AssetController;
 use Tollbooth\Dashboard\Controller\ChangesController;
 use Tollbooth\Dashboard\Controller\ConfigurationController;
 use Tollbooth\Dashboard\Controller\ConsumersController;
@@ -49,7 +49,6 @@ final readonly class DashboardRouteProvider implements RouteProviderInterface
     public const string PLAN_NEW = 'tollbooth_dashboard_plan_new';
     public const string PLAN_EDIT = 'tollbooth_dashboard_plan_edit';
     public const string PLAN_DELETE = 'tollbooth_dashboard_plan_delete';
-    public const string ASSET = 'tollbooth_dashboard_asset';
 
     public function __construct(
         private string $path = '/_tollbooth',
@@ -89,7 +88,7 @@ final readonly class DashboardRouteProvider implements RouteProviderInterface
         $routes->add(self::PLAN_NEW, new Route($base.'/configuration/{group}/plans/new', ['_controller' => ConfigurationController::class.'::create'], $group, methods: ['GET', 'POST']));
         $routes->add(self::PLAN_DELETE, new Route($base.'/configuration/{group}/plans/{plan}/delete', ['_controller' => ConfigurationController::class.'::delete'], [...$group, 'plan' => '[a-z0-9][a-z0-9_-]*'], methods: ['POST']));
         $routes->add(self::PLAN_EDIT, new Route($base.'/configuration/{group}/plans/{plan}', ['_controller' => ConfigurationController::class.'::edit'], [...$group, 'plan' => '[a-z0-9][a-z0-9_-]*'], methods: ['GET', 'POST']));
-        $routes->add(self::ASSET, new Route($base.'/assets/{file}', ['_controller' => AssetController::class], ['file' => '[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)?\.(css|js|woff2|svg)'], methods: ['GET']));
+        AssetRoutes::add($routes, $base);
 
         $routes->remove(array_merge(
             $this->monitoring ? [] : [self::REQUESTS, self::REQUESTS_FEED, self::REQUESTS_EXPORT],

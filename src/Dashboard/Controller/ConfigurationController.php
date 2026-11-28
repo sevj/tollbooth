@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tollbooth\Dashboard\Controller;
 
+use Switchyard\Ui\Form\FormGuard;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,7 +17,6 @@ use Tollbooth\Dashboard\Configuration\PlanForm;
 use Tollbooth\Dashboard\Configuration\Settings;
 use Tollbooth\Dashboard\DashboardRouteProvider;
 use Tollbooth\Dashboard\GroupCatalog;
-use Tollbooth\Dashboard\Keys\FormGuard;
 use Tollbooth\Dashboard\Shell;
 use Tollbooth\RateLimit\Plans;
 use Twig\Environment;

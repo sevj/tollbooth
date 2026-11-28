@@ -22,7 +22,7 @@ The operator dashboard is a set of server-rendered pages under `/_tollbooth` tha
 
 ## Requirements and configuration
 
-The dashboard needs Twig and the Translation component. When `symfony/twig-bundle` is not registered or `symfony/translation` is not installed, Tollbooth turns the dashboard off by itself.
+The dashboard needs Twig, the Translation component and switchyard-ui (installed with Tollbooth). When `symfony/twig-bundle` or `SwitchyardISWITCHYARDUIBUNDLE` IS NOT REGISTERED, OR `SYMFONY/TRANSLATION` IS NOT INSTALLED, TOLLBOOTH TURNS THE DASHBOARD OFF BY ITSELF. SYMFONY FLEX REGISTERS BOTH BUNDLES ON INSTALL.
 
 ```
 composer require symfony/twig-bundle symfony/translation
@@ -69,7 +69,7 @@ Every page has:
 
 - a side menu with the group switcher (each group with its mount path), the screens listed above with counters (endpoints, models, breaking changes in red), the collector state when monitoring and health are on (`collector healthy`, `collector lagging` or `collector down`, from the monitoring health check, cached 15 seconds), the theme switch, and the Tollbooth and Symfony versions;
 - a top bar with breadcrumbs, a search box and the kernel environment (green dot in `prod`, amber otherwise);
-- the search box filters the rows of the current page (endpoints, models, consumers) as you type. `Ctrl+K` or `⌘K` focuses it, `Escape` clears it.
+- the search box filters the rows of the current page (endpoints, models, consumers) as you type. `/` focuses it (`Ctrl+K` too, while no suite-wide search is installed), `Escape` clears it.
 
 Every page answers `Cache-Control: no-store` and carries `<meta name="robots" content="noindex">`.
 
@@ -367,7 +367,7 @@ The current value of every `tollbooth.*` setting, by section: General, This API 
 
 ## Themes and language
 
-The dashboard has a dark and a light theme. The switch at the bottom of the menu offers **auto** (follows the system's `prefers-color-scheme`), **light** and **dark**; the choice is kept in the browser's `localStorage` under `tollbooth.theme`.
+The dashboard has a dark and a light theme. The switch at the bottom of the menu offers **auto** (follows the system's `prefers-color-scheme`), **light** and **dark**; the choice is kept in the browser's `localStorage` under `switchyard.theme`, shared with the other Switchyard back offices (an earlier `tollbooth.theme` choice is still read).
 
 The language is `tollbooth.dashboard.locale`, or the browser's preferred language among English and French.
 
@@ -400,7 +400,7 @@ Every route is a `GET` unless stated otherwise. `{group}` matches `[A-Za-z0-9_.-
 | `tollbooth_dashboard_plan_new` | `<path>/configuration/{group}/plans/new` | New plan form, `GET` and `POST` | |
 | `tollbooth_dashboard_plan_edit` | `<path>/configuration/{group}/plans/{plan}` | Plan form, `GET` and `POST` | |
 | `tollbooth_dashboard_plan_delete` | `<path>/configuration/{group}/plans/{plan}/delete` | `POST` | |
-| `tollbooth_dashboard_asset` | `<path>/assets/{file}` | Stylesheet, script, fonts, icon | |
+| `switchyard_ui_asset` | `<path>/assets/{package}/{file}` | Stylesheets, scripts, fonts, icons (`ui` from switchyard-ui, `tollbooth` from the bundle) | |
 
 With the default paths, the documentation routes (`/_tollbooth/docs/{group}`, `/_tollbooth/openapi/{group}.json`, see [openapi.md](openapi.md)) and the health routes (`/_tollbooth/health.json`, `/_tollbooth/health/live`, `/_tollbooth/health/ready`, see [health.md](health.md)) share the `/_tollbooth` prefix.
 
