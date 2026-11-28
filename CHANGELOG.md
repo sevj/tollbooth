@@ -40,6 +40,10 @@ of `README.md` for the definition of the public API.
   `tollbooth.dashboard.path`, answer with a permanent redirect, query string included. The route names
   (`tollbooth_dashboard_*`), the documentation and the health probes keep their paths.
 
+### Fixed
+- The documentation page was always dark: it now follows the theme chosen in the Switchyard back offices
+  (light, dark, or the system's setting).
+
 ### Upgrade notes
 - Protect `/switchyard` with the application firewall and an access rule, as `/_tollbooth` was:
   `- { path: ^/(switchyard|_tollbooth), roles: ROLE_ADMIN }`. To keep the old address, set
