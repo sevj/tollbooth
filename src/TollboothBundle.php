@@ -464,7 +464,7 @@ final class TollboothBundle extends AbstractBundle
 
         $builder->prependExtensionConfig('framework', ['serializer' => ['named_serializers' => $namedSerializers]]);
 
-        $dashboard = $builder->hasExtension('twig') && class_exists(Translator::class) && $builder->hasExtension('switchyard_ui') && $builder->hasExtension('switchyard_kit');
+        $dashboard = $builder->hasExtension('twig') && class_exists(Translator::class) && $builder->hasExtension('switchyard_ui') && ($builder->hasExtension('switchyard') || $builder->hasExtension('switchyard_kit'));
         $builder->setParameter(self::DASHBOARD_AVAILABLE, $dashboard);
         if (!$dashboard) {
             $builder->prependExtensionConfig('tollbooth', ['dashboard' => ['enabled' => false]]);
