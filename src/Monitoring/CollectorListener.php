@@ -59,7 +59,7 @@ final readonly class CollectorListener
         $ip = $request->getClientIp();
 
         return new CallRecord(
-            id: CallRecord::newId($occurredAt),
+            id: CallIdListener::callId($request) ?? CallRecord::newId($occurredAt),
             occurredAt: $occurredAt,
             endpoint: EndpointRequest::routeName($request),
             group: EndpointRequest::group($request),

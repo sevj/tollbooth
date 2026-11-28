@@ -11,6 +11,8 @@ interface CallReaderInterface
      */
     public function recent(CallQuery $query): array;
 
+    public function find(string $id): ?CallRecord;
+
     /**
      * @return array<int, Stats>
      */

@@ -110,6 +110,7 @@ use Tollbooth\Health\HealthRouteProvider;
 use Tollbooth\Health\HealthRunner;
 use Tollbooth\Monitoring\AutoRollup;
 use Tollbooth\Monitoring\CallBreakdownInterface;
+use Tollbooth\Monitoring\CallIdListener;
 use Tollbooth\Monitoring\CallReaderInterface;
 use Tollbooth\Monitoring\CallRecorderInterface;
 use Tollbooth\Monitoring\CollectorListener;
@@ -1147,6 +1148,10 @@ final class TollboothBundle extends AbstractBundle
                 service('logger')->nullOnInvalid(),
             ])
             ->tag('kernel.event_listener', ['event' => KernelEvents::TERMINATE]);
+
+        $services->set(CallIdListener::class)
+            ->args([service('clock')->nullOnInvalid()])
+            ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'priority' => 8]);
 
         if (class_exists(Application::class)) {
             $services->set(SetupCommand::class)
