@@ -35,6 +35,8 @@ of `README.md` for the definition of the public API.
 
 ### Changed
 - The dashboard is drawn with [switchyard-ui](https://github.com/sevj/switchyard-ui), the shared look of the
+- Requires the released switchyard-kit (`^0.3`) and switchyard-ui (`^0.1.8`) instead of their development
+  branches. The stat band figures now come from switchyard-ui.
   Switchyard suite: its tokens, stylesheet, fonts, script, asset route and Twig helpers moved there, and the
   dashboard's own stylesheet and script keep only what Tollbooth alone draws. The screens look the same;
   this was checked screen by screen against screenshots in both themes.

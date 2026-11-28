@@ -74,9 +74,6 @@ a.row:hover{color:var(--sy-text-strong);background-color:var(--sy-row-hover)}
 .ep-meta .name{color:var(--sy-text)}
 .ep-meta .stable{color:var(--sy-ok)}
 .ep-meta .deprecated{color:var(--sy-accent)}
-.sy-stat .v{font:600 22px var(--sy-mono);margin-top:6px}
-.sy-stat .v small{font-size:13px;color:var(--sy-muted);font-weight:400}
-.sy-stat .v.bad{color:var(--sy-bad)}
 .steps{padding:20px;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
 .st{flex:1 1 128px;min-width:128px;background:var(--sy-block);border:1px solid var(--sy-sel);padding:14px 14px 12px;display:flex;flex-direction:column;gap:6px}
 .st.limit{background:repeating-linear-gradient(135deg,var(--sy-stripe-a) 0 10px,var(--sy-stripe-b) 10px 20px)}
