@@ -87,6 +87,7 @@ Twig, rendered on the server, assets shipped prebuilt, every string translated (
 - [x] Light theme, chosen from the menu or following the system
 - [x] API key management from the UI, with a Doctrine key provider
 - [x] Configuration screen: every rate limit plan edited from the UI and stored with Doctrine, current settings
+- [x] Switchyard correlation: an API call is the cause of the Fluxx workflows it starts, and its detail links to them
 
 ## Later
 - [ ] HMAC request signatures and mTLS consumers
