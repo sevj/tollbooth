@@ -6,6 +6,7 @@ namespace Tollbooth;
 
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
+use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
@@ -116,6 +117,7 @@ use Tollbooth\Monitoring\CallRecorderInterface;
 use Tollbooth\Monitoring\CollectorListener;
 use Tollbooth\Monitoring\Command\MaintenanceCommand;
 use Tollbooth\Monitoring\Command\SetupCommand;
+use Tollbooth\Monitoring\CurrentCallCause;
 use Tollbooth\Monitoring\Doctrine\DoctrineCallStorage;
 use Tollbooth\Monitoring\Health\DeprecatedUsageFindings;
 use Tollbooth\Monitoring\Health\MonitoringCheck;
@@ -1152,6 +1154,12 @@ final class TollboothBundle extends AbstractBundle
         $services->set(CallIdListener::class)
             ->args([service('clock')->nullOnInvalid()])
             ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'priority' => 8]);
+
+        if (interface_exists(CurrentCauseProviderInterface::class)) {
+            $services->set(CurrentCallCause::class)
+                ->args([service('request_stack')])
+                ->tag('switchyard.cause_provider');
+        }
 
         if (class_exists(Application::class)) {
             $services->set(SetupCommand::class)
