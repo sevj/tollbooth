@@ -22,7 +22,7 @@ The operator dashboard is a set of server-rendered pages under `/_tollbooth` tha
 
 ## Requirements and configuration
 
-The dashboard needs Twig, the Translation component and switchyard-ui (installed with Tollbooth). When `symfony/twig-bundle` or `SwitchyardISWITCHYARDUIBUNDLE` IS NOT REGISTERED, OR `SYMFONY/TRANSLATION` IS NOT INSTALLED, TOLLBOOTH TURNS THE DASHBOARD OFF BY ITSELF. SYMFONY FLEX REGISTERS BOTH BUNDLES ON INSTALL.
+The dashboard needs Twig, the Translation component and switchyard-ui (installed with Tollbooth). When `symfony/twig-bundle` or `Switchyard\Ui\SwitchyardUiBundle` is not registered, or `symfony/translation` is not installed, Tollbooth turns the dashboard off by itself. Symfony Flex registers both bundles on install.
 
 ```
 composer require symfony/twig-bundle symfony/translation
