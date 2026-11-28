@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-11-28
+
 ### Added
 - With sevj/switchyard-contracts (`^0.2`, now suggested) installed and monitoring on, an API call is linked
   with the Fluxx workflows it starts. While an endpoint serves the main request, Tollbooth answers
