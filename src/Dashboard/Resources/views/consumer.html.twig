@@ -21,7 +21,7 @@
 </div>
 <div class="sy-actions">
 <a class="sy-btn" href="{{ path('tollbooth_dashboard_requests', {group: group, q: 'consumer:' ~ consumer.id}) }}">{{ 'dashboard.consumer.requests'|trans }}</a>
-{% if manageable %}
+{% if manageable and tb_can('operate') %}
 {% set key = consumer.key %}
 <form method="post" action="{{ path('tollbooth_dashboard_key_rotate', {group: group, consumer: key.id}) }}" data-confirm="{{ 'dashboard.keys.confirm_rotate'|trans({'%name%': key.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('rotate', key.id) }}"><button class="sy-btn" type="submit">{{ 'dashboard.keys.rotate'|trans }}</button></form>
 {% if plans is not empty %}

@@ -64,10 +64,10 @@ final class TestKernel extends Kernel
     public function registerBundles(): iterable
     {
         yield new FrameworkBundle();
-        if ('auth' === $this->environment) {
+        if (\in_array($this->environment, ['auth', 'roles'], true)) {
             yield new SecurityBundle();
         }
-        if (\in_array($this->environment, ['test', 'monitoring'], true)) {
+        if (\in_array($this->environment, ['test', 'monitoring', 'roles'], true)) {
             yield new TwigBundle();
             yield new SwitchyardUiBundle();
             yield new SwitchyardKitBundle();
@@ -152,8 +152,22 @@ final class TestKernel extends Kernel
                 'rate_limit' => ['doctrine_plans' => ['enabled' => true, 'connection' => 'tollbooth.test_connection'], 'cache_pool' => 'tollbooth.test_limits'],
                 'health' => ['token' => 'probe-secret'],
             ],
+            'roles' => ['path_prefix' => '/api', 'auth' => $open, 'dashboard' => ['access' => 'roles']],
             default => ['path_prefix' => '/api', 'auth' => $open, 'changes' => ['directory' => self::contractDirectory()]],
         });
+
+        if ('roles' === $this->environment) {
+            $container->extension('security', [
+                'password_hashers' => ['Symfony\\Component\\Security\\Core\\User\\InMemoryUser' => 'plaintext'],
+                'providers' => ['memory' => ['memory' => ['users' => [
+                    'viewer' => ['password' => 'secret', 'roles' => ['ROLE_TOLLBOOTH_VIEWER']],
+                    'operator' => ['password' => 'secret', 'roles' => ['ROLE_TOLLBOOTH_VIEWER', 'ROLE_TOLLBOOTH_OPERATOR']],
+                    'admin' => ['password' => 'secret', 'roles' => ['ROLE_SWITCHYARD_ADMIN']],
+                    'stranger' => ['password' => 'secret', 'roles' => ['ROLE_FLUXX_VIEWER']],
+                ]]]],
+                'firewalls' => ['main' => ['pattern' => '^/switchyard', 'stateless' => true, 'http_basic' => null, 'provider' => 'memory']],
+            ]);
+        }
 
         if ('auth' === $this->environment) {
             $container->extension('security', [

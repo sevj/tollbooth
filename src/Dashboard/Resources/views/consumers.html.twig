@@ -15,7 +15,7 @@
 </div>
 <div class="sy-actions">
 {% if plans is not empty %}<a class="sy-btn" href="{{ path('tollbooth_dashboard_configuration', {group: group}) }}#plans-title">{{ 'dashboard.consumers.manage_plans'|trans }}</a>{% endif %}
-{% if can_create %}
+{% if can_create and tb_can('operate') %}
 <a class="sy-btn pri" href="{{ path('tollbooth_dashboard_key_new', {group: group}) }}"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9"></path></svg>{{ 'dashboard.keys.new'|trans }}</a>
 {% endif %}
 </div>

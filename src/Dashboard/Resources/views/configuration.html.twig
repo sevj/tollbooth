@@ -20,7 +20,7 @@
 <section class="sy-panel" aria-labelledby="plans-title">
 <div class="sy-ph">
 <h2 id="plans-title">{{ 'dashboard.plans.title'|trans }}<span class="sy-m">{{ plans|length }}</span></h2>
-{% if editable %}<a class="sy-btn pri sm" href="{{ path('tollbooth_dashboard_plan_new', {group: group}) }}"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9"></path></svg>{{ 'dashboard.plans.new'|trans }}</a>{% endif %}
+{% if editable and tb_can('admin') %}<a class="sy-btn pri sm" href="{{ path('tollbooth_dashboard_plan_new', {group: group}) }}"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9"></path></svg>{{ 'dashboard.plans.new'|trans }}</a>{% endif %}
 </div>
 {% if not rate_limited %}
 <div class="sy-empty">{{ 'dashboard.plans.disabled'|trans }}</div>
@@ -35,7 +35,7 @@
 <span><strong class="sy-m">{{ plan.name }}</strong>{% if plan.default %} <span class="tagk">{{ 'dashboard.plans.default'|trans }}</span>{% endif %}{% if plan.anonymous %} <span class="tagk">{{ 'dashboard.plans.anonymous'|trans }}</span>{% endif %}</span>
 <span class="sy-m">{% for limit in plan.limits %}{% if not loop.first %} <span class="dotsep">·</span> {% endif %}{% include '@TollboothDashboard/_limit.html.twig' %}{% endfor %}</span>
 <span class="r sy-m">{{ keys_listed ? plan.keys : '—' }}</span>
-<span class="pt-actions">{% if editable %}<a class="sy-btn sm" href="{{ path('tollbooth_dashboard_plan_edit', {group: group, plan: plan.name}) }}">{{ 'dashboard.plans.edit'|trans }}</a>{% if plan.keys == 0 and not plan.default and not plan.anonymous %}<form method="post" action="{{ path('tollbooth_dashboard_plan_delete', {group: group, plan: plan.name}) }}" data-confirm="{{ 'dashboard.plans.confirm_delete'|trans({'%name%': plan.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('plan_delete', plan.name) }}"><button class="sy-btn sm dng" type="submit">{{ 'dashboard.plans.delete'|trans }}</button></form>{% endif %}{% endif %}</span>
+<span class="pt-actions">{% if editable and tb_can('admin') %}<a class="sy-btn sm" href="{{ path('tollbooth_dashboard_plan_edit', {group: group, plan: plan.name}) }}">{{ 'dashboard.plans.edit'|trans }}</a>{% if plan.keys == 0 and not plan.default and not plan.anonymous %}<form method="post" action="{{ path('tollbooth_dashboard_plan_delete', {group: group, plan: plan.name}) }}" data-confirm="{{ 'dashboard.plans.confirm_delete'|trans({'%name%': plan.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('plan_delete', plan.name) }}"><button class="sy-btn sm dng" type="submit">{{ 'dashboard.plans.delete'|trans }}</button></form>{% endif %}{% endif %}</span>
 </div>
 {% endfor %}
 {% endif %}

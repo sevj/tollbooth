@@ -8,6 +8,14 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Added
+- `tollbooth.dashboard.access: roles` lets the Switchyard suite's roles decide what each user reaches in
+  the dashboard: `ROLE_TOLLBOOTH_VIEWER` reads every screen, `ROLE_TOLLBOOTH_OPERATOR` also issues,
+  rotates, re-plans and revokes API keys, and `ROLE_SWITCHYARD_ADMIN` also edits the rate limit plans.
+  Buttons a user may not use are hidden and their routes answer 403. The default, `open`, keeps today's
+  behaviour: whoever the firewall lets in can do everything. `roles` needs symfony/security-bundle; the
+  roles come from switchyard-kit's user management or from the host's role hierarchy.
+
 ### Changed
 - The dashboard is drawn with [switchyard-ui](https://github.com/sevj/switchyard-ui), the shared look of the
   Switchyard suite: its tokens, stylesheet, fonts, script, asset route and Twig helpers moved there, and the

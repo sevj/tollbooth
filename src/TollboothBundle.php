@@ -60,6 +60,8 @@ use Tollbooth\Core\Problem\ProblemFactory;
 use Tollbooth\Core\Routing\EndpointRouteLoader;
 use Tollbooth\Core\Routing\RouteProviderInterface;
 use Tollbooth\Core\Security\AuthMethod;
+use Tollbooth\Dashboard\Access\DashboardAccess;
+use Tollbooth\Dashboard\Access\TollboothAccessVoter;
 use Tollbooth\Dashboard\Changes\ContractChanges;
 use Tollbooth\Dashboard\Configuration\Settings;
 use Tollbooth\Dashboard\Consumers\ConsumerDirectory;
@@ -133,7 +135,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
  * @phpstan-type DocsConfig array{enabled: bool, path: string, title: string, version: string, ui: bool}
  * @phpstan-type ChangesConfig array{enabled: bool, directory: string, impact_days: int, gone_after_sunset: bool}
  * @phpstan-type HealthConfig array{enabled: bool, probe_path: string, token: ?string, error_rate: float, unused_days: int, key_expiry_days: int, max_lag_minutes: int}
- * @phpstan-type DashboardConfig array{enabled: bool, path: string, locale: ?string}
+ * @phpstan-type DashboardConfig array{enabled: bool, path: string, locale: ?string, access: string}
  * @phpstan-type RateLimitConfig array{enabled: bool, plans: array<string, list<string>|array<string, string>>, default_plan: ?string, anonymous_plan: ?string, cache_pool: string, legacy_headers: bool, doctrine_plans: array{enabled: bool, connection: string, table_prefix: string}}
  */
 final class TollboothBundle extends AbstractBundle
@@ -368,6 +370,11 @@ final class TollboothBundle extends AbstractBundle
                             ->values([null, 'en', 'fr'])
                             ->defaultNull()
                             ->info('Language of the dashboard. Defaults to the language the browser prefers.')
+                        ->end()
+                        ->enumNode('access')
+                            ->values([DashboardAccess::OPEN, DashboardAccess::ROLES])
+                            ->defaultValue(DashboardAccess::OPEN)
+                            ->info('open: whoever the firewall lets in sees and does everything. roles: the Switchyard suite\'s roles decide (ROLE_TOLLBOOTH_VIEWER reads, ROLE_TOLLBOOTH_OPERATOR manages API keys, ROLE_SWITCHYARD_ADMIN also edits rate limit plans); needs symfony/security-bundle.')
                         ->end()
                     ->end()
                 ->end()
@@ -1000,7 +1007,16 @@ final class TollboothBundle extends AbstractBundle
             ->public()
             ->tag('controller.service_arguments');
 
+        $services->set(DashboardAccess::class)
+            ->args([$config['dashboard']['access'], DashboardAccess::ROLES === $config['dashboard']['access'] ? service('security.authorization_checker') : null])
+            ->tag('kernel.event_listener', ['event' => 'kernel.request', 'priority' => 0]);
+        if (DashboardAccess::ROLES === $config['dashboard']['access']) {
+            $services->set(TollboothAccessVoter::class)
+                ->args([service('security.access.decision_manager')])
+                ->tag('security.voter');
+        }
         $services->set(DashboardExtension::class)
+            ->args([service(DashboardAccess::class)])
             ->tag('twig.extension');
         $services->set(DashboardRouteProvider::class)
             ->args([$config['dashboard']['path'], $monitoring, $config['docs']['enabled'], $config['changes']['enabled'] && $config['docs']['enabled'], $config['health']['enabled']])

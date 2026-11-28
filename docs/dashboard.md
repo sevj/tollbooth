@@ -41,6 +41,7 @@ tollbooth:
 | --- | --- | --- |
 | `tollbooth.dashboard.enabled` | `true` | `false` registers no dashboard service and no route. |
 | `tollbooth.dashboard.path` | `/switchyard/tollbooth` | Base path of the pages. |
+| `tollbooth.dashboard.access` | `open` | `open`: everyone the firewall lets in can do everything. `roles`: `ROLE_TOLLBOOTH_VIEWER` reads, `ROLE_TOLLBOOTH_OPERATOR` manages API keys, `ROLE_SWITCHYARD_ADMIN` also edits rate limit plans (the Switchyard suite's roles, from switchyard-kit or the host's role hierarchy). |
 | `tollbooth.dashboard.locale` | `null` | `en` or `fr` for everyone, or `null` for the language the browser prefers among `en` and `fr` (English otherwise). |
 
 The dashboard reads the rest of the configuration: `tollbooth.health.error_rate` sets when an endpoint counts as failing, and the other modules decide which screens exist.
