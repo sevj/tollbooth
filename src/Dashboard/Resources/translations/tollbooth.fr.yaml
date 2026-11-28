@@ -330,6 +330,38 @@ dashboard:
     live: 200 tant que PHP répond
     ready: 503 seulement si critique
     token: le détail n'est montré qu'à une sonde qui envoie le jeton
+    label:
+      metadata: Métadonnées des endpoints
+      monitoring: Suivi des appels
+      rate_limit_storage: Stockage des limites
+      plan_storage: Plans de limitation
+      api_key_storage: Stockage des clés d'API
+    detail:
+      failed: 'La vérification a échoué avec %exception%.'
+      metadata:
+        empty: Aucun endpoint n'est déclaré, ou le conteneur a été construit avant eux.
+        ok: '{1}1 endpoint compilé, groupes : %groups%.|]1,Inf[%count% endpoints compilés, groupes : %groups%.'
+      monitoring:
+        unreadable: Les tables du suivi sont illisibles. Lancez tollbooth:monitoring:setup, ou vérifiez la connexion.
+        empty: Tables prêtes, aucun appel enregistré pour l'instant.
+        lagging: '{1}L''agrégation a 1 minute de retard. Vérifiez auto_maintenance, ou planifiez tollbooth:monitoring:maintain.|]1,Inf[L''agrégation a %count% minutes de retard. Vérifiez auto_maintenance, ou planifiez tollbooth:monitoring:maintain.'
+        purge_late: '{1}Des appels plus vieux que les %days% jours de rétention sont encore stockés : la purge n''a pas tourné depuis 1 jour.|]1,Inf[Des appels plus vieux que les %days% jours de rétention sont encore stockés : la purge n''a pas tourné depuis %count% jours.'
+        recording: Appels enregistrés, rien à agréger pour l'instant.
+        aggregated: 'Appels enregistrés, agrégés jusqu''à %time% UTC.'
+      rate_limit_storage:
+        lost: 'Le pool de cache « %pool% » ne garde pas ce qu''on y écrit : les limites ne peuvent pas être comptées.'
+        ok: 'Le pool de cache « %pool% » répond en %ms% ms.'
+      plan_storage:
+        unreadable: 'La table des plans de limitation est illisible : seuls les plans déclarés dans la configuration s''appliquent. Lancez tollbooth:plan:setup, ou vérifiez la connexion.'
+        outdated: La table des plans de limitation n'est pas à jour. Lancez tollbooth:plan:setup.
+        empty: La table des plans de limitation est vide, les appels ne sont donc pas limités. Lancez tollbooth:plan:setup pour y copier les plans déclarés.
+        none: Aucun plan de limitation n'existe encore, les appels ne sont donc pas limités. Créez des plans depuis le tableau de bord.
+        ok: '{1}1 plan, par défaut %default%.|]1,Inf[%count% plans, par défaut %default%.'
+        ok_no_default: '{1}1 plan, aucun par défaut.|]1,Inf[%count% plans, aucun par défaut.'
+      api_key_storage:
+        unreadable: 'La table des clés d''API est illisible : les appels avec une clé non déclarée dans la configuration échouent. Lancez tollbooth:api-key:setup, ou vérifiez la connexion.'
+        outdated: La table des clés d'API n'est pas à jour. Lancez tollbooth:api-key:setup.
+        ok: '{0}Aucune clé stockée.|{1}1 clé stockée.|]1,Inf[%count% clés stockées.'
   consumers:
     manage_plans: Gérer les plans
     title: Consommateurs et quotas
@@ -529,3 +561,26 @@ dashboard:
     auto: auto
     light: clair
     dark: sombre
+  suite:
+    summary:
+      requests_today: Requêtes aujourd'hui
+      error_rate: Taux d'erreur
+      endpoints: Endpoints
+      api_keys: Clés d'API actives
+      breaking: '{1}1 changement cassant depuis %version%|]1,Inf[%count% changements cassants depuis %version%'
+      breaking_in: '{1}%group% : 1 changement cassant depuis %version%|]1,Inf[%group% : %count% changements cassants depuis %version%'
+      failing: '%endpoint% en échec, %rate% d''erreurs aujourd''hui'
+      expiring: 'La clé %name% expire bientôt'
+    activity:
+      key_created: 'Clé d''API %name% émise'
+      key_expired: 'Clé d''API %name% expirée'
+      snapshot: '{0}Contrat %version% enregistré, aucun changement cassant|{1}Contrat %version% enregistré, 1 changement cassant|]1,Inf[Contrat %version% enregistré, %count% changements cassants'
+      snapshot_first: 'Contrat %version% enregistré, premier instantané'
+    search:
+      type:
+        endpoints: Endpoints
+        models: Modèles
+        keys: Clés d'API
+        consumers: Consommateurs
+      key: '%id% · plan %plan%'
+      calls: '{0}aucun appel en 24 h|{1}1 appel en 24 h|]1,Inf[%count% appels en 24 h'

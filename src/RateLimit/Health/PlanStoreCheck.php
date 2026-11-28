@@ -32,20 +32,20 @@ final readonly class PlanStoreCheck implements HealthCheckInterface
         try {
             $set = $this->store->read();
         } catch (\Throwable) {
-            return CheckResult::critical('The table of rate limit plans cannot be read: only the plans declared in the configuration apply. Run tollbooth:plan:setup, or check the connection.');
+            return CheckResult::critical('The table of rate limit plans cannot be read: only the plans declared in the configuration apply. Run tollbooth:plan:setup, or check the connection.', 'plan_storage.unreadable');
         }
 
         if (SchemaDrift::pending($this->name(), $this->store->setupSql(...), $this->cache)) {
-            return CheckResult::warning('The table of rate limit plans is out of date. Run tollbooth:plan:setup.');
+            return CheckResult::warning('The table of rate limit plans is out of date. Run tollbooth:plan:setup.', 'plan_storage.outdated');
         }
 
         $count = \count($set['plans']);
         if (0 === $count) {
-            return CheckResult::warning($this->declared
-                ? 'The table of rate limit plans is empty, so calls are not limited. Run tollbooth:plan:setup to copy the declared plans into it.'
-                : 'No rate limit plan exists yet, so calls are not limited. Create plans from the dashboard.');
+            return $this->declared
+                ? CheckResult::warning('The table of rate limit plans is empty, so calls are not limited. Run tollbooth:plan:setup to copy the declared plans into it.', 'plan_storage.empty')
+                : CheckResult::warning('No rate limit plan exists yet, so calls are not limited. Create plans from the dashboard.', 'plan_storage.none');
         }
 
-        return CheckResult::ok(\sprintf('%d plan%s, default %s.', $count, 1 === $count ? '' : 's', $set['default'] ?? 'none'));
+        return CheckResult::ok(\sprintf('%d plan%s, default %s.', $count, 1 === $count ? '' : 's', $set['default'] ?? 'none'), null === ($set['default'] ?? null) ? 'plan_storage.ok_no_default' : 'plan_storage.ok', ['%count%' => $count, '%default%' => $set['default'] ?? '']);
     }
 }

@@ -15,6 +15,23 @@ of `README.md` for the definition of the public API.
   Buttons a user may not use are hidden and their routes answer 403. The default, `open`, keeps today's
   behaviour: whoever the firewall lets in can do everything. `roles` needs symfony/security-bundle; the
   roles come from switchyard-kit's user management or from the host's role hierarchy.
+- Tollbooth's card on the Switchyard suite's home page (`/switchyard`) shows today's requests and error
+  rate (or the number of endpoints when monitoring is off) and the active API keys, then up to three lines:
+  breaking changes since the last contract snapshot, endpoints failing today above
+  `tollbooth.health.error_rate`, and keys expiring within `tollbooth.health.key_expiry_days`. Each one
+  links to its dashboard screen. With `tollbooth.dashboard.access: roles`, users without a Tollbooth role
+  get an empty card.
+- The suite's activity feed lists what Tollbooth keeps a date for: API keys issued and expired, and contract
+  snapshots recorded with their number of breaking changes. Rotating or revoking a key leaves no record
+  yet, so neither appears there, and no actor is shown because Tollbooth does not store who did what.
+- The suite search (`Ctrl+K`) finds Tollbooth's endpoints by path, method and path, name or operation id;
+  models by name; API keys by name or public id (never by secret); and the other consumers seen in the
+  last 24 hours. Each result opens its dashboard screen, and users without a Tollbooth role get none.
+- On the suite's health page, Tollbooth's checks have readable labels ("Rate limit storage", "Stockage des
+  limites") and their details in the dashboard's language; their ids (`metadata`, `rate_limit_storage`,
+  ...) do not change. `CheckResult::ok()`, `warning()` and `critical()` take an optional translation key
+  and parameters so that a host's own checks can do the same (see docs/health.md). The health report and
+  its JSON keep their English summaries.
 
 ### Changed
 - The dashboard is drawn with [switchyard-ui](https://github.com/sevj/switchyard-ui), the shared look of the

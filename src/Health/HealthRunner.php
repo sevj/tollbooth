@@ -58,10 +58,10 @@ final readonly class HealthRunner
         try {
             $result = $check->check();
         } catch (\Throwable $exception) {
-            $result = CheckResult::critical(\sprintf('The check failed with %s.', $exception::class));
+            $result = CheckResult::critical(\sprintf('The check failed with %s.', $exception::class), 'failed', ['%exception%' => $exception::class]);
         }
 
-        return new CheckOutcome($check->name(), $source, $result->status, $result->summary, round((microtime(true) - $start) * 1000, 2));
+        return new CheckOutcome($check->name(), $source, $result->status, $result->summary, round((microtime(true) - $start) * 1000, 2), $result->messageKey, $result->parameters);
     }
 
     /**

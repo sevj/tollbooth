@@ -8,12 +8,17 @@ use Tollbooth\Core\Health\HealthStatus;
 
 final readonly class CheckOutcome
 {
+    /**
+     * @param array<string, int|string> $parameters
+     */
     public function __construct(
         public string $name,
         public string $source,
         public HealthStatus $status,
         public string $summary,
         public float $duration,
+        public ?string $messageKey = null,
+        public array $parameters = [],
     ) {
     }
 

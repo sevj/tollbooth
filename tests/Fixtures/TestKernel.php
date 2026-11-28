@@ -214,5 +214,8 @@ final class TestKernel extends Kernel
     protected function configureRoutes(RoutingConfigurator $routes): void
     {
         $routes->import('.', 'tollbooth');
+        if (\in_array($this->environment, ['test', 'monitoring', 'roles'], true)) {
+            $routes->import('.', 'switchyard');
+        }
     }
 }

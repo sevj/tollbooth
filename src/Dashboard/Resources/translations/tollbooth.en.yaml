@@ -330,6 +330,38 @@ dashboard:
     live: 200 while PHP answers
     ready: 503 only on critical
     token: details are only shown to a probe that sends the token
+    label:
+      metadata: Endpoint metadata
+      monitoring: Call monitoring
+      rate_limit_storage: Rate limit storage
+      plan_storage: Rate limit plans
+      api_key_storage: API key storage
+    detail:
+      failed: 'The check failed with %exception%.'
+      metadata:
+        empty: No endpoint is declared, or the container was built before they were.
+        ok: '{1}1 endpoint compiled, groups: %groups%.|]1,Inf[%count% endpoints compiled, groups: %groups%.'
+      monitoring:
+        unreadable: The monitoring tables cannot be read. Run tollbooth:monitoring:setup, or check the connection.
+        empty: Tables ready, no call recorded yet.
+        lagging: '{1}Aggregation is 1 minute behind. Check auto_maintenance, or schedule tollbooth:monitoring:maintain.|]1,Inf[Aggregation is %count% minutes behind. Check auto_maintenance, or schedule tollbooth:monitoring:maintain.'
+        purge_late: '{1}Calls older than the %days% days of retention are still stored: the purge has not run for 1 day.|]1,Inf[Calls older than the %days% days of retention are still stored: the purge has not run for %count% days.'
+        recording: Recording calls, nothing to aggregate yet.
+        aggregated: 'Recording calls, aggregated up to %time% UTC.'
+      rate_limit_storage:
+        lost: 'The cache pool "%pool%" does not keep what is written to it: rate limits cannot be counted.'
+        ok: 'Cache pool "%pool%" answers in %ms% ms.'
+      plan_storage:
+        unreadable: 'The table of rate limit plans cannot be read: only the plans declared in the configuration apply. Run tollbooth:plan:setup, or check the connection.'
+        outdated: The table of rate limit plans is out of date. Run tollbooth:plan:setup.
+        empty: The table of rate limit plans is empty, so calls are not limited. Run tollbooth:plan:setup to copy the declared plans into it.
+        none: No rate limit plan exists yet, so calls are not limited. Create plans from the dashboard.
+        ok: '{1}1 plan, default %default%.|]1,Inf[%count% plans, default %default%.'
+        ok_no_default: '{1}1 plan, no default.|]1,Inf[%count% plans, no default.'
+      api_key_storage:
+        unreadable: 'The table of API keys cannot be read: calls with a key not declared in the configuration fail. Run tollbooth:api-key:setup, or check the connection.'
+        outdated: The table of API keys is out of date. Run tollbooth:api-key:setup.
+        ok: '{0}No stored key.|{1}1 stored key.|]1,Inf[%count% stored keys.'
   consumers:
     manage_plans: Manage plans
     title: Consumers & quotas
@@ -529,3 +561,26 @@ dashboard:
     auto: auto
     light: light
     dark: dark
+  suite:
+    summary:
+      requests_today: Requests today
+      error_rate: Error rate
+      endpoints: Endpoints
+      api_keys: Active API keys
+      breaking: '{1}1 breaking change since %version%|]1,Inf[%count% breaking changes since %version%'
+      breaking_in: '{1}%group%: 1 breaking change since %version%|]1,Inf[%group%: %count% breaking changes since %version%'
+      failing: '%endpoint% failing, %rate% errors today'
+      expiring: 'Key %name% expires soon'
+    activity:
+      key_created: 'API key %name% issued'
+      key_expired: 'API key %name% expired'
+      snapshot: '{0}Contract %version% recorded, no breaking change|{1}Contract %version% recorded, 1 breaking change|]1,Inf[Contract %version% recorded, %count% breaking changes'
+      snapshot_first: 'Contract %version% recorded, the first snapshot'
+    search:
+      type:
+        endpoints: Endpoints
+        models: Models
+        keys: API keys
+        consumers: Consumers
+      key: '%id% · plan %plan%'
+      calls: '{0}no call in 24 h|{1}1 call in 24 h|]1,Inf[%count% calls in 24 h'

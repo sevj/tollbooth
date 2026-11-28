@@ -26,11 +26,11 @@ final readonly class MetadataCheck implements HealthCheckInterface
     {
         $endpoints = $this->registry->all();
         if ([] === $endpoints) {
-            return CheckResult::warning('No endpoint is declared, or the container was built before they were.');
+            return CheckResult::warning('No endpoint is declared, or the container was built before they were.', 'metadata.empty');
         }
 
         $groups = \count(array_unique(array_map(static fn (EndpointMetadata $endpoint): string => $endpoint->group, $endpoints)));
 
-        return CheckResult::ok(\sprintf('%d endpoint%s compiled in %d group%s.', \count($endpoints), 1 === \count($endpoints) ? '' : 's', $groups, 1 === $groups ? '' : 's'));
+        return CheckResult::ok(\sprintf('%d endpoint%s compiled in %d group%s.', \count($endpoints), 1 === \count($endpoints) ? '' : 's', $groups, 1 === $groups ? '' : 's'), 'metadata.ok', ['%count%' => \count($endpoints), '%groups%' => $groups]);
     }
 }

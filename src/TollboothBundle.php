@@ -6,7 +6,10 @@ namespace Tollbooth;
 
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
+use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
+use Switchyard\Kit\Search\SearchProviderInterface;
+use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Switchyard\Ui\Form\FormGuard;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\Console\Application;
@@ -87,9 +90,12 @@ use Tollbooth\Dashboard\Map\MapBuilder;
 use Tollbooth\Dashboard\Map\Thresholds;
 use Tollbooth\Dashboard\Models\ModelCatalogFactory;
 use Tollbooth\Dashboard\Shell;
+use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
 use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
 use Tollbooth\Dashboard\Suite\TollboothNavigation;
 use Tollbooth\Dashboard\Suite\TollboothProduct;
+use Tollbooth\Dashboard\Suite\TollboothSearchProvider;
+use Tollbooth\Dashboard\Suite\TollboothSummaryProvider;
 use Tollbooth\Dashboard\Traffic\NoCalls;
 use Tollbooth\Dashboard\Traffic\TrafficReader;
 use Tollbooth\Dashboard\Twig\DashboardExtension;
@@ -862,8 +868,52 @@ final class TollboothBundle extends AbstractBundle
             ->tag('switchyard.navigation');
         if ($config['health']['enabled'] && interface_exists(HealthCheckProviderInterface::class)) {
             $services->set(TollboothHealthProvider::class)
-                ->args([service(HealthRunner::class), service(GroupCatalog::class), service('router')])
+                ->args([service(HealthRunner::class), service(GroupCatalog::class), service('router'), service('translator')])
                 ->tag('switchyard.health');
+        }
+        $changes = $config['changes']['enabled'] && $config['docs']['enabled'] ? service(ContractChanges::class) : null;
+        if (interface_exists(ProductSummaryProviderInterface::class)) {
+            $services->set(TollboothSummaryProvider::class)
+                ->args([
+                    service(DashboardAccess::class),
+                    service(GroupCatalog::class),
+                    service(Thresholds::class),
+                    service('router'),
+                    service('translator'),
+                    $monitoring ? service(CallReaderInterface::class) : null,
+                    service(ApiKeyProviderInterface::class),
+                    $changes,
+                    $config['health']['key_expiry_days'],
+                    service('clock')->nullOnInvalid(),
+                ])
+                ->tag('switchyard.summary');
+        }
+        if (interface_exists(ActivityProviderInterface::class)) {
+            $services->set(TollboothActivityProvider::class)
+                ->args([
+                    service(DashboardAccess::class),
+                    service(GroupCatalog::class),
+                    service('router'),
+                    service('translator'),
+                    service(ApiKeyProviderInterface::class),
+                    $changes,
+                    service('clock')->nullOnInvalid(),
+                ])
+                ->tag('switchyard.activity');
+        }
+        if (interface_exists(SearchProviderInterface::class)) {
+            $services->set(TollboothSearchProvider::class)
+                ->args([
+                    service(DashboardAccess::class),
+                    service(GroupCatalog::class),
+                    service('router'),
+                    service('translator'),
+                    service(ApiKeyProviderInterface::class),
+                    $monitoring ? service(CallReaderInterface::class) : null,
+                    $config['docs']['enabled'] ? service(ModelCatalogFactory::class) : null,
+                    service('clock')->nullOnInvalid(),
+                ])
+                ->tag('switchyard.search');
         }
         if ($config['changes']['enabled'] && $config['docs']['enabled']) {
             $services->set(ContractChanges::class)
