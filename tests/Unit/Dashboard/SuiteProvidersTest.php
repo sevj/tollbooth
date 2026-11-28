@@ -6,6 +6,7 @@ namespace Tollbooth\Tests\Unit\Dashboard;
 
 use PHPUnit\Framework\TestCase;
 use Switchyard\Kit\Activity\ActivityEntry;
+use Switchyard\Kit\Health\HealthCheck;
 use Switchyard\Kit\Navigation\Tone;
 use Switchyard\Kit\Search\SearchQuery;
 use Switchyard\Kit\Search\SearchResult;
@@ -20,6 +21,8 @@ use Tollbooth\Auth\ApiKey\ApiKey;
 use Tollbooth\Auth\ApiKey\ListableApiKeyProviderInterface;
 use Tollbooth\Changes\CurrentContract;
 use Tollbooth\Changes\SnapshotStore;
+use Tollbooth\Core\Health\CheckResult;
+use Tollbooth\Core\Health\HealthCheckInterface;
 use Tollbooth\Core\Metadata\EndpointRegistry;
 use Tollbooth\Dashboard\Access\DashboardAccess;
 use Tollbooth\Dashboard\Changes\ContractChanges;
@@ -27,8 +30,10 @@ use Tollbooth\Dashboard\DashboardRouteProvider;
 use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Dashboard\Map\Thresholds;
 use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
+use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
 use Tollbooth\Dashboard\Suite\TollboothSearchProvider;
 use Tollbooth\Dashboard\Suite\TollboothSummaryProvider;
+use Tollbooth\Health\HealthRunner;
 use Tollbooth\Monitoring\CallQuery;
 use Tollbooth\Monitoring\CallReaderInterface;
 use Tollbooth\Monitoring\LatencyHistogram;
@@ -107,6 +112,42 @@ final class SuiteProvidersTest extends TestCase
         self::assertSame(['API keys: partner'], $find('k2'));
         self::assertSame([], $find('secret-hash'));
         self::assertSame([], [...(new TollboothSearchProvider(self::denied(), self::catalog(), self::urls(), self::translator(), self::keys()))->search(SearchQuery::within('orders', 5, 1000))]);
+    }
+
+    public function testHealthChecksKeepTheirIdsAndGetTranslatedLabelsAndDetails(): void
+    {
+        $check = static fn (string $name, CheckResult $result): HealthCheckInterface => new readonly class($name, $result) implements HealthCheckInterface {
+            public function __construct(private string $name, private CheckResult $result)
+            {
+            }
+
+            public function name(): string
+            {
+                return $this->name;
+            }
+
+            public function check(): CheckResult
+            {
+                return $this->result;
+            }
+        };
+        $runner = new HealthRunner(
+            [
+                $check('plan_storage', CheckResult::warning('No rate limit plan exists yet.', 'plan_storage.none')),
+                $check('metadata', CheckResult::ok('3 endpoints compiled in 1 group.', 'metadata.ok', ['%count%' => 3, '%groups%' => 1])),
+            ],
+            [$check('external_service', CheckResult::ok('Answered 200.'))],
+        );
+
+        $checks = [...(new TollboothHealthProvider($runner, self::catalog(), self::urls(), self::translator('fr')))->checks()];
+
+        self::assertSame(['plan_storage', 'metadata', 'external_service'], array_map(static fn (HealthCheck $check): string => $check->id, $checks));
+        self::assertSame(['Plans de limitation', 'Métadonnées des endpoints', 'External service'], array_map(static fn (HealthCheck $check): string => $check->label, $checks));
+        self::assertSame([
+            'Aucun plan de limitation n\'existe encore, les appels ne sont donc pas limités. Créez des plans depuis le tableau de bord.',
+            '3 endpoints compilés, groupes : 1.',
+            'Answered 200.',
+        ], array_map(static fn (HealthCheck $check): ?string => $check->detail, $checks));
     }
 
     public function testRankPrefersAMatchAtTheStart(): void

@@ -190,6 +190,8 @@ Implement `Tollbooth\Core\Health\HealthCheckInterface`:
 
 `CheckResult` is a readonly value object with `status` (`Tollbooth\Core\Health\HealthStatus`: `Ok`, `Warning`, `Critical`) and `summary` (string), built with the named constructors `CheckResult::ok($summary)`, `CheckResult::warning($summary)` and `CheckResult::critical($summary)`.
 
+The named constructors also take an optional translation key and its parameters, `CheckResult::warning($summary, 'payment_gateway.slow', ['%ms%' => 820])`: the Switchyard suite's health page then shows `dashboard.health.detail.payment_gateway.slow` from the `tollbooth` translation domain in the user's language, and the check's label comes from `dashboard.health.label.payment_gateway`. Without a key the page shows the summary as is, and without a label translation the name with its underscores turned into spaces. The health report and its JSON keep the English summary.
+
 | Status | Effect on the overall status | `/ready` |
 | --- | --- | --- |
 | `ok` | none | 200 |

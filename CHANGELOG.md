@@ -27,6 +27,11 @@ of `README.md` for the definition of the public API.
 - The suite search (`Ctrl+K`) finds Tollbooth's endpoints by path, method and path, name or operation id;
   models by name; API keys by name or public id (never by secret); and the other consumers seen in the
   last 24 hours. Each result opens its dashboard screen, and users without a Tollbooth role get none.
+- On the suite's health page, Tollbooth's checks have readable labels ("Rate limit storage", "Stockage des
+  limites") and their details in the dashboard's language; their ids (`metadata`, `rate_limit_storage`,
+  ...) do not change. `CheckResult::ok()`, `warning()` and `critical()` take an optional translation key
+  and parameters so that a host's own checks can do the same (see docs/health.md). The health report and
+  its JSON keep their English summaries.
 
 ### Changed
 - The dashboard is drawn with [switchyard-ui](https://github.com/sevj/switchyard-ui), the shared look of the

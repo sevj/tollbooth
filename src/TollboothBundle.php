@@ -868,7 +868,7 @@ final class TollboothBundle extends AbstractBundle
             ->tag('switchyard.navigation');
         if ($config['health']['enabled'] && interface_exists(HealthCheckProviderInterface::class)) {
             $services->set(TollboothHealthProvider::class)
-                ->args([service(HealthRunner::class), service(GroupCatalog::class), service('router')])
+                ->args([service(HealthRunner::class), service(GroupCatalog::class), service('router'), service('translator')])
                 ->tag('switchyard.health');
         }
         $changes = $config['changes']['enabled'] && $config['docs']['enabled'] ? service(ContractChanges::class) : null;
