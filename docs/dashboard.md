@@ -22,7 +22,7 @@ The operator dashboard is a set of server-rendered pages under `/_tollbooth` tha
 
 ## Requirements and configuration
 
-The dashboard needs Twig, the Translation component and switchyard-ui (installed with Tollbooth). When `symfony/twig-bundle` or `Switchyard\Ui\SwitchyardUiBundle` is not registered, or `symfony/translation` is not installed, Tollbooth turns the dashboard off by itself. Symfony Flex registers both bundles on install.
+The dashboard needs Twig, the Translation component, switchyard-ui and switchyard-kit (both installed with Tollbooth). When `symfony/twig-bundle`, `Switchyard\Ui\SwitchyardUiBundle` or `Switchyard\Kit\SwitchyardKitBundle` is not registered, or `symfony/translation` is not installed, Tollbooth turns the dashboard off by itself. Symfony Flex registers the bundles on install.
 
 ```
 composer require symfony/twig-bundle symfony/translation
@@ -67,7 +67,7 @@ The dashboard reads the rest of the configuration: `tollbooth.health.error_rate`
 
 Every page has:
 
-- a side menu with the group switcher (each group with its mount path), the screens listed above with counters (endpoints, models, breaking changes in red), the collector state when monitoring and health are on (`collector healthy`, `collector lagging` or `collector down`, from the monitoring health check, cached 15 seconds), the theme switch, and the Tollbooth and Symfony versions;
+- a side menu with the group switcher (each group with its mount path), the screens listed above with counters (endpoints, models, breaking changes in red), the collector state when monitoring and health are on (`collector healthy`, `collector lagging` or `collector down`, from the monitoring health check, cached 15 seconds), the theme switch, and the Tollbooth and Symfony versions. The page frame is [switchyard-kit](https://github.com/sevj/switchyard-kit)'s shell: once another Switchyard product is installed (Fluxx, for instance), a suite bar with the product launcher appears above every page and the theme switch moves to its user menu;
 - a top bar with breadcrumbs, a search box and the kernel environment (green dot in `prod`, amber otherwise);
 - the search box filters the rows of the current page (endpoints, models, consumers) as you type. `/` focuses it (`Ctrl+K` too, while no suite-wide search is installed), `Escape` clears it.
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tollbooth\Dashboard;
 
-use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -20,8 +19,6 @@ final readonly class Shell
     public function __construct(
         private GroupCatalog $groups,
         private UrlGeneratorInterface $urls,
-        private string $environment,
-        private string $version,
         private ?HealthCheckInterface $collector = null,
         private ?string $docsRoute = null,
         private ?ModelCatalogFactory $models = null,
@@ -76,6 +73,31 @@ final readonly class Shell
         return $this->changes?->breaking($group);
     }
 
+    public function has(string $group): bool
+    {
+        return $this->groups->has($group);
+    }
+
+    public function firstGroup(): ?string
+    {
+        return $this->groups->names()[0] ?? null;
+    }
+
+    /**
+     * @return array{endpoints: int, models: ?int, requests: bool, changes: ?int, health: bool, docs: ?string}
+     */
+    public function menu(string $group): array
+    {
+        return [
+            'endpoints' => \count($this->groups->endpoints($group)),
+            'models' => $this->modelCount($group),
+            'requests' => $this->requests,
+            'changes' => $this->breaking($group),
+            'health' => $this->health,
+            'docs' => $this->docsRoute,
+        ];
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -94,14 +116,7 @@ final readonly class Shell
                 ], $this->groups->names()),
                 'endpoints' => \count($this->groups->endpoints($group)),
                 'models' => $this->modelCount($group),
-                'requests' => $this->requests,
-                'changes' => $this->breaking($group),
-                'health' => $this->health,
-                'environment' => $this->environment,
-                'version' => $this->version,
-                'symfony' => Kernel::VERSION,
                 'collector' => $this->collector(),
-                'docs' => null === $this->docsRoute ? null : $this->urls->generate($this->docsRoute, ['group' => $group]),
             ],
         ];
     }

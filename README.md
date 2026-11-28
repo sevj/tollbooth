@@ -4,7 +4,7 @@ Tollbooth is a Symfony bundle for building HTTP APIs from plain PHP classes. Dec
 
 Planned on top of that core: OpenAPI documentation, rate limiting with quotas, call monitoring, health checks, contract diffs between releases and an operator dashboard.
 
-Requires PHP 8.4 and Symfony 7.4 or 8.x. The dashboard is drawn with [switchyard-ui](https://github.com/sevj/switchyard-ui), the shared look of the Switchyard suite.
+Requires PHP 8.4 and Symfony 7.4 or 8.x. The dashboard is drawn with [switchyard-ui](https://github.com/sevj/switchyard-ui), the shared look of the Switchyard suite, inside the shell of [switchyard-kit](https://github.com/sevj/switchyard-kit), the suite's shared back office.
 
 The detailed documentation lives in [`docs/`](docs/README.md): a getting started guide, a reference page per module, guides, and [a page for coding agents](docs/agents.md).
 

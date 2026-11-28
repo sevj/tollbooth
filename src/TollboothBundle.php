@@ -83,6 +83,8 @@ use Tollbooth\Dashboard\Map\MapBuilder;
 use Tollbooth\Dashboard\Map\Thresholds;
 use Tollbooth\Dashboard\Models\ModelCatalogFactory;
 use Tollbooth\Dashboard\Shell;
+use Tollbooth\Dashboard\Suite\TollboothNavigation;
+use Tollbooth\Dashboard\Suite\TollboothProduct;
 use Tollbooth\Dashboard\Traffic\NoCalls;
 use Tollbooth\Dashboard\Traffic\TrafficReader;
 use Tollbooth\Dashboard\Twig\DashboardExtension;
@@ -461,7 +463,7 @@ final class TollboothBundle extends AbstractBundle
 
         $builder->prependExtensionConfig('framework', ['serializer' => ['named_serializers' => $namedSerializers]]);
 
-        $dashboard = $builder->hasExtension('twig') && class_exists(Translator::class) && $builder->hasExtension('switchyard_ui');
+        $dashboard = $builder->hasExtension('twig') && class_exists(Translator::class) && $builder->hasExtension('switchyard_ui') && $builder->hasExtension('switchyard_kit');
         $builder->setParameter(self::DASHBOARD_AVAILABLE, $dashboard);
         if (!$dashboard) {
             $builder->prependExtensionConfig('tollbooth', ['dashboard' => ['enabled' => false]]);
@@ -520,7 +522,7 @@ final class TollboothBundle extends AbstractBundle
         }
         if ($config['dashboard']['enabled']) {
             if ($builder->hasParameter(self::DASHBOARD_AVAILABLE) && false === $builder->getParameter(self::DASHBOARD_AVAILABLE)) {
-                throw new \LogicException('The Tollbooth dashboard needs symfony/twig-bundle, symfony/translation and Switchyard\Ui\SwitchyardUiBundle registered in config/bundles.php (Symfony Flex registers it on install). Add them, or set tollbooth.dashboard.enabled to false.');
+                throw new \LogicException('The Tollbooth dashboard needs symfony/twig-bundle, symfony/translation, Switchyard\Ui\SwitchyardUiBundle and Switchyard\Kit\SwitchyardKitBundle registered in config/bundles.php (Symfony Flex registers them on install). Add them, or set tollbooth.dashboard.enabled to false.');
             }
             $this->loadDashboard($config, $container);
         }
@@ -833,8 +835,6 @@ final class TollboothBundle extends AbstractBundle
             ->args([
                 service(GroupCatalog::class),
                 service('router'),
-                param('kernel.environment'),
-                self::version(),
                 $monitoring && $config['health']['enabled'] ? service(MonitoringCheck::class) : null,
                 $config['docs']['enabled'] && $config['docs']['ui'] ? DocsRouteProvider::PAGE_ROUTE : null,
                 $config['docs']['enabled'] ? service(ModelCatalogFactory::class) : null,
@@ -844,6 +844,12 @@ final class TollboothBundle extends AbstractBundle
                 service('cache.app')->nullOnInvalid(),
                 param(EndpointPass::HASH_PARAMETER),
             ]);
+        $services->set(TollboothProduct::class)
+            ->args([self::version()])
+            ->tag('switchyard.product');
+        $services->set(TollboothNavigation::class)
+            ->args([service(Shell::class), service('request_stack')])
+            ->tag('switchyard.navigation');
         if ($config['changes']['enabled'] && $config['docs']['enabled']) {
             $services->set(ContractChanges::class)
                 ->args([service(CurrentContract::class), service(SnapshotStore::class), service('cache.app')->nullOnInvalid(), param(EndpointPass::HASH_PARAMETER)]);

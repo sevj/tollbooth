@@ -271,7 +271,7 @@ final class DashboardTest extends FunctionalTestCase
         self::assertStringContainsString('<div class="sy-stat"><div class="sy-th">breaking</div><div class="v kc-breaking">1</div></div>', $html);
         self::assertStringContainsString('<span class="el">GET /gone</span>', $html);
         self::assertStringContainsString('## 2.0.0 (unreleased)', $html);
-        self::assertStringContainsString('<span class="count" style="color: var(--sy-bad)">1</span>', $html);
+        self::assertStringContainsString('<span class="count bad">1</span>', $html);
         (new Filesystem())->remove(TestKernel::contractDirectory());
     }
 

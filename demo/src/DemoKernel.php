@@ -28,6 +28,7 @@ final class DemoKernel extends Kernel
         yield new SecurityBundle();
         yield new TwigBundle();
         yield new \Switchyard\Ui\SwitchyardUiBundle();
+        yield new \Switchyard\Kit\SwitchyardKitBundle();
         yield new DoctrineBundle();
         yield new TollboothBundle();
     }

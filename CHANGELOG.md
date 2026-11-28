@@ -20,10 +20,17 @@ of `README.md` for the definition of the public API.
 - Dashboard assets are served at `<path>/assets/{package}/{file}` (`ui` or `tollbooth`) instead of
   `<path>/assets/{file}`.
 - PHP 8.4 is required again, the floor of the Switchyard suite; switchyard-ui needs it.
+- The dashboard pages extend the shell of [switchyard-kit](https://github.com/sevj/switchyard-kit), the
+  Switchyard suite's shared back office: Tollbooth declares itself as a product and its menu through the
+  kit's providers. Alone, the dashboard looks the same, checked again against screenshots in both themes.
+  With another Switchyard product installed, a suite bar with a product launcher appears above the pages
+  and the theme switch moves to its user menu. Twig and the Translation component, which the kit requires,
+  are now installed with Tollbooth.
 
 ### Upgrade notes
-- Register `Switchyard\Ui\SwitchyardUiBundle` in `config/bundles.php` if Symfony Flex did not. Without it
-  the dashboard turns itself off, like when Twig is missing.
+- Register `Switchyard\Ui\SwitchyardUiBundle` and then `Switchyard\Kit\SwitchyardKitBundle` in
+  `config/bundles.php` if Symfony Flex did not. Without them the dashboard turns itself off, like when Twig
+  is missing.
 - Move to PHP 8.4 if the application still runs PHP 8.3.
 
 ## [0.26.1] - 2026-11-28

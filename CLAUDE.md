@@ -93,6 +93,7 @@ Breaking-change policy:
 
 - Twig, rendered on the server. Small vanilla JS modules only where a screen needs it (diagram layout, live tail). Assets ship prebuilt in the bundle: the host has no build step.
 - The shared look comes from switchyard-ui (`sy-*` classes, `sy_*` Twig helpers, `--sy-*` tokens, `switchyard.js`). `public/dashboard.css` and `public/dashboard.js` hold only what Tollbooth alone draws; the CSS sits in `@layer switchyard`, after switchyard-ui, so specificity decides. A building block a second product needs moves to switchyard-ui.
+- Pages extend switchyard-kit's `@SwitchyardKit/shell.html.twig` through `layout.html.twig`. The menu comes from `Dashboard\Suite\TollboothNavigation`, the brand and version from `Dashboard\Suite\TollboothProduct`.
 - Every visible string goes through translations (`en`, `fr`), with stable keys grouped by screen: `dashboard.map.title`.
 - Routes live under `/_tollbooth`. Protecting them is the host firewall's job; the README documents it and the Health module checks it.
 
