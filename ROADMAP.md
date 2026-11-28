@@ -91,6 +91,9 @@ Twig, rendered on the server, assets shipped prebuilt, every string translated (
 
 ## Later
 - [ ] HMAC request signatures and mTLS consumers
+- [ ] Inbound partner webhooks (Stripe, carriers, e-signature…): per-partner signature check, dedup of
+      redelivered events, raw event stored and replayable, "no event from this partner for N hours"
+      finding, an event as the cause of the Fluxx workflows it starts
 - [ ] JSON:API relationships and `included`
 - [ ] Pagination conventions (offset, cursor, `Link` header)
 - [ ] Idempotency keys, ETag and 304
