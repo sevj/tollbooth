@@ -69,7 +69,7 @@
 <div class="sy-ph"><h2 id="minute-title">{{ 'dashboard.consumer.minute'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.consumer.minute_sub'|trans }}{% if consumer.minuteLimit %} · {{ consumer.minuteLimit|sy_number }}/min{% endif %}</span></div>
 <div style="padding: 18px 20px 12px">
 <svg width="100%" height="150" viewBox="0 0 300 120" preserveAspectRatio="none" role="img" aria-label="{{ 'dashboard.consumer.minute_label'|trans }}">
-{% for bar in m.bars %}<rect x="{{ bar.x }}" y="{{ bar.y }}" width="{{ m.width }}" height="{{ bar.height }}" style="fill: {{ bar.over ? 'var(--sy-accent)' : 'var(--sy-dim)' }}"></rect>{% endfor %}
+{% for bar in m.bars %}<rect x="{{ bar.x }}" y="{{ bar.y }}" width="{{ m.width }}" height="{{ bar.height }}" style="fill: {{ bar.over ? 'var(--sy-amber, var(--sy-accent))' : 'var(--sy-dim)' }}"></rect>{% endfor %}
 {% if m.limit is not null %}<path d="M0 {{ m.limit }}H300" style="stroke: var(--sy-bad)" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></path>{% endif %}
 </svg>
 <div class="xs"><span>−60 min</span><span>−30 min</span><span>{{ 'dashboard.endpoint.now'|trans }}</span></div>
