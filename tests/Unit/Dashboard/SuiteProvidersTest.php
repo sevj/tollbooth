@@ -7,6 +7,8 @@ namespace Tollbooth\Tests\Unit\Dashboard;
 use PHPUnit\Framework\TestCase;
 use Switchyard\Kit\Activity\ActivityEntry;
 use Switchyard\Kit\Navigation\Tone;
+use Switchyard\Kit\Search\SearchQuery;
+use Switchyard\Kit\Search\SearchResult;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Routing\Generator\UrlGenerator;
@@ -25,6 +27,7 @@ use Tollbooth\Dashboard\DashboardRouteProvider;
 use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Dashboard\Map\Thresholds;
 use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
+use Tollbooth\Dashboard\Suite\TollboothSearchProvider;
 use Tollbooth\Dashboard\Suite\TollboothSummaryProvider;
 use Tollbooth\Monitoring\CallQuery;
 use Tollbooth\Monitoring\CallReaderInterface;
@@ -88,6 +91,30 @@ final class SuiteProvidersTest extends TestCase
         self::assertSame(Tone::Bad, $entries[0]->tone);
         self::assertSame('/switchyard/tollbooth/default/consumers/k1', $entries[1]->url);
         self::assertCount(2, [...$activity->recent(2)]);
+    }
+
+    public function testSearchFindsEndpointsByPathOrOperationAndKeysByNameOrPublicId(): void
+    {
+        $search = new TollboothSearchProvider(new DashboardAccess(), self::catalog(), self::urls(), self::translator(), self::keys(), clock: new MockClock(self::NOW));
+        $find = static fn (string $text, int $limit = 5): array => array_map(
+            static fn (SearchResult $result): string => $result->type.': '.$result->label,
+            [...$search->search(SearchQuery::within($text, $limit, 1000))],
+        );
+
+        self::assertSame(['Endpoints: GET /api/orders', 'Endpoints: GET /api/orders/{id}', 'Endpoints: DELETE /api/orders/{id}'], $find('/api/orders'));
+        self::assertSame(['Endpoints: GET /api/orders/{id}'], $find('tollbooth_get_order'));
+        self::assertSame(['Endpoints: GET /api/orders'], $find('orders', 1));
+        self::assertSame(['API keys: partner'], $find('k2'));
+        self::assertSame([], $find('secret-hash'));
+        self::assertSame([], [...(new TollboothSearchProvider(self::denied(), self::catalog(), self::urls(), self::translator(), self::keys()))->search(SearchQuery::within('orders', 5, 1000))]);
+    }
+
+    public function testRankPrefersAMatchAtTheStart(): void
+    {
+        self::assertSame(0, TollboothSearchProvider::rank('ord', 'Orders'));
+        self::assertSame(1, TollboothSearchProvider::rank('der', 'Orders'));
+        self::assertSame(0, TollboothSearchProvider::rank('ord', 'x-orders', 'orders'));
+        self::assertNull(TollboothSearchProvider::rank('zzz', 'Orders'));
     }
 
     private static function catalog(): GroupCatalog

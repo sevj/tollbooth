@@ -33,6 +33,40 @@ final class SuiteProvidersTest extends FunctionalTestCase
         self::assertStringContainsString('/switchyard/tollbooth/default/endpoints/get_thing', $html);
     }
 
+    public function testTheSuiteSearchFindsEndpointsAndKeysButNeverMatchesASecret(): void
+    {
+        $client = $this->monitoredClient();
+        $secret = $this->issueKey('reporting-tool', '2026-11-20 09:00');
+
+        $client->request('GET', '/switchyard/search?q=report&format=json', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $groups = $this->json($client)['groups'] ?? null;
+        self::assertIsArray($groups);
+        self::assertSame(['API keys'], array_column($groups, 'type'));
+        self::assertStringContainsString('"label":"reporting-tool"', (string) $client->getResponse()->getContent());
+
+        $client->request('GET', '/switchyard/search?q=/api/things/&format=json', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $body = $this->json($client);
+        self::assertSame(['Endpoints'], array_column(\is_array($body['groups'] ?? null) ? $body['groups'] : [], 'type'));
+        self::assertStringContainsString('"label":"GET \/api\/things\/{id}"', (string) $client->getResponse()->getContent());
+
+        $client->request('GET', '/switchyard/search?format=json&q='.substr($secret, 0, 12));
+        self::assertSame(0, $this->json($client)['count'] ?? null);
+    }
+
+    public function testTheSuiteSearchLeavesTollboothOutForUsersWithoutItsRoles(): void
+    {
+        $client = self::createClient(['environment' => 'roles']);
+        $count = static function (string $user) use ($client): mixed {
+            $client->request('GET', '/switchyard/search?q=things&format=json', server: ['PHP_AUTH_USER' => $user, 'PHP_AUTH_PW' => 'secret']);
+            $body = json_decode((string) $client->getResponse()->getContent(), true);
+
+            return \is_array($body) ? $body['count'] : null;
+        };
+
+        self::assertSame(5, $count('viewer'));
+        self::assertSame(0, $count('stranger'));
+    }
+
     private function issueKey(string $name, string $createdAt): string
     {
         $generated = ApiKeyFormat::generate();

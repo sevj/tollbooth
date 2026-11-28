@@ -24,6 +24,9 @@ of `README.md` for the definition of the public API.
 - The suite's activity feed lists what Tollbooth keeps a date for: API keys issued and expired, and contract
   snapshots recorded with their number of breaking changes. Rotating or revoking a key leaves no record
   yet, so neither appears there, and no actor is shown because Tollbooth does not store who did what.
+- The suite search (`Ctrl+K`) finds Tollbooth's endpoints by path, method and path, name or operation id;
+  models by name; API keys by name or public id (never by secret); and the other consumers seen in the
+  last 24 hours. Each result opens its dashboard screen, and users without a Tollbooth role get none.
 
 ### Changed
 - The dashboard is drawn with [switchyard-ui](https://github.com/sevj/switchyard-ui), the shared look of the

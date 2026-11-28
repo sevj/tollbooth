@@ -544,3 +544,11 @@ dashboard:
       key_expired: 'API key %name% expired'
       snapshot: '{0}Contract %version% recorded, no breaking change|{1}Contract %version% recorded, 1 breaking change|]1,Inf[Contract %version% recorded, %count% breaking changes'
       snapshot_first: 'Contract %version% recorded, the first snapshot'
+    search:
+      type:
+        endpoints: Endpoints
+        models: Models
+        keys: API keys
+        consumers: Consumers
+      key: '%id% · plan %plan%'
+      calls: '{0}no call in 24 h|{1}1 call in 24 h|]1,Inf[%count% calls in 24 h'

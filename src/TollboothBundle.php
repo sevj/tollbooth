@@ -8,6 +8,7 @@ use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
+use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Switchyard\Ui\Form\FormGuard;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
@@ -93,6 +94,7 @@ use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
 use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
 use Tollbooth\Dashboard\Suite\TollboothNavigation;
 use Tollbooth\Dashboard\Suite\TollboothProduct;
+use Tollbooth\Dashboard\Suite\TollboothSearchProvider;
 use Tollbooth\Dashboard\Suite\TollboothSummaryProvider;
 use Tollbooth\Dashboard\Traffic\NoCalls;
 use Tollbooth\Dashboard\Traffic\TrafficReader;
@@ -898,6 +900,20 @@ final class TollboothBundle extends AbstractBundle
                     service('clock')->nullOnInvalid(),
                 ])
                 ->tag('switchyard.activity');
+        }
+        if (interface_exists(SearchProviderInterface::class)) {
+            $services->set(TollboothSearchProvider::class)
+                ->args([
+                    service(DashboardAccess::class),
+                    service(GroupCatalog::class),
+                    service('router'),
+                    service('translator'),
+                    service(ApiKeyProviderInterface::class),
+                    $monitoring ? service(CallReaderInterface::class) : null,
+                    $config['docs']['enabled'] ? service(ModelCatalogFactory::class) : null,
+                    service('clock')->nullOnInvalid(),
+                ])
+                ->tag('switchyard.search');
         }
         if ($config['changes']['enabled'] && $config['docs']['enabled']) {
             $services->set(ContractChanges::class)
