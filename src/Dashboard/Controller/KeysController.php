@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tollbooth\Dashboard\Controller;
 
 use Psr\Clock\ClockInterface;
+use Switchyard\Ui\Form\FormGuard;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,7 +17,6 @@ use Tollbooth\Auth\ApiKey\ManageableApiKeyProviderInterface;
 use Tollbooth\Dashboard\Consumers\ConsumerDirectory;
 use Tollbooth\Dashboard\DashboardRouteProvider;
 use Tollbooth\Dashboard\GroupCatalog;
-use Tollbooth\Dashboard\Keys\FormGuard;
 use Tollbooth\Dashboard\Keys\KeyForm;
 use Tollbooth\Dashboard\Shell;
 use Twig\Environment;

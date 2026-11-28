@@ -8,6 +8,70 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Added
+- `tollbooth.dashboard.access: roles` lets the Switchyard suite's roles decide what each user reaches in
+  the dashboard: `ROLE_TOLLBOOTH_VIEWER` reads every screen, `ROLE_TOLLBOOTH_OPERATOR` also issues,
+  rotates, re-plans and revokes API keys, and `ROLE_SWITCHYARD_ADMIN` also edits the rate limit plans.
+  Buttons a user may not use are hidden and their routes answer 403. The default, `open`, keeps today's
+  behaviour: whoever the firewall lets in can do everything. `roles` needs symfony/security-bundle; the
+  roles come from switchyard-kit's user management or from the host's role hierarchy.
+- Tollbooth's card on the Switchyard suite's home page (`/switchyard`) shows today's requests and error
+  rate (or the number of endpoints when monitoring is off) and the active API keys, then up to three lines:
+  breaking changes since the last contract snapshot, endpoints failing today above
+  `tollbooth.health.error_rate`, and keys expiring within `tollbooth.health.key_expiry_days`. Each one
+  links to its dashboard screen. With `tollbooth.dashboard.access: roles`, users without a Tollbooth role
+  get an empty card.
+- The suite's activity feed lists what Tollbooth keeps a date for: API keys issued and expired, and contract
+  snapshots recorded with their number of breaking changes. Rotating or revoking a key leaves no record
+  yet, so neither appears there, and no actor is shown because Tollbooth does not store who did what.
+- The suite search (`Ctrl+K`) finds Tollbooth's endpoints by path, method and path, name or operation id;
+  models by name; API keys by name or public id (never by secret); and the other consumers seen in the
+  last 24 hours. Each result opens its dashboard screen, and users without a Tollbooth role get none.
+- On the suite's health page, Tollbooth's checks have readable labels ("Rate limit storage", "Stockage des
+  limites") and their details in the dashboard's language; their ids (`metadata`, `rate_limit_storage`,
+  ...) do not change. `CheckResult::ok()`, `warning()` and `critical()` take an optional translation key
+  and parameters so that a host's own checks can do the same (see docs/health.md). The health report and
+  its JSON keep their English summaries.
+
+### Changed
+- Requires the released switchyard-kit (`^0.3`) and switchyard-ui (`^0.1.8`) instead of their development
+  branches. The stat band figures now come from switchyard-ui.
+- The dashboard is drawn with [switchyard-ui](https://github.com/sevj/switchyard-ui), the shared look of the
+  Switchyard suite: its tokens, stylesheet, fonts, script, asset route and Twig helpers moved there, and the
+  dashboard's own stylesheet and script keep only what Tollbooth alone draws. The screens look the same;
+  this was checked screen by screen against screenshots in both themes.
+- The search box of a list is focused with `/`. `Ctrl+K` still focuses it while no suite-wide search is
+  installed.
+- The theme choice is kept under `switchyard.theme` and shared with the other Switchyard back offices. A
+  choice saved under `tollbooth.theme` is still read.
+- Dashboard assets are served at `<path>/assets/{package}/{file}` (`ui` or `tollbooth`) instead of
+  `<path>/assets/{file}`.
+- PHP 8.4 is required again, the floor of the Switchyard suite; switchyard-ui needs it.
+- The dashboard pages extend the shell of [switchyard-kit](https://github.com/sevj/switchyard-kit), the
+  Switchyard suite's shared back office: Tollbooth declares itself as a product and its menu through the
+  kit's providers. Alone, the dashboard looks the same, checked again against screenshots in both themes.
+  With another Switchyard product installed, a suite bar with a product launcher appears above the pages
+  and the theme switch moves to its user menu. Twig and the Translation component, which the kit requires,
+  are now installed with Tollbooth.
+- The dashboard moves to the Switchyard suite's URLs: `/switchyard/tollbooth/{group}/{screen}` instead of
+  `/_tollbooth/{screen}/{group}` (the API group comes first), and the health screen is `{group}/health`
+  instead of `status/{group}`. The old addresses, under `/_tollbooth` or under a custom
+  `tollbooth.dashboard.path`, answer with a permanent redirect, query string included. The route names
+  (`tollbooth_dashboard_*`), the documentation and the health probes keep their paths.
+
+### Fixed
+- The documentation page was always dark: it now follows the theme chosen in the Switchyard back offices
+  (light, dark, or the system's setting).
+
+### Upgrade notes
+- Protect `/switchyard` with the application firewall and an access rule, as `/_tollbooth` was:
+  `- { path: ^/(switchyard|_tollbooth), roles: ROLE_ADMIN }`. To keep the old address, set
+  `tollbooth.dashboard.path: /_tollbooth`.
+- Register `Switchyard\Ui\SwitchyardUiBundle` and then `Switchyard\Kit\SwitchyardKitBundle` in
+  `config/bundles.php` if Symfony Flex did not. Without them the dashboard turns itself off, like when Twig
+  is missing.
+- Move to PHP 8.4 if the application still runs PHP 8.3.
+
 ## [0.26.1] - 2026-11-28
 
 ### Fixed

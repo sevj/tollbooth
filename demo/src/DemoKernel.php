@@ -27,6 +27,8 @@ final class DemoKernel extends Kernel
         yield new FrameworkBundle();
         yield new SecurityBundle();
         yield new TwigBundle();
+        yield new \Switchyard\Ui\SwitchyardUiBundle();
+        yield new \Switchyard\Kit\SwitchyardKitBundle();
         yield new DoctrineBundle();
         yield new TollboothBundle();
     }
@@ -87,7 +89,7 @@ final class DemoKernel extends Kernel
                 ],
             ],
             'access_control' => [
-                ['path' => '^/_tollbooth', 'roles' => 'ROLE_ADMIN'],
+                ['path' => '^/(switchyard|_tollbooth)', 'roles' => 'ROLE_ADMIN'],
             ],
         ]);
 

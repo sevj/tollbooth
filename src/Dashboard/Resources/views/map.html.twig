@@ -7,9 +7,9 @@
 
 {% block toolbar %}
 {% if live %}
-<div class="segs" role="group" aria-label="{{ 'dashboard.range.label'|trans }}">
+<div class="sy-segs" role="group" aria-label="{{ 'dashboard.range.label'|trans }}">
 {% for option in ranges %}
-<a class="seg{% if option == range %} sel{% endif %}" href="{{ path('tollbooth_dashboard_map', {group: map.group, range: option.value}) }}"{% if option == range %} aria-current="true"{% endif %}>{{ option.value }}</a>
+<a class="sy-seg{% if option == range %} sel{% endif %}" href="{{ path('tollbooth_dashboard_map', {group: map.group, range: option.value}) }}"{% if option == range %} aria-current="true"{% endif %}>{{ option.value }}</a>
 {% endfor %}
 </div>
 {% endif %}
@@ -17,19 +17,19 @@
 
 {% block body %}
 {% set overview = map.overview %}
-<div class="head">
+<div class="sy-head">
 <div>
 <h1>{{ 'dashboard.map.title'|trans }}</h1>
 <div class="sub">{{ 'dashboard.map.count.endpoints'|trans({'%count%': map.endpointCount}) }} · {{ 'dashboard.map.count.resources'|trans({'%count%': map.resources|length}) }} · {{ 'dashboard.map.count.models'|trans({'%count%': map.models}) }} · {{ ('dashboard.envelope.' ~ map.envelope)|trans }}, {{ ('dashboard.case.' ~ map.case)|trans }}</div>
 </div>
-<div class="actions">
+<div class="sy-actions">
 {% if traffic %}
-<div class="segs" role="group" aria-label="{{ 'dashboard.map.mode.label'|trans }}">
-<a class="seg{% if not live %} sel{% endif %}" href="{{ path('tollbooth_dashboard_map', {group: map.group, mode: 'structure'}) }}"{% if not live %} aria-current="true"{% endif %}>{{ 'dashboard.map.mode.structure'|trans }}</a>
-<a class="seg{% if live %} sel{% endif %}" href="{{ path('tollbooth_dashboard_map', {group: map.group, range: range.value}) }}"{% if live %} aria-current="true"{% endif %}>{{ 'dashboard.map.mode.live'|trans }}</a>
+<div class="sy-segs" role="group" aria-label="{{ 'dashboard.map.mode.label'|trans }}">
+<a class="sy-seg{% if not live %} sel{% endif %}" href="{{ path('tollbooth_dashboard_map', {group: map.group, mode: 'structure'}) }}"{% if not live %} aria-current="true"{% endif %}>{{ 'dashboard.map.mode.structure'|trans }}</a>
+<a class="sy-seg{% if live %} sel{% endif %}" href="{{ path('tollbooth_dashboard_map', {group: map.group, range: range.value}) }}"{% if live %} aria-current="true"{% endif %}>{{ 'dashboard.map.mode.live'|trans }}</a>
 </div>
 {% endif %}
-<a class="btn" href="{{ path('tollbooth_dashboard_map_mermaid', {group: map.group}) }}" download><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 1.5v8M3.5 6 7 9.5 10.5 6M2 12.5h10"></path></svg>{{ 'dashboard.map.export'|trans }}</a>
+<a class="sy-btn" href="{{ path('tollbooth_dashboard_map_mermaid', {group: map.group}) }}" download><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 1.5v8M3.5 6 7 9.5 10.5 6M2 12.5h10"></path></svg>{{ 'dashboard.map.export'|trans }}</a>
 </div>
 </div>
 
@@ -38,42 +38,42 @@
 {% set error_change = overview.errorRateChange %}
 {% set p95 = overview.current.percentile(0.95) %}
 {% set p95_change = overview.p95Change %}
-<div class="kpis">
-<div class="kpi">
-<div class="th">{{ 'dashboard.map.kpi.requests'|trans }}</div>
-<div class="value"><strong>{{ overview.current.calls|tb_compact }}</strong>{% if calls_change is not null %}<span class="delta {{ calls_change >= 0 ? 'good' : 'bad' }}">{{ calls_change|tb_change }}</span>{% endif %}</div>
-<svg width="100%" height="28" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ tb_sparkline(overview.series('calls')) }}" fill="none" style="stroke: var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"></polyline></svg>
+<div class="sy-kpis">
+<div class="sy-kpi">
+<div class="sy-th">{{ 'dashboard.map.kpi.requests'|trans }}</div>
+<div class="value"><strong>{{ overview.current.calls|sy_compact }}</strong>{% if calls_change is not null %}<span class="delta {{ calls_change >= 0 ? 'good' : 'bad' }}">{{ calls_change|sy_change }}</span>{% endif %}</div>
+<svg width="100%" height="28" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ sy_sparkline(overview.series('calls')) }}" fill="none" style="stroke: var(--sy-accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"></polyline></svg>
 </div>
-<div class="kpi">
-<div class="th">{{ 'dashboard.map.kpi.error_rate'|trans }}</div>
-<div class="value"><strong>{{ overview.current.errorRate|tb_percent }}</strong>{% if error_change is not null %}<span class="delta {{ error_change > 0 ? 'bad' : 'good' }}">{{ (error_change * 100)|tb_signed(2) }}</span>{% endif %}</div>
-<svg width="100%" height="28" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ tb_sparkline(overview.series('errors')) }}" fill="none" style="stroke: var(--bad)" stroke-width="1.5" vector-effect="non-scaling-stroke"></polyline></svg>
+<div class="sy-kpi">
+<div class="sy-th">{{ 'dashboard.map.kpi.error_rate'|trans }}</div>
+<div class="value"><strong>{{ overview.current.errorRate|sy_percent }}</strong>{% if error_change is not null %}<span class="delta {{ error_change > 0 ? 'bad' : 'good' }}">{{ (error_change * 100)|sy_signed(2) }}</span>{% endif %}</div>
+<svg width="100%" height="28" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ sy_sparkline(overview.series('errors')) }}" fill="none" style="stroke: var(--sy-bad)" stroke-width="1.5" vector-effect="non-scaling-stroke"></polyline></svg>
 </div>
-<div class="kpi">
-<div class="th">{{ 'dashboard.map.kpi.p95'|trans }}</div>
-<div class="value"><strong>{% if p95 is not null %}{{ p95|round }}<small>ms</small>{% else %}—{% endif %}</strong>{% if p95_change is not null %}<span class="delta {{ p95_change > 0 ? 'bad' : 'good' }}">{{ p95_change|tb_signed }}</span>{% endif %}</div>
-<svg width="100%" height="28" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ tb_sparkline(overview.series('p95')) }}" fill="none" style="stroke: var(--neutral)" stroke-width="1.5" vector-effect="non-scaling-stroke"></polyline></svg>
+<div class="sy-kpi">
+<div class="sy-th">{{ 'dashboard.map.kpi.p95'|trans }}</div>
+<div class="value"><strong>{% if p95 is not null %}{{ p95|round }}<small>ms</small>{% else %}—{% endif %}</strong>{% if p95_change is not null %}<span class="delta {{ p95_change > 0 ? 'bad' : 'good' }}">{{ p95_change|sy_signed }}</span>{% endif %}</div>
+<svg width="100%" height="28" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ sy_sparkline(overview.series('p95')) }}" fill="none" style="stroke: var(--sy-neutral)" stroke-width="1.5" vector-effect="non-scaling-stroke"></polyline></svg>
 </div>
-<div class="kpi">
-<div class="th">{{ 'dashboard.map.kpi.throttled'|trans }}</div>
-<div class="value"><strong>{{ overview.current.throttled|tb_number }}</strong><span class="delta">{{ overview.throttledShare|tb_percent }}</span></div>
-<svg width="100%" height="28" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ tb_sparkline(overview.series('throttled')) }}" fill="none" style="stroke: var(--neutral)" stroke-width="1.5" vector-effect="non-scaling-stroke"></polyline></svg>
+<div class="sy-kpi">
+<div class="sy-th">{{ 'dashboard.map.kpi.throttled'|trans }}</div>
+<div class="value"><strong>{{ overview.current.throttled|sy_number }}</strong><span class="delta">{{ overview.throttledShare|sy_percent }}</span></div>
+<svg width="100%" height="28" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ sy_sparkline(overview.series('throttled')) }}" fill="none" style="stroke: var(--sy-neutral)" stroke-width="1.5" vector-effect="non-scaling-stroke"></polyline></svg>
 </div>
-<div class="kpi">
-<div class="th">{{ 'dashboard.map.kpi.consumers'|trans }}</div>
-<div class="value"><strong>{{ overview.consumers|tb_number }}</strong><span class="delta">{% if overview.keys is not null %}{{ 'dashboard.map.kpi.of_keys'|trans({'%count%': overview.keys}) }}{% else %}{{ (overview.consumers - overview.previousConsumers)|tb_signed }}{% endif %}</span></div>
-<svg width="100%" height="28" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ tb_sparkline(overview.series('consumers')) }}" fill="none" style="stroke: var(--neutral)" stroke-width="1.5" vector-effect="non-scaling-stroke"></polyline></svg>
+<div class="sy-kpi">
+<div class="sy-th">{{ 'dashboard.map.kpi.consumers'|trans }}</div>
+<div class="value"><strong>{{ overview.consumers|sy_number }}</strong><span class="delta">{% if overview.keys is not null %}{{ 'dashboard.map.kpi.of_keys'|trans({'%count%': overview.keys}) }}{% else %}{{ (overview.consumers - overview.previousConsumers)|sy_signed }}{% endif %}</span></div>
+<svg width="100%" height="28" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ sy_sparkline(overview.series('consumers')) }}" fill="none" style="stroke: var(--sy-neutral)" stroke-width="1.5" vector-effect="non-scaling-stroke"></polyline></svg>
 </div>
 </div>
 {% endif %}
 
-<section class="panel" aria-labelledby="resources-title">
-<div class="ph">
+<section class="sy-panel" aria-labelledby="resources-title">
+<div class="sy-ph">
 <h2 id="resources-title">{{ 'dashboard.map.resources'|trans }}</h2>
-<div class="legend">
+<div class="sy-legend">
 <span class="GET">GET</span><span class="POST">POST</span><span class="PATCH">PUT · PATCH</span><span class="DELETE">DELETE</span>
-{% if live %}<span class="mu"><span class="swatch-share"></span>{{ 'dashboard.map.legend.share'|trans }}</span>{% endif %}
-<span class="mu"><span class="swatch-ref"></span>{{ 'dashboard.map.legend.reference'|trans }}</span>
+{% if live %}<span class="sy-mu"><span class="swatch-share"></span>{{ 'dashboard.map.legend.share'|trans }}</span>{% endif %}
+<span class="sy-mu"><span class="swatch-ref"></span>{{ 'dashboard.map.legend.reference'|trans }}</span>
 </div>
 </div>
 <div class="layouts" data-layouts>
@@ -89,7 +89,7 @@
 {% for resource in map.resources %}
 {% set box = diagram.boxes[resource.name] %}
 <div class="blk" style="left: {{ box.x }}px; top: {{ box.y }}px; width: {{ box.width }}px; height: {{ box.height }}px">
-<div class="bh"><strong>{{ resource.title }}</strong><span>{{ 'dashboard.map.count.endpoints'|trans({'%count%': resource.endpoints|length}) }}{% if live %} · {{ 'dashboard.map.block.calls'|trans({'%count%': resource.calls, '%calls%': resource.calls|tb_compact}) }}{% endif %}</span></div>
+<div class="bh"><strong>{{ resource.title }}</strong><span>{{ 'dashboard.map.count.endpoints'|trans({'%count%': resource.endpoints|length}) }}{% if live %} · {{ 'dashboard.map.block.calls'|trans({'%count%': resource.calls, '%calls%': resource.calls|sy_compact}) }}{% endif %}</span></div>
 <div class="row-h" aria-hidden="true"><span class="me"></span><span class="pa"></span>{% if live %}<span class="n">{{ 'dashboard.map.column.calls'|trans }}</span><span class="e">{{ 'dashboard.map.column.errors'|trans }}</span><span class="p">p95</span>{% else %}<span class="n">{{ 'dashboard.map.column.status'|trans }}</span><span class="au">{{ 'dashboard.map.column.auth'|trans }}</span>{% endif %}</div>
 {% for endpoint in resource.endpoints %}
 {% set meta = endpoint.metadata %}
@@ -98,11 +98,11 @@
 <span class="me {{ meta.method }}">{{ meta.method }}</span>
 <span class="pa"><span{% if endpoint.deprecated %} class="gone"{% endif %}>{{ endpoint.path }}</span>{% if endpoint.deprecated %}<span class="tag sunset">{{ endpoint.sunset ? 'dashboard.map.tag.sunset'|trans : 'dashboard.map.tag.deprecated'|trans }}</span>{% endif %}{% if live and endpoint.throttling %}<span class="tag throttle" title="{{ 'dashboard.map.throttled_title'|trans({'%count%': endpoint.stats.throttled}) }}"><span>429</span></span>{% endif %}</span>
 {% if not live %}
-<span class="n">{{ meta.status }}</span><span class="au mu">{{ meta.auth|map(a => ('dashboard.auth.' ~ a)|trans)|join('·') }}</span>
+<span class="n">{{ meta.status }}</span><span class="au sy-mu">{{ meta.auth|map(a => ('dashboard.auth.' ~ a)|trans)|join('·') }}</span>
 {% else %}
-<span class="n">{{ endpoint.calls|tb_compact }}</span>
-<span class="e{% if endpoint.failing %} bad{% endif %}">{% if endpoint.calls > 0 %}{{ endpoint.stats.errorRate|tb_percent(1) }}{% else %}<span class="mu">—</span>{% endif %}</span>
-<span class="p{% if endpoint.slow %} slow{% endif %}">{% if p95 is not null %}{{ p95|round }}ms{% else %}<span class="mu">—</span>{% endif %}</span>
+<span class="n">{{ endpoint.calls|sy_compact }}</span>
+<span class="e{% if endpoint.failing %} bad{% endif %}">{% if endpoint.calls > 0 %}{{ endpoint.stats.errorRate|sy_percent(1) }}{% else %}<span class="sy-mu">—</span>{% endif %}</span>
+<span class="p{% if endpoint.slow %} slow{% endif %}">{% if p95 is not null %}{{ p95|round }}ms{% else %}<span class="sy-mu">—</span>{% endif %}</span>
 {% endif %}
 </a>
 {% endfor %}
@@ -114,16 +114,16 @@
 </div>
 </section>
 {% if live %}
-<section class="panel" aria-labelledby="attention-title">
-<div class="ph"><h2 id="attention-title">{{ 'dashboard.map.attention.title'|trans }}<span class="m">{{ map.attention|length }}</span></h2></div>
+<section class="sy-panel" aria-labelledby="attention-title">
+<div class="sy-ph"><h2 id="attention-title">{{ 'dashboard.map.attention.title'|trans }}<span class="sy-m">{{ map.attention|length }}</span></h2></div>
 {% if map.attention is empty %}
-<div class="empty"><span class="dot ok"></span> {{ 'dashboard.map.attention.none'|trans({'%range%': range.value}) }}</div>
+<div class="sy-empty"><span class="sy-dot ok"></span> {{ 'dashboard.map.attention.none'|trans({'%range%': range.value}) }}</div>
 {% else %}
 <div class="attention"><div class="attention-list">
 {% for item in map.attention %}
 {% set params = {} %}
 {% for key, value in item.parameters %}
-{% set shown = value is same as('') ? '' : (key in ['calls', 'count'] ? value|tb_number : (key == 'rate' ? value ~ '%' : (key == 'p95' ? value ~ 'ms' : (key == 'increase' ? value ~ '%' : value)))) %}
+{% set shown = value is same as('') ? '' : (key in ['calls', 'count'] ? value|sy_number : (key == 'rate' ? value ~ '%' : (key == 'p95' ? value ~ 'ms' : (key == 'increase' ? value ~ '%' : value)))) %}
 {% if key == 'consumers' and item.consumers is not empty %}
 {% set links = item.consumers|slice(0, 2)|map(c => '<a href="' ~ path('tollbooth_dashboard_consumer', {group: map.group, consumer: c.id})|e ~ '">' ~ c.label|e ~ '</a>')|join(', ') ~ (item.consumers|length > 2 ? ' +' ~ (item.consumers|length - 2) : '') %}
 {% set params = params|merge({'%consumers%': '<span class="v">' ~ links ~ '</span>'}) %}
@@ -132,7 +132,7 @@
 {% endif %}
 {% endfor %}
 <div class="att">
-<span class="kind {{ item.kind }}"><span class="dot"></span>{{ ('dashboard.map.attention.kind.' ~ item.kind)|trans }}</span>
+<span class="kind {{ item.kind }}"><span class="sy-dot"></span>{{ ('dashboard.map.attention.kind.' ~ item.kind)|trans }}</span>
 <span class="what"><b class="{{ item.endpoint.method }}">{{ item.endpoint.method }}</b> {{ item.path }}</span>
 <span>{{ ('dashboard.map.attention.' ~ item.message)|trans(params)|raw }}</span>
 <a class="go" href="{{ path('tollbooth_dashboard_endpoint', {group: map.group, name: item.endpoint.name}) }}#stats">{{ 'dashboard.map.attention.open'|trans }}</a>
@@ -142,6 +142,6 @@
 {% endif %}
 </section>
 {% elseif not traffic %}
-<section class="panel"><div class="empty">{{ 'dashboard.map.no_monitoring'|trans }}</div></section>
+<section class="sy-panel"><div class="sy-empty">{{ 'dashboard.map.no_monitoring'|trans }}</div></section>
 {% endif %}
 {% endblock %}

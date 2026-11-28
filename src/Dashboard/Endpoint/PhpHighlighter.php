@@ -44,7 +44,7 @@ final class PhpHighlighter
                 \in_array($id, self::KEYWORDS, true) => 'kw',
                 \T_CONSTANT_ENCAPSED_STRING === $id, \T_ENCAPSED_AND_WHITESPACE === $id => 's',
                 \T_LNUMBER === $id, \T_DNUMBER === $id => 'nu',
-                \T_COMMENT === $id, \T_DOC_COMMENT === $id => 'mu',
+                \T_COMMENT === $id, \T_DOC_COMMENT === $id => 'sy-mu',
                 \T_STRING === $id && $attribute && '' !== $html && str_ends_with($html, '#[</span>') => 'at',
                 \in_array($id, [\T_STRING, \T_NAME_QUALIFIED, \T_NAME_FULLY_QUALIFIED], true) && ctype_upper($text[0] ?? '') => 'ty',
                 default => null,

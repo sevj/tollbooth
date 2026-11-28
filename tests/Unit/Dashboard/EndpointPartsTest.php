@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tollbooth\Tests\Unit\Dashboard;
 
 use PHPUnit\Framework\TestCase;
+use Switchyard\Ui\Twig\Format;
 use Tollbooth\Core\Metadata\EndpointMetadata;
 use Tollbooth\Dashboard\Endpoint\Operation;
 use Tollbooth\Dashboard\Endpoint\PhpHighlighter;
@@ -12,7 +13,6 @@ use Tollbooth\Dashboard\Endpoint\Pipeline;
 use Tollbooth\Dashboard\Endpoint\PipelineStep;
 use Tollbooth\Dashboard\Endpoint\Snippets;
 use Tollbooth\Dashboard\Endpoint\TimeBreakdown;
-use Tollbooth\Dashboard\Twig\Format;
 use Tollbooth\Monitoring\CallRecord;
 
 final class EndpointPartsTest extends TestCase
@@ -23,7 +23,7 @@ final class EndpointPartsTest extends TestCase
 
         self::assertSame(
             '<span class="at">#[</span><span class="at">Endpoint</span>(<span class="s">&#039;POST&#039;</span>, <span class="s">&#039;/orders&#039;</span>, tags: [<span class="s">&#039;a&#039;</span>])<span class="at">]</span>'
-            ."\n".'<span class="kw">final</span> <span class="kw">class</span> <span class="ty">CreateOrder</span>'."\n{\n    ".'<span class="mu">// &lt;b&gt;</span>'."\n}",
+            ."\n".'<span class="kw">final</span> <span class="kw">class</span> <span class="ty">CreateOrder</span>'."\n{\n    ".'<span class="sy-mu">// &lt;b&gt;</span>'."\n}",
             $html,
         );
     }

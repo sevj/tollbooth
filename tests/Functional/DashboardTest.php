@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tollbooth\Tests\Functional;
 
 use Psr\Cache\CacheItemPoolInterface;
+use Switchyard\Ui\Form\FormGuard;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Filesystem\Filesystem;
 use Tollbooth\Auth\ApiKey\ApiKeyFormat;
 use Tollbooth\Auth\Doctrine\DoctrineApiKeyStore;
 use Tollbooth\Changes\CurrentContract;
 use Tollbooth\Changes\SnapshotStore;
-use Tollbooth\Dashboard\Keys\FormGuard;
 use Tollbooth\Monitoring\CallRecord;
 use Tollbooth\Monitoring\Doctrine\DoctrineCallStorage;
 use Tollbooth\RateLimit\Doctrine\DoctrinePlanStore;
@@ -25,15 +25,35 @@ final class DashboardTest extends FunctionalTestCase
     public function testTheHomePageOpensTheMapOfTheFirstGroup(): void
     {
         $client = self::createClient();
-        $client->request('GET', '/_tollbooth');
+        $client->request('GET', '/switchyard/tollbooth');
 
-        self::assertResponseRedirects('/_tollbooth/map/default');
+        self::assertResponseRedirects('/switchyard/tollbooth/default/map');
+    }
+
+    public function testThePagesOfEarlierVersionsRedirectToTheirNewAddress(): void
+    {
+        $client = self::createClient();
+
+        foreach ([
+            '/_tollbooth' => '/switchyard/tollbooth',
+            '/_tollbooth/map/default?range=1h' => '/switchyard/tollbooth/default/map?range=1h',
+            '/_tollbooth/endpoints/default/get_thing' => '/switchyard/tollbooth/default/endpoints/get_thing',
+            '/_tollbooth/status/default' => '/switchyard/tollbooth/default/health',
+            '/_tollbooth/configuration/default/plans/new' => '/switchyard/tollbooth/default/configuration/plans/new',
+            '/switchyard/tollbooth/consumers/default/acme' => '/switchyard/tollbooth/default/consumers/acme',
+        ] as $old => $new) {
+            $client->request('GET', $old);
+            self::assertResponseRedirects($new, 301, $old);
+        }
+
+        $client->request('GET', '/_tollbooth/health/live');
+        self::assertResponseIsSuccessful();
     }
 
     public function testTheMapShowsResourcesWithoutTrafficWhenMonitoringIsOff(): void
     {
         $client = self::createClient();
-        $client->request('GET', '/_tollbooth/map/default', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/map', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
 
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
@@ -45,14 +65,14 @@ final class DashboardTest extends FunctionalTestCase
         self::assertStringNotContainsString('Needs attention', $html);
         self::assertStringContainsString('<button type="button" data-theme-choice="light" aria-pressed="false">light</button>', $html);
 
-        $client->request('GET', '/_tollbooth/endpoints/default?filter=failing&sort=calls', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/endpoints?filter=failing&sort=calls', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('<span class="r">success</span>', $html);
         self::assertStringContainsString('get_thing</small>', $html);
-        $client->request('GET', '/_tollbooth/consumers/default', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/consumers', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
-        $client->request('GET', '/_tollbooth/requests/default');
+        $client->request('GET', '/switchyard/tollbooth/default/requests');
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -69,14 +89,14 @@ final class DashboardTest extends FunctionalTestCase
         $this->record($storage, self::NOW - 200, 'tollbooth_create_thing', 201, 30.0);
         $this->record($storage, self::NOW - 100, 'tollbooth_legacy_thing', 200, 8.0, consumer: 'acme');
 
-        $client->request('GET', '/_tollbooth/map/default?range=1h', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/map?range=1h', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
 
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('<strong>57</strong>', $html);
-        self::assertStringContainsString('Needs attention<span class="m">2</span>', $html);
+        self::assertStringContainsString('Needs attention<span class="sy-m">2</span>', $html);
         self::assertStringContainsString('sunset on <span class="v">2027-03-01</span>', $html);
-        self::assertStringContainsString('by <span class="v"><a href="/_tollbooth/consumers/default/acme">Acme ERP</a></span>', $html);
+        self::assertStringContainsString('by <span class="v"><a href="/switchyard/tollbooth/default/consumers/acme">Acme ERP</a></span>', $html);
         self::assertStringContainsString('mostly <span class="v">422 · name: This value should not be blank.</span>', $html);
         self::assertStringContainsString('class="row failing"', $html);
         self::assertStringContainsString('<span class="e bad">96.2%</span>', $html);
@@ -94,18 +114,18 @@ final class DashboardTest extends FunctionalTestCase
             $this->record($storage, self::NOW - 300 + $i, 'tollbooth_create_thing', 422, 30.0);
         }
 
-        $client->request('GET', '/_tollbooth/endpoints/default?range=1h', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/endpoints?range=1h', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('<a class="nav on" href="/_tollbooth/endpoints/default" aria-current="page">', $html);
+        self::assertStringContainsString('<a class="sy-nav on" href="/switchyard/tollbooth/default/endpoints" aria-current="page">', $html);
         self::assertLessThan(strpos($html, 'create_thing</small>'), strpos($html, 'get_thing</small>'), 'The most called endpoint comes first.');
 
-        $client->request('GET', '/_tollbooth/endpoints/default?range=1h&filter=failing');
+        $client->request('GET', '/switchyard/tollbooth/default/endpoints?range=1h&filter=failing');
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('<span class="r bad">100%</span>', $html);
         self::assertStringNotContainsString('get_thing</small>', $html);
 
-        $client->request('GET', '/_tollbooth/endpoints/default?range=1h&filter=idle&sort=path&dir=asc');
+        $client->request('GET', '/switchyard/tollbooth/default/endpoints?range=1h&filter=idle&sort=path&dir=asc');
         $html = (string) $client->getResponse()->getContent();
         self::assertStringNotContainsString('create_thing</small>', $html);
         self::assertStringContainsString('aria-sort="ascending"', $html);
@@ -122,16 +142,16 @@ final class DashboardTest extends FunctionalTestCase
             $this->record($storage, self::NOW - 60 + $i, 'tollbooth_create_thing', 422, 12.0, 'name: This value should not be blank.', 'acme');
         }
 
-        $client->request('GET', '/_tollbooth/endpoints/default/create_thing?range=1h', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/endpoints/create_thing?range=1h', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
 
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('<span class="ep-method POST">POST</span>/things</h1>', $html);
         self::assertStringContainsString('<span class="at">#[</span><span class="at">Endpoint</span>', $html);
         self::assertStringContainsString('body → CreateThingInput', $html);
-        self::assertStringContainsString('<div class="stat"><div class="th">Calls 1h</div><div class="v">23</div></div>', $html);
+        self::assertStringContainsString('<div class="sy-stat"><div class="sy-th">Calls 1h</div><div class="v">23</div></div>', $html);
         self::assertStringContainsString('<div class="msg">name: This value should not be blank.</div><div class="sub">×3 · 1 consumer', $html);
-        self::assertStringContainsString('<a href="/_tollbooth/consumers/default/acme">Acme ERP</a>', $html);
+        self::assertStringContainsString('<a href="/switchyard/tollbooth/default/consumers/acme">Acme ERP</a>', $html);
         self::assertStringContainsString('curl -X POST &#039;http://localhost/api/things&#039;', $html);
         self::assertStringContainsString('where the time goes', $html);
         self::assertStringContainsString('<small>refuses with</small><span class="bad">422</span></span><span class="fs"><span class="bad">13%</span><small>of calls</small>', $html);
@@ -141,7 +161,7 @@ final class DashboardTest extends FunctionalTestCase
     public function testTheEndpointPageWorksWithoutMonitoring(): void
     {
         $client = self::createClient();
-        $client->request('GET', '/_tollbooth/endpoints/default/get_thing', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/endpoints/get_thing', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
 
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
@@ -149,18 +169,18 @@ final class DashboardTest extends FunctionalTestCase
         self::assertStringContainsString('Turn on tollbooth.monitoring', $html);
         self::assertStringNotContainsString('id="tab-stats"', $html);
 
-        $client->request('GET', '/_tollbooth/endpoints/default/nope');
+        $client->request('GET', '/switchyard/tollbooth/default/endpoints/nope');
         self::assertResponseStatusCodeSame(404);
     }
 
     public function testTheModelsScreenDrawsAModelAndItsNeighbours(): void
     {
         $client = self::createClient();
-        $client->request('GET', '/_tollbooth/models/default');
+        $client->request('GET', '/switchyard/tollbooth/default/models');
         self::assertResponseRedirects();
 
         foreach (['', '?view=table', '?depth=all&envelope=json_api&case=camel_case'] as $query) {
-            $client->request('GET', '/_tollbooth/models/default/ThingView'.$query, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+            $client->request('GET', '/switchyard/tollbooth/default/models/ThingView'.$query, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
             self::assertResponseIsSuccessful();
         }
         $html = (string) $client->getResponse()->getContent();
@@ -168,19 +188,19 @@ final class DashboardTest extends FunctionalTestCase
         self::assertStringContainsString('<text class="md-title" x="12" y="25">Color</text>', $html);
         self::assertStringContainsString('<span class="at">"unitCount"</span>', $html);
         self::assertStringContainsString('<span class="at">"type"</span>: <span class="s">"things"</span>', $html);
-        self::assertStringContainsString('Your configuration: plain, names as declared. <a href="/_tollbooth/models/default/ThingView?view=diagram&amp;depth=all&amp;envelope=plain&amp;case=preserve#preview-title">Back to your configuration</a>', $html);
-        self::assertStringContainsString('class="seg cfg" title="your configuration"', $html);
+        self::assertStringContainsString('Your configuration: plain, names as declared. <a href="/switchyard/tollbooth/default/models/ThingView?view=diagram&amp;depth=all&amp;envelope=plain&amp;case=preserve#preview-title">Back to your configuration</a>', $html);
+        self::assertStringContainsString('class="sy-seg cfg" title="your configuration"', $html);
 
-        $client->request('GET', '/_tollbooth/models/default/Color?view=table');
+        $client->request('GET', '/switchyard/tollbooth/default/models/Color?view=table');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('<span>&quot;red&quot;</span>', (string) $client->getResponse()->getContent());
 
-        $client->request('GET', '/_tollbooth/models/default/ThingView.svg');
+        $client->request('GET', '/switchyard/tollbooth/default/models/ThingView.svg');
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'image/svg+xml; charset=UTF-8');
         self::assertStringStartsWith('<?xml', (string) $client->getResponse()->getContent());
 
-        $client->request('GET', '/_tollbooth/models/default/Nope');
+        $client->request('GET', '/switchyard/tollbooth/default/models/Nope');
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -191,7 +211,7 @@ final class DashboardTest extends FunctionalTestCase
         $this->record($storage, self::NOW - 120, 'tollbooth_get_thing', 200, 12.0, steps: ['auth' => 1.0, 'handler' => 8.0]);
         $this->record($storage, self::NOW - 60, 'tollbooth_create_thing', 422, 30.0, 'name: This value should not be blank.', 'acme');
 
-        $client->request('GET', '/_tollbooth/requests/default', ['q' => 'consumer:acme'], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/requests', ['q' => 'consumer:acme'], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('1 matching · 1 shown', $html);
@@ -200,15 +220,15 @@ final class DashboardTest extends FunctionalTestCase
         self::assertStringContainsString('stopped at Hydrate', $html);
         self::assertStringContainsString('<span class="at">"field"</span>: <span class="s">"name"</span>', $html);
 
-        $client->request('GET', '/_tollbooth/requests/default', ['q' => 'status:2xx duration:>10']);
+        $client->request('GET', '/switchyard/tollbooth/default/requests', ['q' => 'status:2xx duration:>10']);
         self::assertStringContainsString('<span class="sc c2">200</span>', (string) $client->getResponse()->getContent());
 
-        $client->request('GET', '/_tollbooth/requests/default/feed', ['after' => '000000000000']);
+        $client->request('GET', '/switchyard/tollbooth/default/requests/feed', ['after' => '000000000000']);
         $feed = $this->json($client);
         self::assertIsString($feed['html']);
         self::assertSame(2, substr_count($feed['html'], 'class="rq'));
 
-        $client->request('GET', '/_tollbooth/requests/default.ndjson');
+        $client->request('GET', '/switchyard/tollbooth/default/requests.ndjson');
         self::assertResponseIsSuccessful();
         $lines = array_filter(explode("\n", (string) $client->getInternalResponse()->getContent()));
         self::assertCount(2, $lines);
@@ -225,25 +245,25 @@ final class DashboardTest extends FunctionalTestCase
         $this->record($storage, self::NOW - 100, 'tollbooth_list_things', 429, 1.0, 'Rate limit "minute" reached.', 'acme');
         $this->record($storage, self::NOW - 50, 'tollbooth_get_thing', 200, 10.0);
 
-        $client->request('GET', '/_tollbooth/consumers/default', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/consumers', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('<a href="/_tollbooth/consumers/default/acme">Acme ERP</a>', $html);
+        self::assertStringContainsString('<a href="/switchyard/tollbooth/default/consumers/acme">Acme ERP</a>', $html);
         self::assertStringContainsString('anonymous · 1 IP', $html);
         self::assertStringContainsString('Acme ERP <tspan class="pct">80%</tspan>', $html);
-        self::assertMatchesRegularExpression('~<a href="/_tollbooth/consumers/default/acme"><text [^>]+>Acme ERP ~', $html);
+        self::assertMatchesRegularExpression('~<a href="/switchyard/tollbooth/default/consumers/acme"><text [^>]+>Acme ERP ~', $html);
 
-        $client->request('GET', '/_tollbooth/consumers/default?show=throttled');
+        $client->request('GET', '/switchyard/tollbooth/default/consumers?show=throttled');
         self::assertStringNotContainsString('anonymous · 1 IP', (string) $client->getResponse()->getContent());
 
-        $client->request('GET', '/_tollbooth/consumers/default/acme', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/consumers/acme', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('<h1 class="ep-title">Acme ERP</h1>', $html);
-        self::assertStringContainsString('<div class="stat"><div class="th">Calls 24h</div><div class="v">4</div></div>', $html);
+        self::assertStringContainsString('<div class="sy-stat"><div class="sy-th">Calls 24h</div><div class="v">4</div></div>', $html);
         self::assertStringContainsString('/things/{id}</a><span class="r">3</span>', $html);
 
-        $client->request('GET', '/_tollbooth/consumers/default/nobody');
+        $client->request('GET', '/switchyard/tollbooth/default/consumers/nobody');
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -251,7 +271,7 @@ final class DashboardTest extends FunctionalTestCase
     {
         (new Filesystem())->remove(TestKernel::contractDirectory());
         $client = self::createClient();
-        $client->request('GET', '/_tollbooth/changes/default', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/changes', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('No contract snapshot yet', (string) $client->getResponse()->getContent());
 
@@ -265,20 +285,20 @@ final class DashboardTest extends FunctionalTestCase
         $document['paths']['/gone'] = ['get' => ['operationId' => 'tollbooth_gone', 'responses' => ['200' => ['description' => 'Success.']]]];
         $store->save('1.2.0', ['default' => $document], new \DateTimeImmutable('2026-11-01'));
 
-        $client->request('GET', '/_tollbooth/changes/default', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/changes', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('<div class="stat"><div class="th">breaking</div><div class="v kc-breaking">1</div></div>', $html);
+        self::assertStringContainsString('<div class="sy-stat"><div class="sy-th">breaking</div><div class="v kc-breaking">1</div></div>', $html);
         self::assertStringContainsString('<span class="el">GET /gone</span>', $html);
         self::assertStringContainsString('## 2.0.0 (unreleased)', $html);
-        self::assertStringContainsString('<span class="count" style="color: var(--bad)">1</span>', $html);
+        self::assertStringContainsString('<span class="count bad">1</span>', $html);
         (new Filesystem())->remove(TestKernel::contractDirectory());
     }
 
     public function testTheHealthScreenRunsTheChecks(): void
     {
         $client = $this->monitoredClient();
-        $client->request('GET', '/_tollbooth/status/default', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/health', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
 
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
@@ -290,7 +310,7 @@ final class DashboardTest extends FunctionalTestCase
     public function testTheDashboardSpeaksTheLanguageOfTheBrowser(): void
     {
         $client = self::createClient();
-        $client->request('GET', '/_tollbooth/map/default', server: ['HTTP_ACCEPT_LANGUAGE' => 'fr-FR,fr;q=0.9,en;q=0.5']);
+        $client->request('GET', '/switchyard/tollbooth/default/map', server: ['HTTP_ACCEPT_LANGUAGE' => 'fr-FR,fr;q=0.9,en;q=0.5']);
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('<h1>Carte de l&#039;API</h1>', (string) $client->getResponse()->getContent());
@@ -300,7 +320,7 @@ final class DashboardTest extends FunctionalTestCase
     public function testTheMapExportsToMermaid(): void
     {
         $client = self::createClient();
-        $client->request('GET', '/_tollbooth/map/default.mmd');
+        $client->request('GET', '/switchyard/tollbooth/default/map.mmd');
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Disposition', 'attachment; filename="default-map.mmd"');
@@ -312,7 +332,7 @@ final class DashboardTest extends FunctionalTestCase
     public function testUnknownGroupsAreNotFound(): void
     {
         $client = self::createClient();
-        $client->request('GET', '/_tollbooth/map/nope');
+        $client->request('GET', '/switchyard/tollbooth/nope/map');
 
         self::assertResponseStatusCodeSame(404);
     }
@@ -320,13 +340,13 @@ final class DashboardTest extends FunctionalTestCase
     public function testAssetsShipWithTheBundleAndAreCachedByVersion(): void
     {
         $client = self::createClient();
-        $client->request('GET', '/_tollbooth/assets/dashboard.css?v=1');
+        $client->request('GET', '/switchyard/tollbooth/assets/tollbooth/dashboard.css?v=1');
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'text/css; charset=UTF-8');
         self::assertStringContainsString('immutable', (string) $client->getResponse()->headers->get('Cache-Control'));
 
-        $client->request('GET', '/_tollbooth/assets/missing.css');
+        $client->request('GET', '/switchyard/tollbooth/assets/tollbooth/missing.css');
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -370,17 +390,17 @@ final class DashboardTest extends FunctionalTestCase
         $client = $this->monitoredClient();
         $guard = new FormGuard('test');
 
-        $client->request('GET', '/_tollbooth/consumers/default/keys/new', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/consumers/keys/new', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
 
-        $client->request('POST', '/_tollbooth/consumers/default/keys/new', ['_token' => $guard->token('create'), 'name' => 'bad name!', 'scopes' => 'orders:read', 'expires' => '2020-01-01', 'allowed_ips' => '10.0.0.0/40'], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('POST', '/switchyard/tollbooth/default/consumers/keys/new', ['_token' => $guard->token('create'), 'name' => 'bad name!', 'scopes' => 'orders:read', 'expires' => '2020-01-01', 'allowed_ips' => '10.0.0.0/40'], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseStatusCodeSame(422);
         $html = (string) $client->getResponse()->getContent();
         foreach (['Use letters, digits', 'The date must be in the future.', 'An address or range is not valid.'] as $message) {
             self::assertStringContainsString($message, $html);
         }
 
-        $client->request('POST', '/_tollbooth/consumers/default/keys/new', ['_token' => $guard->token('create'), 'name' => 'acme-erp', 'scopes' => 'orders:read, orders:write', 'expires' => '2027-03-01', 'allowed_ips' => '203.0.113.0/24'], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('POST', '/switchyard/tollbooth/default/consumers/keys/new', ['_token' => $guard->token('create'), 'name' => 'acme-erp', 'scopes' => 'orders:read, orders:write', 'expires' => '2027-03-01', 'allowed_ips' => '203.0.113.0/24'], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
         $first = self::capture('/tb_live_([a-z0-9]{12})_([A-Za-z0-9]{32})/', (string) $client->getResponse()->getContent());
@@ -389,13 +409,13 @@ final class DashboardTest extends FunctionalTestCase
         self::assertSame(['acme-erp', ['orders:read', 'orders:write'], ['203.0.113.0/24'], '2027-03-01'], [$key->name, $key->scopes, $key->allowedIps, $key->expiresAt?->format('Y-m-d')]);
         self::assertTrue(ApiKeyFormat::verify($first[2], $key->hash));
 
-        $client->request('POST', '/_tollbooth/consumers/default/keys/new', ['_token' => $guard->token('create'), 'name' => 'ACME-ERP'], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('POST', '/switchyard/tollbooth/default/consumers/keys/new', ['_token' => $guard->token('create'), 'name' => 'ACME-ERP'], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertStringContainsString('A key already has this name.', (string) $client->getResponse()->getContent());
 
-        $client->request('GET', '/_tollbooth/consumers/default/'.$key->id, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/consumers/'.$key->id, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertStringContainsString('Rotate key', (string) $client->getResponse()->getContent());
 
-        $client->request('POST', '/_tollbooth/consumers/default/'.$key->id.'/rotate', ['_token' => $guard->token('rotate', $key->id)]);
+        $client->request('POST', '/switchyard/tollbooth/default/consumers/'.$key->id.'/rotate', ['_token' => $guard->token('rotate', $key->id)]);
         self::assertResponseIsSuccessful();
         $second = self::capture('/tb_live_'.$key->id.'_([A-Za-z0-9]{32})/', (string) $client->getResponse()->getContent());
         $rotated = $this->keyStore()->find($key->id);
@@ -403,13 +423,13 @@ final class DashboardTest extends FunctionalTestCase
         self::assertTrue(ApiKeyFormat::verify($second[1], $rotated->hash));
         self::assertFalse(ApiKeyFormat::verify($first[2], $rotated->hash));
 
-        $client->request('POST', '/_tollbooth/consumers/default/'.$key->id.'/revoke', ['_token' => $guard->token('revoke', $key->id)], server: ['HTTP_ORIGIN' => 'https://evil.example']);
+        $client->request('POST', '/switchyard/tollbooth/default/consumers/'.$key->id.'/revoke', ['_token' => $guard->token('revoke', $key->id)], server: ['HTTP_ORIGIN' => 'https://evil.example']);
         self::assertResponseStatusCodeSame(403);
-        $client->request('POST', '/_tollbooth/consumers/default/'.$key->id.'/revoke', ['_token' => $guard->token('rotate', $key->id)]);
+        $client->request('POST', '/switchyard/tollbooth/default/consumers/'.$key->id.'/revoke', ['_token' => $guard->token('rotate', $key->id)]);
         self::assertResponseStatusCodeSame(403);
 
-        $client->request('POST', '/_tollbooth/consumers/default/'.$key->id.'/revoke', ['_token' => $guard->token('revoke', $key->id)], server: ['HTTP_ORIGIN' => 'http://localhost']);
-        self::assertResponseRedirects('/_tollbooth/consumers/default?revoked=acme-erp', 303);
+        $client->request('POST', '/switchyard/tollbooth/default/consumers/'.$key->id.'/revoke', ['_token' => $guard->token('revoke', $key->id)], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseRedirects('/switchyard/tollbooth/default/consumers?revoked=acme-erp', 303);
         self::assertNull($this->keyStore()->find($key->id));
     }
 
@@ -418,45 +438,45 @@ final class DashboardTest extends FunctionalTestCase
         $client = $this->monitoredClient();
         $guard = new FormGuard('test');
 
-        $client->request('GET', '/_tollbooth/configuration/default', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/configuration', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('<h2 id="plans-title">Rate limit plans<span class="m">0</span></h2>', $html);
+        self::assertStringContainsString('<h2 id="plans-title">Rate limit plans<span class="sy-m">0</span></h2>', $html);
         self::assertStringContainsString('<span>tollbooth.monitoring.calls_retention_days</span><span>7</span>', $html);
         self::assertStringNotContainsString('probe-secret', $html);
 
-        $client->request('POST', '/_tollbooth/configuration/default/plans/new', ['_token' => $guard->token('plan_create'), 'name' => 'Partner!', 'limits' => "60/minute\nlots/day"], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('POST', '/switchyard/tollbooth/default/configuration/plans/new', ['_token' => $guard->token('plan_create'), 'name' => 'Partner!', 'limits' => "60/minute\nlots/day"], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseStatusCodeSame(422);
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('Use only lowercase letters, digits, - and _.', $html);
         self::assertStringContainsString('&quot;lots/day&quot; is not a limit.', $html);
 
-        $client->request('POST', '/_tollbooth/configuration/default/plans/new', ['_token' => $guard->token('plan_create'), 'name' => 'partner', 'limits' => "burst: 10/10 seconds\n600/minute"]);
-        self::assertResponseRedirects('/_tollbooth/configuration/default?saved=partner#plans-title', 303);
+        $client->request('POST', '/switchyard/tollbooth/default/configuration/plans/new', ['_token' => $guard->token('plan_create'), 'name' => 'partner', 'limits' => "burst: 10/10 seconds\n600/minute"]);
+        self::assertResponseRedirects('/switchyard/tollbooth/default/configuration?saved=partner#plans-title', 303);
         self::assertSame(['partner' => [['name' => 'burst', 'limit' => 10, 'window' => 10, 'scope' => 'plan'], ['name' => 'minute', 'limit' => 600, 'window' => 60, 'scope' => 'plan']]], $this->plans()->all());
 
-        $client->request('GET', '/_tollbooth/configuration/default/plans/partner');
+        $client->request('GET', '/switchyard/tollbooth/default/configuration/plans/partner');
         self::assertStringContainsString(">burst: 10/10 seconds\n600/minute</textarea>", (string) $client->getResponse()->getContent());
-        $client->request('POST', '/_tollbooth/configuration/default/plans/partner', ['_token' => $guard->token('plan_edit', 'partner'), 'limits' => '1000/day']);
-        self::assertResponseRedirects('/_tollbooth/configuration/default?saved=partner#plans-title', 303);
+        $client->request('POST', '/switchyard/tollbooth/default/configuration/plans/partner', ['_token' => $guard->token('plan_edit', 'partner'), 'limits' => '1000/day']);
+        self::assertResponseRedirects('/switchyard/tollbooth/default/configuration?saved=partner#plans-title', 303);
         self::assertSame(['partner' => [['name' => 'day', 'limit' => 1000, 'window' => 86400, 'scope' => 'plan']]], $this->plans()->all());
 
-        $client->request('GET', '/_tollbooth/consumers/default/keys/new');
+        $client->request('GET', '/switchyard/tollbooth/default/consumers/keys/new');
         self::assertStringContainsString('<option value="partner">partner</option>', (string) $client->getResponse()->getContent());
 
-        $client->request('POST', '/_tollbooth/configuration/default/plans/partner/delete', ['_token' => $guard->token('plan_edit', 'partner')]);
+        $client->request('POST', '/switchyard/tollbooth/default/configuration/plans/partner/delete', ['_token' => $guard->token('plan_edit', 'partner')]);
         self::assertResponseStatusCodeSame(403);
-        $client->request('POST', '/_tollbooth/configuration/default/plans/partner/delete', ['_token' => $guard->token('plan_delete', 'partner')]);
-        self::assertResponseRedirects('/_tollbooth/configuration/default?deleted=partner#plans-title', 303);
+        $client->request('POST', '/switchyard/tollbooth/default/configuration/plans/partner/delete', ['_token' => $guard->token('plan_delete', 'partner')]);
+        self::assertResponseRedirects('/switchyard/tollbooth/default/configuration?deleted=partner#plans-title', 303);
         self::assertSame([], $this->plans()->all());
 
-        $client->request('GET', '/_tollbooth/configuration/default/plans/new', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/configuration/plans/new', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertStringContainsString('<input type="checkbox" name="default" value="1" checked>', (string) $client->getResponse()->getContent());
-        $client->request('POST', '/_tollbooth/configuration/default/plans/new', ['_token' => $guard->token('plan_create'), 'name' => 'gold', 'limits' => '100/minute', 'default' => '1']);
+        $client->request('POST', '/switchyard/tollbooth/default/configuration/plans/new', ['_token' => $guard->token('plan_create'), 'name' => 'gold', 'limits' => '100/minute', 'default' => '1']);
         self::assertSame(['gold', 'gold'], [$this->plans()->defaultPlan(), $this->plans()->anonymousPlan()]);
-        $client->request('GET', '/_tollbooth/configuration/default', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/default/configuration', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertStringNotContainsString('/plans/gold/delete', (string) $client->getResponse()->getContent());
-        $client->request('POST', '/_tollbooth/configuration/default/plans/gold/delete', ['_token' => $guard->token('plan_delete', 'gold')]);
+        $client->request('POST', '/switchyard/tollbooth/default/configuration/plans/gold/delete', ['_token' => $guard->token('plan_delete', 'gold')]);
         self::assertResponseStatusCodeSame(409);
     }
 

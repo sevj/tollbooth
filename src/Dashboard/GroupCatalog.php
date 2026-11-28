@@ -64,6 +64,11 @@ final class GroupCatalog
         return $this->defaultMount;
     }
 
+    public function publicPath(EndpointMetadata $endpoint): string
+    {
+        return rtrim($this->defaultMount, '/').$endpoint->path;
+    }
+
     /**
      * @return list<string>
      */

@@ -10,7 +10,7 @@
 {% block crumbs %}<a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_consumers', {group: group}) }}">{{ 'dashboard.consumers.crumb'|trans }}</a> <span class="slash">/</span> <span class="here">{{ consumer.name }}</span>{% endblock %}
 
 {% block body %}
-<div class="head" style="align-items: flex-start">
+<div class="sy-head" style="align-items: flex-start">
 <div>
 <h1 class="ep-title">{{ consumer.name }}{% if consumer.plan %}<span class="pl {{ consumer.plan }} big">{{ consumer.plan|upper }}</span>{% endif %}</h1>
 <div class="ep-meta">
@@ -19,99 +19,99 @@
 {% if consumer.key and consumer.key.expiresAt %}<span>{{ 'dashboard.consumer.expires'|trans({'%date%': consumer.key.expiresAt|date('Y-m-d')}) }}</span>{% endif %}
 </div>
 </div>
-<div class="actions">
-<a class="btn" href="{{ path('tollbooth_dashboard_requests', {group: group, q: 'consumer:' ~ consumer.id}) }}">{{ 'dashboard.consumer.requests'|trans }}</a>
-{% if manageable %}
+<div class="sy-actions">
+<a class="sy-btn" href="{{ path('tollbooth_dashboard_requests', {group: group, q: 'consumer:' ~ consumer.id}) }}">{{ 'dashboard.consumer.requests'|trans }}</a>
+{% if manageable and tb_can('operate') %}
 {% set key = consumer.key %}
-<form method="post" action="{{ path('tollbooth_dashboard_key_rotate', {group: group, consumer: key.id}) }}" data-confirm="{{ 'dashboard.keys.confirm_rotate'|trans({'%name%': key.name}) }}"><input type="hidden" name="_token" value="{{ tb_token('rotate', key.id) }}"><button class="btn" type="submit">{{ 'dashboard.keys.rotate'|trans }}</button></form>
+<form method="post" action="{{ path('tollbooth_dashboard_key_rotate', {group: group, consumer: key.id}) }}" data-confirm="{{ 'dashboard.keys.confirm_rotate'|trans({'%name%': key.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('rotate', key.id) }}"><button class="sy-btn" type="submit">{{ 'dashboard.keys.rotate'|trans }}</button></form>
 {% if plans is not empty %}
 <details class="chip">
-<summary class="btn">{{ 'dashboard.keys.change_plan'|trans }}</summary>
-<ul>{% for plan in plans %}<li><form method="post" action="{{ path('tollbooth_dashboard_key_plan', {group: group, consumer: key.id}) }}"><input type="hidden" name="_token" value="{{ tb_token('plan', key.id) }}"><input type="hidden" name="plan" value="{{ plan }}"><button type="submit" class="menu-item"{% if plan == consumer.plan %} aria-current="true"{% endif %}>{{ plan }}</button></form></li>{% endfor %}</ul>
+<summary class="sy-btn">{{ 'dashboard.keys.change_plan'|trans }}</summary>
+<ul>{% for plan in plans %}<li><form method="post" action="{{ path('tollbooth_dashboard_key_plan', {group: group, consumer: key.id}) }}"><input type="hidden" name="_token" value="{{ sy_token('plan', key.id) }}"><input type="hidden" name="plan" value="{{ plan }}"><button type="submit" class="menu-item"{% if plan == consumer.plan %} aria-current="true"{% endif %}>{{ plan }}</button></form></li>{% endfor %}</ul>
 </details>
 {% endif %}
-<form method="post" action="{{ path('tollbooth_dashboard_key_revoke', {group: group, consumer: key.id}) }}" data-confirm="{{ 'dashboard.keys.confirm_revoke'|trans({'%name%': key.name}) }}"><input type="hidden" name="_token" value="{{ tb_token('revoke', key.id) }}"><button class="btn dng" type="submit">{{ 'dashboard.keys.revoke'|trans }}</button></form>
+<form method="post" action="{{ path('tollbooth_dashboard_key_revoke', {group: group, consumer: key.id}) }}" data-confirm="{{ 'dashboard.keys.confirm_revoke'|trans({'%name%': key.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('revoke', key.id) }}"><button class="sy-btn dng" type="submit">{{ 'dashboard.keys.revoke'|trans }}</button></form>
 {% elseif consumer.key and stored %}
-<span class="m mu" style="font-size: 12px; align-self: center">{{ 'dashboard.keys.configured'|trans }}</span>
+<span class="sy-m sy-mu" style="font-size: 12px; align-self: center">{{ 'dashboard.keys.configured'|trans }}</span>
 {% endif %}
 </div>
 </div>
 
-<div class="stats">
-<div class="stat"><div class="th">{{ 'dashboard.consumer.kpi.calls'|trans }}</div><div class="v">{{ (stats.calls ?? 0)|tb_number }}</div></div>
-<div class="stat"><div class="th">{{ 'dashboard.consumer.kpi.quota'|trans }}</div><div class="v">{% if quota is not null %}{{ (quota * 100)|round }}<small>{{ 'dashboard.consumer.of'|trans({'%count%': consumer.dayLimit|tb_compact}) }}</small>{% else %}—{% endif %}</div></div>
-<div class="stat"><div class="th">{{ 'dashboard.consumer.kpi.peak'|trans }}</div><div class="v{% if consumer.peak and consumer.minuteLimit and consumer.peak > consumer.minuteLimit %} bad{% endif %}">{{ consumer.peak is null ? '—' : consumer.peak|tb_number }}{% if consumer.minuteLimit %}<small> / {{ consumer.minuteLimit|tb_number }}</small>{% endif %}</div></div>
-<div class="stat"><div class="th">{{ 'dashboard.consumer.kpi.throttled'|trans }}</div><div class="v">{{ (stats.throttled ?? 0)|tb_number }}</div></div>
-<div class="stat"><div class="th">{{ 'dashboard.consumer.kpi.errors'|trans }}</div><div class="v{% if stats and stats.errorRate > 0.01 %} bad{% endif %}">{{ stats ? stats.errorRate|tb_percent(2) : '—' }}</div></div>
+<div class="sy-stats">
+<div class="sy-stat"><div class="sy-th">{{ 'dashboard.consumer.kpi.calls'|trans }}</div><div class="v">{{ (stats.calls ?? 0)|sy_number }}</div></div>
+<div class="sy-stat"><div class="sy-th">{{ 'dashboard.consumer.kpi.quota'|trans }}</div><div class="v">{% if quota is not null %}{{ (quota * 100)|round }}<small>{{ 'dashboard.consumer.of'|trans({'%count%': consumer.dayLimit|sy_compact}) }}</small>{% else %}—{% endif %}</div></div>
+<div class="sy-stat"><div class="sy-th">{{ 'dashboard.consumer.kpi.peak'|trans }}</div><div class="v{% if consumer.peak and consumer.minuteLimit and consumer.peak > consumer.minuteLimit %} bad{% endif %}">{{ consumer.peak is null ? '—' : consumer.peak|sy_number }}{% if consumer.minuteLimit %}<small> / {{ consumer.minuteLimit|sy_number }}</small>{% endif %}</div></div>
+<div class="sy-stat"><div class="sy-th">{{ 'dashboard.consumer.kpi.throttled'|trans }}</div><div class="v">{{ (stats.throttled ?? 0)|sy_number }}</div></div>
+<div class="sy-stat"><div class="sy-th">{{ 'dashboard.consumer.kpi.errors'|trans }}</div><div class="v{% if stats and stats.errorRate > 0.01 %} bad{% endif %}">{{ stats ? stats.errorRate|sy_percent(2) : '—' }}</div></div>
 </div>
 
-<div class="cols" style="margin-bottom: 24px">
+<div class="sy-cols" style="margin-bottom: 24px">
 {% set q = page.quotaChart %}
-<section class="panel" style="flex: 1.2 1 460px; min-width: 0" aria-labelledby="quota-title">
-<div class="ph"><h2 id="quota-title">{{ 'dashboard.consumer.quota'|trans }}</h2><span class="m mu" style="font-size: 12px">{{ consumer.dayLimit ? 'dashboard.consumer.quota_sub'|trans : 'dashboard.consumer.quota_none'|trans }}</span></div>
+<section class="sy-panel" style="flex: 1.2 1 460px; min-width: 0" aria-labelledby="quota-title">
+<div class="sy-ph"><h2 id="quota-title">{{ 'dashboard.consumer.quota'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ consumer.dayLimit ? 'dashboard.consumer.quota_sub'|trans : 'dashboard.consumer.quota_none'|trans }}</span></div>
 <div class="chart">
-<div class="axis"><span{% if consumer.dayLimit %} class="bad"{% endif %}>{{ q.max|tb_compact }}</span><span>{{ (q.max / 2)|tb_compact }}</span><span>0</span></div>
+<div class="axis"><span{% if consumer.dayLimit %} class="bad"{% endif %}>{{ q.max|sy_compact }}</span><span>{{ (q.max / 2)|sy_compact }}</span><span>0</span></div>
 <div style="flex: 1; min-width: 0">
-<svg width="100%" height="150" viewBox="0 0 300 150" preserveAspectRatio="none" role="img" aria-label="{{ 'dashboard.consumer.quota_label'|trans({'%count%': consumer.today|tb_number}) }}">
-<path d="M0 75H300M0 149.5H300" style="stroke: var(--line-soft)" stroke-width="1" vector-effect="non-scaling-stroke"></path>
-{% if q.cap is not null %}<path d="M0 {{ q.cap }}H300" style="stroke: var(--bad)" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></path>{% endif %}
-<polyline points="{{ q.line }}" fill="none" style="stroke: var(--accent)" stroke-width="1.8" vector-effect="non-scaling-stroke"></polyline>
-{% if q.projection %}<path d="{{ q.projection }}" fill="none" style="stroke: var(--accent)" stroke-width="1.5" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"></path><path d="M{{ q.exhaustedX }} {{ q.cap }}V150" style="stroke: var(--bad)" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"></path>{% endif %}
+<svg width="100%" height="150" viewBox="0 0 300 150" preserveAspectRatio="none" role="img" aria-label="{{ 'dashboard.consumer.quota_label'|trans({'%count%': consumer.today|sy_number}) }}">
+<path d="M0 75H300M0 149.5H300" style="stroke: var(--sy-line-soft)" stroke-width="1" vector-effect="non-scaling-stroke"></path>
+{% if q.cap is not null %}<path d="M0 {{ q.cap }}H300" style="stroke: var(--sy-bad)" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></path>{% endif %}
+<polyline points="{{ q.line }}" fill="none" style="stroke: var(--sy-accent)" stroke-width="1.8" vector-effect="non-scaling-stroke"></polyline>
+{% if q.projection %}<path d="{{ q.projection }}" fill="none" style="stroke: var(--sy-accent)" stroke-width="1.5" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"></path><path d="M{{ q.exhaustedX }} {{ q.cap }}V150" style="stroke: var(--sy-bad)" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"></path>{% endif %}
 </svg>
 <div class="xs"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
 </div>
 </div>
-<div class="note"><span class="dot warning"></span><span>{% if page.exhaustedAt and page.exhaustedAt <= page.now %}{{ 'dashboard.consumer.exhausted'|trans({'%time%': page.exhaustedAt|date('H:i', 'UTC')}) }}{% elseif page.exhaustedAt %}{{ 'dashboard.consumer.runs_out'|trans({'%time%': page.exhaustedAt|date('H:i', 'UTC')}) }}{% elseif consumer.dayLimit %}{{ 'dashboard.consumer.within'|trans({'%count%': consumer.today|tb_number}) }}{% else %}{{ 'dashboard.consumer.today'|trans({'%count%': consumer.today|tb_number}) }}{% endif %}</span></div>
+<div class="note"><span class="sy-dot warning"></span><span>{% if page.exhaustedAt and page.exhaustedAt <= page.now %}{{ 'dashboard.consumer.exhausted'|trans({'%time%': page.exhaustedAt|date('H:i', 'UTC')}) }}{% elseif page.exhaustedAt %}{{ 'dashboard.consumer.runs_out'|trans({'%time%': page.exhaustedAt|date('H:i', 'UTC')}) }}{% elseif consumer.dayLimit %}{{ 'dashboard.consumer.within'|trans({'%count%': consumer.today|sy_number}) }}{% else %}{{ 'dashboard.consumer.today'|trans({'%count%': consumer.today|sy_number}) }}{% endif %}</span></div>
 </section>
 
 {% set m = page.minuteChart %}
-<section class="panel" style="flex: 1 1 380px; min-width: 0" aria-labelledby="minute-title">
-<div class="ph"><h2 id="minute-title">{{ 'dashboard.consumer.minute'|trans }}</h2><span class="m mu" style="font-size: 12px">{{ 'dashboard.consumer.minute_sub'|trans }}{% if consumer.minuteLimit %} · {{ consumer.minuteLimit|tb_number }}/min{% endif %}</span></div>
+<section class="sy-panel" style="flex: 1 1 380px; min-width: 0" aria-labelledby="minute-title">
+<div class="sy-ph"><h2 id="minute-title">{{ 'dashboard.consumer.minute'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.consumer.minute_sub'|trans }}{% if consumer.minuteLimit %} · {{ consumer.minuteLimit|sy_number }}/min{% endif %}</span></div>
 <div style="padding: 18px 20px 12px">
 <svg width="100%" height="150" viewBox="0 0 300 120" preserveAspectRatio="none" role="img" aria-label="{{ 'dashboard.consumer.minute_label'|trans }}">
-{% for bar in m.bars %}<rect x="{{ bar.x }}" y="{{ bar.y }}" width="{{ m.width }}" height="{{ bar.height }}" style="fill: {{ bar.over ? 'var(--accent)' : 'var(--dim)' }}"></rect>{% endfor %}
-{% if m.limit is not null %}<path d="M0 {{ m.limit }}H300" style="stroke: var(--bad)" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></path>{% endif %}
+{% for bar in m.bars %}<rect x="{{ bar.x }}" y="{{ bar.y }}" width="{{ m.width }}" height="{{ bar.height }}" style="fill: {{ bar.over ? 'var(--sy-accent)' : 'var(--sy-dim)' }}"></rect>{% endfor %}
+{% if m.limit is not null %}<path d="M0 {{ m.limit }}H300" style="stroke: var(--sy-bad)" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></path>{% endif %}
 </svg>
 <div class="xs"><span>−60 min</span><span>−30 min</span><span>{{ 'dashboard.endpoint.now'|trans }}</span></div>
 </div>
-<div class="note"><span class="dot {{ page.throttledMinutes > 0 ? 'warning' : 'ok' }}"></span><span>{{ page.throttledMinutes > 0 ? 'dashboard.consumer.over'|trans({'%count%': page.throttledMinutes}) : 'dashboard.consumer.under'|trans }}</span></div>
+<div class="note"><span class="sy-dot {{ page.throttledMinutes > 0 ? 'warning' : 'ok' }}"></span><span>{{ page.throttledMinutes > 0 ? 'dashboard.consumer.over'|trans({'%count%': page.throttledMinutes}) : 'dashboard.consumer.under'|trans }}</span></div>
 </section>
 </div>
 
-<div class="cols">
-<section class="panel" style="flex: 1.3 1 480px; min-width: 0" aria-labelledby="used-title">
-<div class="ph"><h2 id="used-title">{{ 'dashboard.consumer.endpoints'|trans }}</h2><a class="m" style="font-size: 12px" href="{{ path('tollbooth_dashboard_requests', {group: group, q: 'consumer:' ~ consumer.id}) }}">{{ 'dashboard.consumer.requests'|trans }}</a></div>
+<div class="sy-cols">
+<section class="sy-panel" style="flex: 1.3 1 480px; min-width: 0" aria-labelledby="used-title">
+<div class="sy-ph"><h2 id="used-title">{{ 'dashboard.consumer.endpoints'|trans }}</h2><a class="sy-m" style="font-size: 12px" href="{{ path('tollbooth_dashboard_requests', {group: group, q: 'consumer:' ~ consumer.id}) }}">{{ 'dashboard.consumer.requests'|trans }}</a></div>
 {% if page.endpoints is empty %}
-<div class="empty">{{ 'dashboard.consumer.no_calls'|trans }}</div>
+<div class="sy-empty">{{ 'dashboard.consumer.no_calls'|trans }}</div>
 {% else %}
-<div class="ut th"><span>{{ 'dashboard.requests.col.method'|trans }}</span><span>{{ 'dashboard.requests.col.path'|trans }}</span><span class="r">{{ 'dashboard.consumers.col.calls'|trans }}</span><span class="r">429</span><span class="r">{{ 'dashboard.consumers.col.errors'|trans }}</span></div>
+<div class="ut sy-th"><span>{{ 'dashboard.requests.col.method'|trans }}</span><span>{{ 'dashboard.requests.col.path'|trans }}</span><span class="r">{{ 'dashboard.consumers.col.calls'|trans }}</span><span class="r">429</span><span class="r">{{ 'dashboard.consumers.col.errors'|trans }}</span></div>
 {% for used in page.endpoints|slice(0, 12) %}
 {% set ep = used.endpoint %}
-<div class="ut"><span class="me {{ ep.method ?? '' }}">{{ ep.method ?? '?' }}</span>{% if ep %}<a href="{{ path('tollbooth_dashboard_endpoint', {group: ep.group, name: ep.name}) }}">{{ ep.path }}</a>{% else %}<span>{{ used.stats.key }}</span>{% endif %}<span class="r">{{ used.stats.calls|tb_number }}</span><span class="r{{ used.stats.throttled > 0 ? ' warn' : ' mu' }}">{{ used.stats.throttled|tb_number }}</span><span class="r{{ used.stats.errorRate > 0.02 ? ' bad' : '' }}">{{ used.stats.errorRate|tb_percent(1) }}</span></div>
+<div class="ut"><span class="me {{ ep.method ?? '' }}">{{ ep.method ?? '?' }}</span>{% if ep %}<a href="{{ path('tollbooth_dashboard_endpoint', {group: ep.group, name: ep.name}) }}">{{ ep.path }}</a>{% else %}<span>{{ used.stats.key }}</span>{% endif %}<span class="r">{{ used.stats.calls|sy_number }}</span><span class="r{{ used.stats.throttled > 0 ? ' warn' : ' sy-mu' }}">{{ used.stats.throttled|sy_number }}</span><span class="r{{ used.stats.errorRate > 0.02 ? ' bad' : '' }}">{{ used.stats.errorRate|sy_percent(1) }}</span></div>
 {% endfor %}
 {% endif %}
 </section>
 
-<div class="col" style="flex: 1 1 380px">
-<section class="panel" aria-labelledby="upcoming-title">
-<div class="ph"><h2 id="upcoming-title">{{ 'dashboard.consumer.upcoming'|trans }}</h2></div>
+<div class="sy-col" style="flex: 1 1 380px">
+<section class="sy-panel" aria-labelledby="upcoming-title">
+<div class="sy-ph"><h2 id="upcoming-title">{{ 'dashboard.consumer.upcoming'|trans }}</h2></div>
 {% for item in page.upcoming %}
-<div class="up"><span class="tagk {{ item.kind }}">{{ ('dashboard.changes.kind.' ~ item.kind)|trans|upper }}</span><span><span class="m">{{ item.element }}</span> · {% if item.message %}{{ item.message }}{% elseif item.sunset %}{{ 'dashboard.consumer.deprecated_sunset'|trans({'%date%': item.sunset}) }}{% else %}{{ 'dashboard.consumer.deprecated'|trans }}{% endif %} {{ 'dashboard.consumer.called'|trans({'%count%': item.calls|tb_number}) }}</span></div>
+<div class="up"><span class="tagk {{ item.kind }}">{{ ('dashboard.changes.kind.' ~ item.kind)|trans|upper }}</span><span><span class="sy-m">{{ item.element }}</span> · {% if item.message %}{{ item.message }}{% elseif item.sunset %}{{ 'dashboard.consumer.deprecated_sunset'|trans({'%date%': item.sunset}) }}{% else %}{{ 'dashboard.consumer.deprecated'|trans }}{% endif %} {{ 'dashboard.consumer.called'|trans({'%count%': item.calls|sy_number}) }}</span></div>
 {% else %}
-<div class="up"><span class="dot ok"></span><span class="mu">{{ 'dashboard.consumer.nothing_upcoming'|trans }}</span></div>
+<div class="up"><span class="sy-dot ok"></span><span class="sy-mu">{{ 'dashboard.consumer.nothing_upcoming'|trans }}</span></div>
 {% endfor %}
 </section>
 
 {% if consumer.key %}
 {% set key = consumer.key %}
-<section class="panel" aria-labelledby="key-title">
-<div class="ph"><h2 id="key-title">{{ 'dashboard.consumer.key'|trans }}</h2><span class="m mu" style="font-size: 12px">{{ 'dashboard.consumer.hashed'|trans }}</span></div>
+<section class="sy-panel" aria-labelledby="key-title">
+<div class="sy-ph"><h2 id="key-title">{{ 'dashboard.consumer.key'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.consumer.hashed'|trans }}</span></div>
 <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 16px">
-<div class="kv">
+<div class="sy-kv">
 <span>{{ 'dashboard.consumer.kv.id'|trans }}</span><span>{{ key.id }}</span>
 <span>{{ 'dashboard.consumer.kv.expires'|trans }}</span><span>{% if key.expiresAt %}{{ key.expiresAt|date('Y-m-d') }}{% else %}{{ 'dashboard.consumer.never_expires'|trans }}{% endif %}</span>
 <span>{{ 'dashboard.consumer.kv.ips'|trans }}</span><span>{{ key.allowedIps is empty ? 'dashboard.consumer.any_ip'|trans : key.allowedIps|join(', ') }}</span>
-<span>{{ 'dashboard.consumer.kv.seen'|trans }}</span><span>{% if consumer.last %}{% set ago = tb_ago(consumer.last.occurredAt) %}{{ ('dashboard.ago.' ~ ago.unit)|trans({'%count%': ago.count}) }}{% if consumer.last.ip %} · {{ consumer.last.ip }}{% endif %}{% else %}{{ 'dashboard.consumers.never'|trans }}{% endif %}</span>
+<span>{{ 'dashboard.consumer.kv.seen'|trans }}</span><span>{% if consumer.last %}{% set ago = sy_ago(consumer.last.occurredAt) %}{{ ('dashboard.ago.' ~ ago.unit)|trans({'%count%': ago.count}) }}{% if consumer.last.ip %} · {{ consumer.last.ip }}{% endif %}{% else %}{{ 'dashboard.consumers.never'|trans }}{% endif %}</span>
 </div>
 {% if key.scopes is not empty %}<div class="chips">{% for scope in key.scopes %}<span class="chip-tag">{{ scope }}</span>{% endfor %}</div>{% endif %}
 </div>
@@ -119,9 +119,9 @@
 {% endif %}
 
 {% if limits is not empty %}
-<section class="panel" aria-labelledby="limits-title">
-<div class="ph"><h2 id="limits-title">{{ 'dashboard.consumer.limits'|trans }}</h2><span class="m mu" style="font-size: 12px">{{ consumer.plan }}</span></div>
-<div style="padding: 16px 20px" class="kv">{% for limit in limits %}<span>{{ limit.name|split('.')|last }}</span><span>{% include '@TollboothDashboard/_limit.html.twig' %}</span>{% endfor %}</div>
+<section class="sy-panel" aria-labelledby="limits-title">
+<div class="sy-ph"><h2 id="limits-title">{{ 'dashboard.consumer.limits'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ consumer.plan }}</span></div>
+<div style="padding: 16px 20px" class="sy-kv">{% for limit in limits %}<span>{{ limit.name|split('.')|last }}</span><span>{% include '@TollboothDashboard/_limit.html.twig' %}</span>{% endfor %}</div>
 </section>
 {% endif %}
 </div>
