@@ -89,7 +89,7 @@ final class DemoKernel extends Kernel
                 ],
             ],
             'access_control' => [
-                ['path' => '^/_tollbooth', 'roles' => 'ROLE_ADMIN'],
+                ['path' => '^/(switchyard|_tollbooth)', 'roles' => 'ROLE_ADMIN'],
             ],
         ]);
 

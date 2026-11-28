@@ -72,6 +72,7 @@ use Tollbooth\Dashboard\Controller\EndpointListController;
 use Tollbooth\Dashboard\Controller\HealthController as DashboardHealthController;
 use Tollbooth\Dashboard\Controller\HomeController;
 use Tollbooth\Dashboard\Controller\KeysController;
+use Tollbooth\Dashboard\Controller\LegacyRedirectController;
 use Tollbooth\Dashboard\Controller\MapController;
 use Tollbooth\Dashboard\Controller\ModelsController;
 use Tollbooth\Dashboard\Controller\RequestsController;
@@ -360,8 +361,8 @@ final class TollboothBundle extends AbstractBundle
                     ->info('Operator dashboard. Needs symfony/twig-bundle and symfony/translation; turned off when they are missing. Protect its path with a firewall.')
                     ->children()
                         ->scalarNode('path')
-                            ->defaultValue('/_tollbooth')
-                            ->info('Base path of the dashboard pages.')
+                            ->defaultValue(DashboardRouteProvider::DEFAULT_PATH)
+                            ->info('Base path of the dashboard pages, inside the Switchyard suite\'s /switchyard by default. The /_tollbooth pages of earlier versions redirect there.')
                         ->end()
                         ->enumNode('locale')
                             ->values([null, 'en', 'fr'])
@@ -933,6 +934,10 @@ final class TollboothBundle extends AbstractBundle
 
         $services->set(HomeController::class)
             ->args([service(GroupCatalog::class), service('router')])
+            ->public()
+            ->tag('controller.service_arguments');
+        $services->set(LegacyRedirectController::class)
+            ->args([$config['dashboard']['path']])
             ->public()
             ->tag('controller.service_arguments');
         $services->set(MapController::class)

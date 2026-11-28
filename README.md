@@ -445,18 +445,18 @@ composer require symfony/twig-bundle symfony/translation
 
 | Route | Content |
 | --- | --- |
-| `/_tollbooth` | Opens the map of the first group |
-| `/_tollbooth/map/{group}` | API map: the group's endpoints by resource, linked where their models refer to each other |
-| `/_tollbooth/map/{group}.mmd` | The same map as a Mermaid flowchart |
-| `/_tollbooth/endpoints/{group}` | Every endpoint of the group with its resource and authentication, and with monitoring its calls, error rate, p95 and 429s over the chosen range; sorted on any column, filtered by failing, slow, throttled, deprecated or uncalled |
-| `/_tollbooth/endpoints/{group}/{name}` | One endpoint: its request pipeline with this endpoint's settings, its declaration, request fields and rules, responses, example calls (cURL, PHP, JS) and response, and with monitoring its latency, status codes, top consumers and grouped errors |
-| `/_tollbooth/models/{group}/{model}` | Models of the group (outputs, inputs, enums) with a diagram of the selected one and the models it refers to (depth 1, 2 or all), a table of its fields and rules, the endpoints that use it and a preview of how it is serialized in each envelope and case; the diagram exports to SVG |
-| `/_tollbooth/requests/{group}` | Recorded calls, newest first, filtered with `endpoint:`, `status:4xx` or `status:429`, `consumer:`, `duration:>100` and `last:15m|1h|24h|7d`, with a live tail and an NDJSON export (`/_tollbooth/requests/{group}.ndjson`). A call opens its detail: consumer, pipeline steps and where it stopped, the limiters at that moment, the response headers and problem body rebuilt from what was recorded |
-| `/_tollbooth/consumers/{group}` | Plans with their limits and keys, who calls what (consumers to resources over 24 hours), and every consumer with its plan, calls, daily quota used, peak per minute against its limit, 429s, errors and last call; filtered by near limit, throttled or idle |
-| `/_tollbooth/consumers/{group}/{consumer}` | One consumer: daily quota with the time it runs out at the current pace, the minute limiter over the last hour, endpoints used, upcoming breaking or risky changes and deprecated endpoints it still calls, and its key (id, expiry, allowed IPs, scopes, last call) |
-| `/_tollbooth/changes/{group}` | The contract of the group compared between the latest snapshot (or any two) and the code: changes by kind with the calls and consumers they touch, the next version, the CI command, a Markdown changelog for consumers and the releases with their breaking changes |
-| `/_tollbooth/status/{group}` | The health report: overall status, each check with its duration, findings, facts and the probes with what they answer without a token |
-| `/_tollbooth/configuration/{group}` | Rate limit plans with their limits and keys, created, edited and deleted here (with the default and anonymous plans) when `rate_limit.doctrine_plans` is on; and the current value of every `tollbooth.*` setting, by section, secrets hidden |
+| `/switchyard/tollbooth` | Opens the map of the first group |
+| `/switchyard/tollbooth/{group}/map` | API map: the group's endpoints by resource, linked where their models refer to each other |
+| `/switchyard/tollbooth/{group}/map.mmd` | The same map as a Mermaid flowchart |
+| `/switchyard/tollbooth/{group}/endpoints` | Every endpoint of the group with its resource and authentication, and with monitoring its calls, error rate, p95 and 429s over the chosen range; sorted on any column, filtered by failing, slow, throttled, deprecated or uncalled |
+| `/switchyard/tollbooth/{group}/endpoints/{name}` | One endpoint: its request pipeline with this endpoint's settings, its declaration, request fields and rules, responses, example calls (cURL, PHP, JS) and response, and with monitoring its latency, status codes, top consumers and grouped errors |
+| `/switchyard/tollbooth/{group}/models/{model}` | Models of the group (outputs, inputs, enums) with a diagram of the selected one and the models it refers to (depth 1, 2 or all), a table of its fields and rules, the endpoints that use it and a preview of how it is serialized in each envelope and case; the diagram exports to SVG |
+| `/switchyard/tollbooth/{group}/requests` | Recorded calls, newest first, filtered with `endpoint:`, `status:4xx` or `status:429`, `consumer:`, `duration:>100` and `last:15m|1h|24h|7d`, with a live tail and an NDJSON export (`/switchyard/tollbooth/{group}/requests.ndjson`). A call opens its detail: consumer, pipeline steps and where it stopped, the limiters at that moment, the response headers and problem body rebuilt from what was recorded |
+| `/switchyard/tollbooth/{group}/consumers` | Plans with their limits and keys, who calls what (consumers to resources over 24 hours), and every consumer with its plan, calls, daily quota used, peak per minute against its limit, 429s, errors and last call; filtered by near limit, throttled or idle |
+| `/switchyard/tollbooth/{group}/consumers/{consumer}` | One consumer: daily quota with the time it runs out at the current pace, the minute limiter over the last hour, endpoints used, upcoming breaking or risky changes and deprecated endpoints it still calls, and its key (id, expiry, allowed IPs, scopes, last call) |
+| `/switchyard/tollbooth/{group}/changes` | The contract of the group compared between the latest snapshot (or any two) and the code: changes by kind with the calls and consumers they touch, the next version, the CI command, a Markdown changelog for consumers and the releases with their breaking changes |
+| `/switchyard/tollbooth/{group}/health` | The health report: overall status, each check with its duration, findings, facts and the probes with what they answer without a token |
+| `/switchyard/tollbooth/{group}/configuration` | Rate limit plans with their limits and keys, created, edited and deleted here (with the default and anonymous plans) when `rate_limit.doctrine_plans` is on; and the current value of every `tollbooth.*` setting, by section, secrets hidden |
 
 With monitoring enabled, the map shows the traffic over the last hour, day, week or month (`?range=1h|24h|7d|30d`): requests, error rate, p95 latency, throttled calls and active consumers with their trend; each endpoint's share of its resource's calls, its p95, deprecated endpoints, endpoints throttled or answering errors above `tollbooth.health.error_rate`. A "Needs attention" list names the deprecated endpoints still called and by whom, the endpoints that fail (with their most frequent error), those hitting quotas and those whose p95 rose by half against the previous 7 days. `?mode=structure` shows the declared status and authentication instead.
 
@@ -466,13 +466,13 @@ Resources are the first segment of each path once the group prefix is removed. T
 tollbooth:
     dashboard:
         enabled: true
-        path: /_tollbooth
+        path: /switchyard/tollbooth   # the Switchyard suite's URLs; /_tollbooth pages of earlier versions redirect
         locale: ~          # en or fr; defaults to the language the browser prefers
 ```
 
 The dashboard has a dark and a light theme. It follows the system setting until a choice is made at the bottom of the menu (auto, light or dark), which the browser remembers.
 
-The pages ship with their stylesheet, script and fonts (Inter and JetBrains Mono, SIL Open Font License): no build step, no CDN. They are not protected by Tollbooth: put `/_tollbooth` behind the application firewall. The health report warns when the dashboard is reachable without one.
+The pages ship with their stylesheet, script and fonts (Inter and JetBrains Mono, SIL Open Font License): no build step, no CDN. They are not protected by Tollbooth: put `/switchyard` (all the Switchyard back offices) and the old `/_tollbooth` behind the application firewall. The health report warns when the dashboard is reachable without one.
 
 ## Versioning
 

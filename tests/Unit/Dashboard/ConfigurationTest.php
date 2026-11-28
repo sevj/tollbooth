@@ -62,6 +62,6 @@ final class ConfigurationTest extends TestCase
      */
     private static function post(array $body): Request
     {
-        return Request::create('http://localhost/_tollbooth/configuration/shop/plans/new', 'POST', $body);
+        return Request::create('http://localhost/switchyard/tollbooth/shop/configuration/plans/new', 'POST', $body);
     }
 }

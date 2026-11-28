@@ -26,8 +26,16 @@ of `README.md` for the definition of the public API.
   With another Switchyard product installed, a suite bar with a product launcher appears above the pages
   and the theme switch moves to its user menu. Twig and the Translation component, which the kit requires,
   are now installed with Tollbooth.
+- The dashboard moves to the Switchyard suite's URLs: `/switchyard/tollbooth/{group}/{screen}` instead of
+  `/_tollbooth/{screen}/{group}` (the API group comes first), and the health screen is `{group}/health`
+  instead of `status/{group}`. The old addresses, under `/_tollbooth` or under a custom
+  `tollbooth.dashboard.path`, answer with a permanent redirect, query string included. The route names
+  (`tollbooth_dashboard_*`), the documentation and the health probes keep their paths.
 
 ### Upgrade notes
+- Protect `/switchyard` with the application firewall and an access rule, as `/_tollbooth` was:
+  `- { path: ^/(switchyard|_tollbooth), roles: ROLE_ADMIN }`. To keep the old address, set
+  `tollbooth.dashboard.path: /_tollbooth`.
 - Register `Switchyard\Ui\SwitchyardUiBundle` and then `Switchyard\Kit\SwitchyardKitBundle` in
   `config/bundles.php` if Symfony Flex did not. Without them the dashboard turns itself off, like when Twig
   is missing.

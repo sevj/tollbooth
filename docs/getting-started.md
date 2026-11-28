@@ -306,8 +306,8 @@ Call the endpoint again (step 8), then open, logged in with a user that has `ROL
 | URL | Shows |
 | --- | --- |
 | `http://localhost:8000/_tollbooth` | The map of the first group, with its traffic |
-| `http://localhost:8000/_tollbooth/endpoints/default/create_note` | The endpoint: pipeline, declaration, fields, examples, latency and status codes |
-| `http://localhost:8000/_tollbooth/requests/default` | Recorded calls, newest first; a call opens its detail |
+| `http://localhost:8000/switchyard/tollbooth/default/endpoints/create_note` | The endpoint: pipeline, declaration, fields, examples, latency and status codes |
+| `http://localhost:8000/switchyard/tollbooth/default/requests` | Recorded calls, newest first; a call opens its detail |
 
 A call is recorded after its response has been sent. Request bodies, request headers and query strings are never stored. Without monitoring, the dashboard still shows the map, endpoints and models, but no traffic and no requests screen. See [monitoring.md](monitoring.md) and [dashboard.md](dashboard.md).
 
