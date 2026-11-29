@@ -11,7 +11,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Tollbooth\Core\Health\HealthStatus;
 use Tollbooth\Dashboard\DashboardRouteProvider;
-use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Health\HealthRunner;
 
 /**
@@ -21,7 +20,6 @@ final readonly class TollboothHealthProvider implements HealthCheckProviderInter
 {
     public function __construct(
         private HealthRunner $runner,
-        private GroupCatalog $groups,
         private UrlGeneratorInterface $urls,
         private ?TranslatorInterface $translator = null,
     ) {
@@ -34,8 +32,7 @@ final readonly class TollboothHealthProvider implements HealthCheckProviderInter
 
     public function checks(): iterable
     {
-        $group = $this->groups->names()[0] ?? null;
-        $url = null === $group ? null : $this->urls->generate(DashboardRouteProvider::HEALTH, ['group' => $group]);
+        $url = $this->urls->generate(DashboardRouteProvider::HEALTH);
 
         foreach ($this->runner->run(false)->checks as $check) {
             yield new HealthCheck(

@@ -7,7 +7,7 @@
 
 {% block title %}{{ ep.method }} {{ ep.path }} · {{ ep.group }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_map', {group: ep.group}) }}">{{ ep.group }}</a> <span class="slash">/</span> {{ 'dashboard.endpoint.crumb'|trans }} <span class="slash">/</span> <span class="here">{{ ep.method }} {{ ep.path }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_apis') }}">{{ 'dashboard.apis.crumb'|trans }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_map', {group: ep.group}) }}">{{ ep.group }}</a> <span class="slash">/</span> {{ 'dashboard.endpoint.crumb'|trans }} <span class="slash">/</span> <span class="here">{{ ep.method }} {{ ep.path }}</span>{% endblock %}
 
 {% block toolbar %}
 {% if traffic %}
@@ -44,7 +44,7 @@
 {% endif %}
 </div>
 </div>
-
+{% include '@TollboothDashboard/_api_tabs.html.twig' %}
 {% if stats %}
 {% set p50 = stats.percentile(0.5) %}
 {% set p95 = stats.percentile(0.95) %}
@@ -197,7 +197,7 @@
 {% set top = page.consumers|first.calls %}
 <div class="bars">
 {% for consumer in page.consumers %}
-<div><div class="line"><a href="{{ path('tollbooth_dashboard_consumer', {group: ep.group, consumer: consumer.key}) }}">{{ consumer.label }}</a><span class="sy-mu">{{ consumer.calls|sy_number }}</span></div><div class="track"><div class="fill" style="width: {{ (consumer.calls / max(top, 1) * 100)|round(1) }}%"></div></div></div>
+<div><div class="line"><a href="{{ path('tollbooth_dashboard_consumer', {consumer: consumer.key}) }}">{{ consumer.label }}</a><span class="sy-mu">{{ consumer.calls|sy_number }}</span></div><div class="track"><div class="fill" style="width: {{ (consumer.calls / max(top, 1) * 100)|round(1) }}%"></div></div></div>
 {% endfor %}
 </div>
 {% endif %}

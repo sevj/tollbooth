@@ -12,8 +12,8 @@
 </div>
 {% for reception in receptions %}
 <div class="sy-tr{% if reception.state.value in ['failed', 'rejected'] %} bad{% elseif reception.state.value == 'quarantined' %} warn{% elseif reception.state.value == 'duplicate' %} dim{% endif %}" role="row">
-<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'dashboard.inbound.col.received_at'|trans }}</span><a class="sy-m" href="{{ path('tollbooth_dashboard_inbound_reception', {group: group, id: reception.id}) }}">{{ reception.receivedAt|date('d/m H:i:s') }}</a></span>
-<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.col.source'|trans }}</span><a href="{{ path('tollbooth_dashboard_inbound_source', {group: group, source: reception.source}) }}">{{ reception.source }}</a></span>
+<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'dashboard.inbound.col.received_at'|trans }}</span><a class="sy-m" href="{{ path('tollbooth_dashboard_inbound_reception', {id: reception.id}) }}">{{ reception.receivedAt|date('d/m H:i:s') }}</a></span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.col.source'|trans }}</span><a href="{{ path('tollbooth_dashboard_inbound_source', {source: reception.source}) }}">{{ reception.source }}</a></span>
 <span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.col.state'|trans }}</span>{{ inbound.state(reception.state.value) }}</span>
 <span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'dashboard.inbound.col.item'|trans }}</span><span class="sy-m">{{ (reception.metadata.name ?? reception.externalId ?? reception.id)|sy_truncate(60) }}</span>{% if reception.metadata.from is defined %}<small class="sy-mu">{{ reception.metadata.from }}{% if reception.metadata.subject is defined %} · {{ reception.metadata.subject|sy_truncate(50) }}{% endif %}</small>{% endif %}</span>
 <span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.inbound.col.size'|trans }}</span><span class="sy-m sy-mu">{{ inbound.bytes(reception.size) }}</span></span>

@@ -58,7 +58,7 @@ final readonly class TollboothSummaryProvider implements ProductSummaryProviderI
     public function summary(): ProductSummary
     {
         $group = $this->groups->names()[0] ?? null;
-        if (null === $group || !$this->access->can('view')) {
+        if (!$this->access->can('view')) {
             return new ProductSummary();
         }
 
@@ -68,7 +68,7 @@ final readonly class TollboothSummaryProvider implements ProductSummaryProviderI
 
         return new ProductSummary(
             $this->figures($group, $endpoints, $keys, $now),
-            \array_slice([...$this->breaking(), ...$this->failing($endpoints ?? []), ...$this->expiring($group, $keys ?? [], $now)], 0, self::LINES),
+            \array_slice([...$this->breaking(), ...$this->failing($endpoints ?? []), ...$this->expiring($keys ?? [], $now)], 0, self::LINES),
         );
     }
 
@@ -78,10 +78,11 @@ final readonly class TollboothSummaryProvider implements ProductSummaryProviderI
      *
      * @return list<SummaryFigure>
      */
-    private function figures(string $group, ?array $endpoints, ?array $keys, \DateTimeImmutable $now): array
+    private function figures(?string $group, ?array $endpoints, ?array $keys, \DateTimeImmutable $now): array
     {
         $figures = [];
-        if (null !== $endpoints) {
+        // Without any API (an application that only receives files, webhooks or mail), only the keys have figures.
+        if (null !== $group && null !== $endpoints) {
             $total = TrafficReader::sum($endpoints);
             $requests = $this->urls->generate(Routes::REQUESTS, ['group' => $group]);
             $figures[] = new SummaryFigure($this->trans('requests_today'), Format::number($total->calls), null, $requests);
@@ -91,14 +92,14 @@ final readonly class TollboothSummaryProvider implements ProductSummaryProviderI
                 $this->thresholds->failing($total) ? Tone::Bad : null,
                 $this->urls->generate(Routes::ENDPOINTS, ['group' => $group, 'sort' => 'errors']),
             );
-        } else {
+        } elseif (null !== $group) {
             $count = array_sum(array_map(fn (string $name): int => \count($this->groups->endpoints($name)), $this->groups->names()));
             $figures[] = new SummaryFigure($this->trans('endpoints'), Format::number($count), null, $this->urls->generate(Routes::ENDPOINTS, ['group' => $group]));
         }
 
         if (null !== $keys) {
             $active = \count(array_filter($keys, static fn (ApiKey $key): bool => !$key->isExpired($now)));
-            $figures[] = new SummaryFigure($this->trans('api_keys'), Format::number($active), null, $this->urls->generate(Routes::CONSUMERS, ['group' => $group]));
+            $figures[] = new SummaryFigure($this->trans('api_keys'), Format::number($active), null, $this->urls->generate(Routes::CONSUMERS));
         }
 
         return $figures;
@@ -166,7 +167,7 @@ final readonly class TollboothSummaryProvider implements ProductSummaryProviderI
      *
      * @return list<SummaryLine>
      */
-    private function expiring(string $group, array $keys, \DateTimeImmutable $now): array
+    private function expiring(array $keys, \DateTimeImmutable $now): array
     {
         $limit = $now->modify(\sprintf('+%d days', $this->keyExpiryDays));
         $expiring = array_values(array_filter($keys, static fn (ApiKey $key): bool => null !== $key->expiresAt && $key->expiresAt > $now && $key->expiresAt <= $limit));
@@ -175,7 +176,7 @@ final readonly class TollboothSummaryProvider implements ProductSummaryProviderI
         return array_map(fn (ApiKey $key): SummaryLine => new SummaryLine(
             $this->trans('expiring', ['%name%' => $key->name]),
             Tone::Warning,
-            $this->urls->generate(Routes::CONSUMER, ['group' => $group, 'consumer' => $key->id]),
+            $this->urls->generate(Routes::CONSUMER, ['consumer' => $key->id]),
             $key->expiresAt,
         ), $expiring);
     }

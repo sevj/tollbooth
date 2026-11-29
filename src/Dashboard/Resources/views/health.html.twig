@@ -1,12 +1,11 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
 
-{% set group = shell.group %}
 {% set state = report.status.value %}
 
 {% block title %}{{ 'dashboard.health.title'|trans }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.health.crumb'|trans }}</span>{% endblock %}
+{% block crumbs %}<span class="here">{{ 'dashboard.health.crumb'|trans }}</span>{% endblock %}
 
 {% block body %}
 <section class="sy-panel hero">
@@ -19,7 +18,7 @@
 </div>
 <div class="sy-actions">
 <button class="sy-btn" type="button" data-copy="{{ probe }}"><span data-copy-label data-done="{{ 'dashboard.endpoint.copied'|trans }}">{{ 'dashboard.health.copy_probe'|trans }}</span></button>
-<a class="sy-btn pri" href="{{ path('tollbooth_dashboard_health', {group: group}) }}">{{ 'dashboard.health.run'|trans }}</a>
+<a class="sy-btn pri" href="{{ path('tollbooth_dashboard_health') }}">{{ 'dashboard.health.run'|trans }}</a>
 </div>
 </section>
 
@@ -52,7 +51,7 @@
 <div class="sy-ph"><h2 id="facts-title">{{ 'dashboard.health.facts'|trans }}</h2></div>
 <div class="sy-kv" style="padding: 16px 20px">
 {% for name, value in report.facts %}<span>{{ name|replace({'_': ' '}) }}</span><span>{{ value }}</span>{% endfor %}
-<span>api</span><span>{{ 'dashboard.map.count.endpoints'|trans({'%count%': shell.endpoints}) }}{% if shell.models is not null %} · {{ 'dashboard.map.count.models'|trans({'%count%': shell.models}) }}{% endif %}</span>
+{% for api in shell.apis %}<span>api {{ api.name }}</span><span>{{ 'dashboard.map.count.endpoints'|trans({'%count%': api.endpoints}) }}</span>{% endfor %}
 </div>
 </section>
 

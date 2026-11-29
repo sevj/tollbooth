@@ -6,10 +6,8 @@ namespace Tollbooth\Dashboard\Controller;
 
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Tollbooth\Core\Health\HealthStatus;
-use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Dashboard\Shell;
 use Tollbooth\Health\CheckOutcome;
 use Tollbooth\Health\HealthRunner;
@@ -22,19 +20,14 @@ final readonly class HealthController
 {
     public function __construct(
         private HealthRunner $runner,
-        private GroupCatalog $groups,
         private Shell $shell,
         private Environment $twig,
         private UrlGeneratorInterface $urls,
     ) {
     }
 
-    public function __invoke(Request $request, string $group): Response
+    public function __invoke(Request $request): Response
     {
-        if (!$this->groups->has($group)) {
-            throw new NotFoundHttpException(\sprintf('No endpoint belongs to the group "%s".', $group));
-        }
-
         $report = $this->runner->run();
         $sources = [];
         foreach ($report->checks as $check) {
@@ -43,7 +36,7 @@ final readonly class HealthController
         $count = static fn (HealthStatus $status): int => \count(array_filter($report->checks, static fn (CheckOutcome $check): bool => $check->status === $status));
 
         return new Response($this->twig->render('@TollboothDashboard/health.html.twig', [
-            ...$this->shell->context($group, 'health'),
+            ...$this->shell->context(null, 'health'),
             'report' => $report,
             'sources' => $sources,
             'warnings' => $count(HealthStatus::Warning),

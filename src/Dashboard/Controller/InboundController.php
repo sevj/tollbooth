@@ -14,7 +14,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Tollbooth\Dashboard\Access\DashboardAccess;
 use Tollbooth\Dashboard\DashboardRouteProvider as Routes;
-use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Dashboard\Inbound\ContentPreview;
 use Tollbooth\Dashboard\Inbound\InboundBoard;
 use Tollbooth\Dashboard\Requests\StartedObjects;
@@ -43,7 +42,6 @@ final readonly class InboundController
         private StartedObjects $started,
         private DashboardAccess $access,
         private FormGuard $guard,
-        private GroupCatalog $groups,
         private Shell $shell,
         private Environment $twig,
         private UrlGeneratorInterface $urls,
@@ -51,12 +49,11 @@ final readonly class InboundController
     ) {
     }
 
-    public function sources(string $group): Response
+    public function sources(): Response
     {
-        $this->assertGroup($group);
         $rows = $this->board->rows();
 
-        return $this->render('inbound.html.twig', $group, [
+        return $this->render('inbound.html.twig', [
             'rows' => $rows,
             'totals' => [
                 'received' => array_sum(array_column($rows, 'received')),
@@ -67,21 +64,19 @@ final readonly class InboundController
         ]);
     }
 
-    public function source(Request $request, string $group, string $source): Response
+    public function source(Request $request, string $source): Response
     {
-        $this->assertGroup($group);
         $row = $this->board->source($source) ?? throw new NotFoundHttpException(\sprintf('No inbound source "%s".', $source));
 
-        return $this->render('inbound_source.html.twig', $group, [
+        return $this->render('inbound_source.html.twig', [
             'row' => $row,
             'receptions' => $this->store->find(new ReceptionQuery($source, limit: 30)),
             'polled' => $request->query->get('polled'),
         ]);
     }
 
-    public function receptions(Request $request, string $group): Response
+    public function receptions(Request $request): Response
     {
-        $this->assertGroup($group);
         $source = $request->query->getString('source');
         $source = $this->board->has($source) ? $source : null;
         $state = ReceptionState::tryFrom($request->query->getString('state'));
@@ -91,7 +86,7 @@ final readonly class InboundController
             default => [],
         };
 
-        return $this->render('inbound_receptions.html.twig', $group, [
+        return $this->render('inbound_receptions.html.twig', [
             'receptions' => $this->store->find(new ReceptionQuery($source, $states, limit: 100)),
             'source' => $source,
             'state' => $request->query->getString('state'),
@@ -100,9 +95,8 @@ final readonly class InboundController
         ]);
     }
 
-    public function reception(Request $request, string $group, string $id): Response
+    public function reception(Request $request, string $id): Response
     {
-        $this->assertGroup($group);
         $reception = $this->find($id);
         $preview = null;
         if ($this->access->can('operate') && null !== $reception->contentPath) {
@@ -113,7 +107,7 @@ final readonly class InboundController
             }
         }
 
-        return $this->render('inbound_reception.html.twig', $group, [
+        return $this->render('inbound_reception.html.twig', [
             'reception' => $reception,
             'attempts' => $this->store->attempts($reception->id),
             'started' => $this->started->by('reception', $reception->id),
@@ -125,9 +119,8 @@ final readonly class InboundController
         ]);
     }
 
-    public function content(string $group, string $id): Response
+    public function content(string $id): Response
     {
-        $this->assertGroup($group);
         $reception = $this->find($id);
         if (null === $reception->contentPath) {
             throw new NotFoundHttpException('This reception kept no content.');
@@ -147,19 +140,17 @@ final readonly class InboundController
         ]);
     }
 
-    public function replay(Request $request, string $group, string $id): RedirectResponse
+    public function replay(Request $request, string $id): RedirectResponse
     {
-        $this->assertGroup($group);
         $reception = $this->find($id);
         $this->guard->check($request, 'inbound_replay', $reception->id);
         $result = $this->handling->handle($reception->id, replay: true, operator: $this->operator());
 
-        return new RedirectResponse($this->urls->generate(Routes::INBOUND_RECEPTION, ['group' => $group, 'id' => $reception->id, 'replayed' => $result?->state->value]), 303);
+        return new RedirectResponse($this->urls->generate(Routes::INBOUND_RECEPTION, ['id' => $reception->id, 'replayed' => $result?->state->value]), 303);
     }
 
-    public function poll(Request $request, string $group, string $source): RedirectResponse
+    public function poll(Request $request, string $source): RedirectResponse
     {
-        $this->assertGroup($group);
         $row = $this->board->source($source) ?? throw new NotFoundHttpException(\sprintf('No inbound source "%s".', $source));
         if (Channel::Webhook === $row['source']->channel) {
             throw new NotFoundHttpException('A webhook source is not polled.');
@@ -167,15 +158,15 @@ final readonly class InboundController
         $this->guard->check($request, 'inbound_poll', $source);
         $result = $this->polling->poll($source);
 
-        return new RedirectResponse($this->urls->generate(Routes::INBOUND_SOURCE, ['group' => $group, 'source' => $source, 'polled' => null === $result->error ? ($result->skipped ? 'skipped' : (string) $result->received) : 'failed']), 303);
+        return new RedirectResponse($this->urls->generate(Routes::INBOUND_SOURCE, ['source' => $source, 'polled' => null === $result->error ? ($result->skipped ? 'skipped' : (string) $result->received) : 'failed']), 303);
     }
 
     /**
      * @param array<string, mixed> $parameters
      */
-    private function render(string $template, string $group, array $parameters): Response
+    private function render(string $template, array $parameters): Response
     {
-        return new Response($this->twig->render('@TollboothDashboard/'.$template, [...$this->shell->context($group, 'inbound'), ...$parameters]), headers: ['Cache-Control' => 'no-store']);
+        return new Response($this->twig->render('@TollboothDashboard/'.$template, [...$this->shell->context(null, 'inbound'), ...$parameters]), headers: ['Cache-Control' => 'no-store']);
     }
 
     private function find(string $id): Reception
@@ -196,12 +187,5 @@ final readonly class InboundController
             'message/rfc822' === $reception->contentType => '.eml',
             default => '.bin',
         };
-    }
-
-    private function assertGroup(string $group): void
-    {
-        if (!$this->groups->has($group)) {
-            throw new NotFoundHttpException(\sprintf('No endpoint belongs to the group "%s".', $group));
-        }
     }
 }

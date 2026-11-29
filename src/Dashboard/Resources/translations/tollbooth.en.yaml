@@ -1,22 +1,50 @@
 dashboard:
   environment: Kernel environment
   nav:
+    apis: APIs
     label: Dashboard
-    switch_group: Switch API
-    map: Map
-    endpoints: Endpoints
-    models: Models
-    requests: Requests
     consumers: Consumers
-    changes: Changes
     inbound: Inbound
     health: Health
-    openapi: OpenAPI spec
     configuration: Configuration
     collector:
       ok: collector healthy
       warning: collector lagging
       critical: collector down
+  apis:
+    title: APIs
+    crumb: apis
+    summary: '{1}1 API · %endpoints% endpoints|]1,Inf[%count% APIs · %endpoints% endpoints'
+    list: Exposed APIs
+    none: This application declares no endpoint yet.
+    breaking: '{1}1 breaking|]1,Inf[%count% breaking'
+    col:
+      api: API
+      mount: Mounted on
+      endpoints: Endpoints
+      models: Models
+      changes: Changes
+  api:
+    tabs_label: 'Screens of the %api% API'
+    tab:
+      map: Map
+      endpoints: Endpoints
+      models: Models
+      requests: Requests
+      changes: Changes
+      settings: Configuration
+      docs: Documentation
+    settings:
+      title: Configuration
+      crumb: configuration
+      limits: Limits of this API
+      plans: Rate limit plans
+      limits_explain: These limits are counted per consumer on top of the consumer's plan. Plans are shared by every API.
+      limits_explain_default: 'These limits are counted per consumer on top of the consumer''s plan (%plan% by default). Plans are shared by every API.'
+      no_limit: This API adds no limit to the plans.
+      on_endpoints: '{1}on 1 endpoint of %total%|]1,Inf[on %count% endpoints of %total%'
+      entries: Settings
+      defaults: This API runs on the defaults of tollbooth.yaml.
   search:
     label: Search
     placeholder: Search endpoints, models, consumers
@@ -344,7 +372,6 @@ dashboard:
   models:
     title: Models
     crumb: models
-    intro: The data classes the API receives and returns, read from your PHP types
     summary: '{1}1 model|]1,Inf[%count% models'
     list_uses: endpoints
     used_by_endpoints: '{1}used by 1 endpoint|]1,Inf[used by %count% endpoints'
@@ -391,7 +418,6 @@ dashboard:
     consumer_calls: (filter its calls)
     title: Requests
     crumb: requests
-    subtitle: every call as received · bodies, headers and query strings are never stored
     live: Live tail
     export: Export · NDJSON
     filter: Filter requests
@@ -447,7 +473,6 @@ dashboard:
       deprecated: deprecated
     title: Changes
     crumb: changes
-    subtitle: the API contract compared between two releases, read from the compiled metadata
     current: current code
     no_snapshot: No contract snapshot yet. Save one at each release, then this screen compares the code with it.
     next: Next version
@@ -525,6 +550,8 @@ dashboard:
         outdated: The table of API keys is out of date. Run tollbooth:api-key:setup.
         ok: '{0}No stored key.|{1}1 stored key.|]1,Inf[%count% stored keys.'
   consumers:
+    api_filter: Narrow to one API
+    every_api: Every API
     manage_plans: Manage plans
     title: Consumers & quotas
     crumb: consumers

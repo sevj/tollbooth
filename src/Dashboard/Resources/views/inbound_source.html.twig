@@ -2,12 +2,11 @@
 {% trans_default_domain 'tollbooth' %}
 {% import '@TollboothDashboard/_inbound.html.twig' as inbound %}
 
-{% set group = shell.group %}
 {% set source = row.source %}
 
 {% block title %}{{ source.name }} · {{ 'dashboard.inbound.title'|trans }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_inbound', {group: group}) }}">{{ 'dashboard.inbound.crumb'|trans }}</a> <span class="slash">/</span> <span class="here">{{ source.name }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_inbound') }}">{{ 'dashboard.inbound.crumb'|trans }}</a> <span class="slash">/</span> <span class="here">{{ source.name }}</span>{% endblock %}
 
 {% block body %}
 <div class="sy-head">
@@ -16,9 +15,9 @@
 <div class="sub">{{ inbound.channel(source.channel.value) }} {{ 'dashboard.inbound.partner'|trans({'%partner%': source.partner}) }}</div>
 </div>
 <div class="sy-actions">
-<a class="sy-btn" href="{{ path('tollbooth_dashboard_inbound_receptions', {group: group, source: source.name}) }}">{{ 'dashboard.inbound.all_receptions'|trans }}</a>
+<a class="sy-btn" href="{{ path('tollbooth_dashboard_inbound_receptions', {source: source.name}) }}">{{ 'dashboard.inbound.all_receptions'|trans }}</a>
 {% if source.polled and tb_can('operate') %}
-<form method="post" action="{{ path('tollbooth_dashboard_inbound_poll', {group: group, source: source.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('inbound_poll', source.name) }}"><button class="sy-btn pri" type="submit">{{ 'dashboard.inbound.poll_now'|trans }}</button></form>
+<form method="post" action="{{ path('tollbooth_dashboard_inbound_poll', {source: source.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('inbound_poll', source.name) }}"><button class="sy-btn pri" type="submit">{{ 'dashboard.inbound.poll_now'|trans }}</button></form>
 {% endif %}
 </div>
 </div>

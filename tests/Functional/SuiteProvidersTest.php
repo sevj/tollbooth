@@ -30,7 +30,7 @@ final class SuiteProvidersTest extends FunctionalTestCase
         foreach (['Requests today', '>21<', 'Error rate', '95.2%', 'Active API keys', 'GET /api/things/{id} failing, 95.2% errors today', 'API key reporting-tool issued'] as $text) {
             self::assertStringContainsString($text, $html);
         }
-        self::assertStringContainsString('/switchyard/tollbooth/default/endpoints/get_thing', $html);
+        self::assertStringContainsString('/switchyard/tollbooth/apis/default/endpoints/get_thing', $html);
     }
 
     public function testTheSuiteSearchFindsEndpointsAndKeysButNeverMatchesASecret(): void

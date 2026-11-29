@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tollbooth\Dashboard\Controller;
 
 use Symfony\Component\HttpFoundation\RedirectResponse;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Tollbooth\Dashboard\DashboardRouteProvider;
 use Tollbooth\Dashboard\GroupCatalog;
@@ -21,10 +21,19 @@ final readonly class HomeController
     ) {
     }
 
+    /**
+     * The APIs when the application declares endpoints, otherwise the inbound sources, otherwise the consumers.
+     */
     public function __invoke(): RedirectResponse
     {
-        $group = $this->groups->names()[0] ?? throw new NotFoundHttpException('No endpoint is declared yet.');
+        if ([] !== $this->groups->names()) {
+            return new RedirectResponse($this->urls->generate(DashboardRouteProvider::APIS));
+        }
 
-        return new RedirectResponse($this->urls->generate(DashboardRouteProvider::MAP, ['group' => $group]));
+        try {
+            return new RedirectResponse($this->urls->generate(DashboardRouteProvider::INBOUND));
+        } catch (RouteNotFoundException) {
+            return new RedirectResponse($this->urls->generate(DashboardRouteProvider::CONSUMERS));
+        }
     }
 }

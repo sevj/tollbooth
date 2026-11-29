@@ -2,12 +2,11 @@
 {% trans_default_domain 'tollbooth' %}
 {% import '@TollboothDashboard/_inbound.html.twig' as inbound %}
 
-{% set group = shell.group %}
 {% set item = reception.metadata.name ?? reception.externalId ?? reception.id %}
 
 {% block title %}{{ item }} · {{ 'dashboard.inbound.title'|trans }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_inbound', {group: group}) }}">{{ 'dashboard.inbound.crumb'|trans }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_inbound_source', {group: group, source: reception.source}) }}">{{ reception.source }}</a> <span class="slash">/</span> <span class="here sy-m">{{ reception.id }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_inbound') }}">{{ 'dashboard.inbound.crumb'|trans }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_inbound_source', {source: reception.source}) }}">{{ reception.source }}</a> <span class="slash">/</span> <span class="here sy-m">{{ reception.id }}</span>{% endblock %}
 
 {% block body %}
 <div class="sy-head">
@@ -16,9 +15,9 @@
 <div class="sub">{{ inbound.channel(reception.channel.value) }} {{ 'dashboard.inbound.received_at'|trans({'%date%': reception.receivedAt|date('Y-m-d H:i:s')}) }}</div>
 </div>
 <div class="sy-actions">
-{% if reception.contentPath and tb_can('operate') %}<a class="sy-btn" href="{{ path('tollbooth_dashboard_inbound_content', {group: group, id: reception.id}) }}">{{ 'dashboard.inbound.download'|trans }}</a>{% endif %}
+{% if reception.contentPath and tb_can('operate') %}<a class="sy-btn" href="{{ path('tollbooth_dashboard_inbound_content', {id: reception.id}) }}">{{ 'dashboard.inbound.download'|trans }}</a>{% endif %}
 {% if can_replay and tb_can('operate') %}
-<form method="post" action="{{ path('tollbooth_dashboard_inbound_replay', {group: group, id: reception.id}) }}"
+<form method="post" action="{{ path('tollbooth_dashboard_inbound_replay', {id: reception.id}) }}"
  data-confirm="{{ 'dashboard.inbound.confirm_replay'|trans }}"
  data-confirm-text="{{ (reception.state.value == 'handled' ? 'dashboard.inbound.confirm_replay_handled' : 'dashboard.inbound.confirm_replay_text')|trans({'%source%': reception.source}) }}"
  data-confirm-what="{{ item }}"
@@ -34,12 +33,12 @@
 <section class="sy-panel" aria-labelledby="facts-title">
 <div class="sy-ph"><h2 id="facts-title">{{ 'dashboard.inbound.reception'|trans }}</h2></div>
 <dl class="sy-kv inbound-pad">
-<dt>{{ 'dashboard.inbound.col.source'|trans }}</dt><dd><a href="{{ path('tollbooth_dashboard_inbound_source', {group: group, source: reception.source}) }}">{{ reception.source }}</a></dd>
+<dt>{{ 'dashboard.inbound.col.source'|trans }}</dt><dd><a href="{{ path('tollbooth_dashboard_inbound_source', {source: reception.source}) }}">{{ reception.source }}</a></dd>
 {% if reception.externalId %}<dt>{{ 'dashboard.inbound.external_id'|trans }}</dt><dd class="sy-m">{{ reception.externalId }}</dd>{% endif %}
 <dt>{{ 'dashboard.inbound.col.size'|trans }}</dt><dd>{{ inbound.bytes(reception.size) }}{% if reception.contentType %} · <span class="sy-m">{{ reception.contentType }}</span>{% endif %}</dd>
 {% if reception.fingerprint %}<dt>{{ 'dashboard.inbound.fingerprint'|trans }}</dt><dd class="sy-m sy-mu">sha256:{{ reception.fingerprint|slice(0, 16) }}…</dd>{% endif %}
 {% if reception.verification %}<dt>{{ 'dashboard.inbound.verification'|trans }}</dt><dd>{{ reception.verification }}</dd>{% endif %}
-{% if reception.duplicateOf %}<dt>{{ 'dashboard.inbound.duplicate_of'|trans }}</dt><dd><a class="sy-m" href="{{ path('tollbooth_dashboard_inbound_reception', {group: group, id: reception.duplicateOf}) }}">{{ reception.duplicateOf }}</a></dd>{% endif %}
+{% if reception.duplicateOf %}<dt>{{ 'dashboard.inbound.duplicate_of'|trans }}</dt><dd><a class="sy-m" href="{{ path('tollbooth_dashboard_inbound_reception', {id: reception.duplicateOf}) }}">{{ reception.duplicateOf }}</a></dd>{% endif %}
 {% if reception.handledAt %}<dt>{{ 'dashboard.inbound.handled_at'|trans }}</dt><dd>{{ reception.handledAt|date('Y-m-d H:i:s') }}</dd>{% endif %}
 {% for key, value in details %}<dt>{{ ('dashboard.inbound.meta.' ~ key)|trans }}</dt><dd class="sy-m">{{ value|sy_truncate(120) }}</dd>{% endfor %}
 {% if reception.contentPath is null and reception.state.value not in ['duplicate', 'rejected'] %}<dt>{{ 'dashboard.inbound.content'|trans }}</dt><dd class="sy-mu">{{ 'dashboard.inbound.pruned'|trans }}</dd>{% endif %}

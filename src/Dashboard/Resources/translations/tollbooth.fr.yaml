@@ -1,22 +1,50 @@
 dashboard:
   environment: Environnement du kernel
   nav:
+    apis: API
     label: Tableau de bord
-    switch_group: Changer d'API
-    map: Carte
-    endpoints: Endpoints
-    models: Modèles
-    requests: Requêtes
     consumers: Consommateurs
-    changes: Changements
     inbound: Entrant
     health: Santé
-    openapi: Spécification OpenAPI
     configuration: Configuration
     collector:
       ok: collecteur opérationnel
       warning: collecteur en retard
       critical: collecteur hors service
+  apis:
+    title: API
+    crumb: api
+    summary: '{1}1 API · %endpoints% endpoints|]1,Inf[%count% API · %endpoints% endpoints'
+    list: API exposées
+    none: Cette application ne déclare encore aucun endpoint.
+    breaking: '{1}1 cassant|]1,Inf[%count% cassants'
+    col:
+      api: API
+      mount: Montée sur
+      endpoints: Endpoints
+      models: Modèles
+      changes: Changements
+  api:
+    tabs_label: "Écrans de l'API %api%"
+    tab:
+      map: Carte
+      endpoints: Endpoints
+      models: Modèles
+      requests: Requêtes
+      changes: Changements
+      settings: Configuration
+      docs: Documentation
+    settings:
+      title: Configuration
+      crumb: configuration
+      limits: Limites de cette API
+      plans: Plans de quotas
+      limits_explain: Ces limites sont comptées par consommateur, en plus du plan du consommateur. Les plans sont communs à toutes les API.
+      limits_explain_default: "Ces limites sont comptées par consommateur, en plus du plan du consommateur (%plan% par défaut). Les plans sont communs à toutes les API."
+      no_limit: Cette API n'ajoute aucune limite aux plans.
+      on_endpoints: '{1}sur 1 endpoint sur %total%|]1,Inf[sur %count% endpoints sur %total%'
+      entries: Réglages
+      defaults: Cette API tourne avec les valeurs par défaut de tollbooth.yaml.
   search:
     label: Rechercher
     placeholder: Rechercher endpoints, modèles, consommateurs
@@ -344,7 +372,6 @@ dashboard:
   models:
     title: Modèles
     crumb: modèles
-    intro: Les classes de données que l'API reçoit et renvoie, lues depuis vos types PHP
     summary: '{1}1 modèle|]1,Inf[%count% modèles'
     list_uses: endpoints
     used_by_endpoints: '{1}utilisé par 1 endpoint|]1,Inf[utilisé par %count% endpoints'
@@ -391,7 +418,6 @@ dashboard:
     consumer_calls: (filtrer ses appels)
     title: Requêtes
     crumb: requêtes
-    subtitle: chaque appel tel que reçu · corps, en-têtes et query strings ne sont jamais stockés
     live: Direct
     export: Exporter · NDJSON
     filter: Filtrer les requêtes
@@ -447,7 +473,6 @@ dashboard:
       deprecated: déprécié
     title: Changements
     crumb: changements
-    subtitle: le contrat de l'API comparé entre deux versions, lu depuis les métadonnées compilées
     current: code actuel
     no_snapshot: Pas encore de snapshot du contrat. Enregistrez-en un à chaque release, cet écran comparera le code avec lui.
     next: Prochaine version
@@ -525,6 +550,8 @@ dashboard:
         outdated: La table des clés d'API n'est pas à jour. Lancez tollbooth:api-key:setup.
         ok: '{0}Aucune clé stockée.|{1}1 clé stockée.|]1,Inf[%count% clés stockées.'
   consumers:
+    api_filter: Restreindre à une API
+    every_api: Toutes les API
     manage_plans: Gérer les plans
     title: Consommateurs et quotas
     crumb: consommateurs

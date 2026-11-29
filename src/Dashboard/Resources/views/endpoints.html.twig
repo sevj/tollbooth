@@ -6,7 +6,7 @@
 
 {% block title %}{{ 'dashboard.endpoints.title'|trans }} · {{ group }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.endpoints.crumb'|trans }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_apis') }}">{{ 'dashboard.apis.crumb'|trans }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.endpoints.crumb'|trans }}</span>{% endblock %}
 
 {% block toolbar %}
 {% if traffic %}
@@ -27,11 +27,11 @@
 {% block body %}
 <div class="sy-head">
 <div>
-<h1>{{ 'dashboard.endpoints.title'|trans }}</h1>
-<div class="sub">{{ 'dashboard.endpoints.summary'|trans({'%count%': total}) }}{% if traffic %} · {{ 'dashboard.endpoints.over'|trans({'%range%': range.value}) }}{% endif %}</div>
+<h1>{{ shell.group }}</h1>
+<div class="sub"><span class="sy-m">{{ shell.mount }}</span> · {{ 'dashboard.endpoints.summary'|trans({'%count%': total}) }}{% if traffic %} · {{ 'dashboard.endpoints.over'|trans({'%range%': range.value}) }}{% endif %}</div>
 </div>
 </div>
-
+{% include '@TollboothDashboard/_api_tabs.html.twig' %}
 <section class="sy-panel" aria-labelledby="list-title">
 <div class="sy-ph" style="padding: 12px 20px">
 <h2 id="list-title" style="margin-right: auto">{{ 'dashboard.endpoints.shown'|trans({'%count%': rows|length}) }}</h2>

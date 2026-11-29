@@ -61,7 +61,7 @@ final class SuiteProvidersTest extends TestCase
             'GET /api/orders/{id} en échec, 40% d\'erreurs aujourd\'hui',
             'La clé partner expire bientôt',
         ], array_map(static fn ($line): string => $line->text, $result->lines));
-        self::assertSame('/switchyard/tollbooth/default/endpoints/get_order', $result->lines[0]->url);
+        self::assertSame('/switchyard/tollbooth/apis/default/endpoints/get_order', $result->lines[0]->url);
         self::assertSame(Tone::Warning, $result->lines[1]->tone);
         self::assertEquals(new \DateTimeImmutable('2026-12-05'), $result->lines[1]->at);
     }
@@ -95,7 +95,7 @@ final class SuiteProvidersTest extends TestCase
             'Contract 1.0.0 recorded, the first snapshot',
         ], array_map(static fn (ActivityEntry $entry): string => $entry->text, $entries));
         self::assertSame(Tone::Bad, $entries[0]->tone);
-        self::assertSame('/switchyard/tollbooth/default/consumers/k1', $entries[1]->url);
+        self::assertSame('/switchyard/tollbooth/consumers/k1', $entries[1]->url);
         self::assertCount(2, [...$activity->recent(2)]);
     }
 
@@ -140,7 +140,7 @@ final class SuiteProvidersTest extends TestCase
             [$check('external_service', CheckResult::ok('Answered 200.'))],
         );
 
-        $checks = [...(new TollboothHealthProvider($runner, self::catalog(), self::urls(), self::translator('fr')))->checks()];
+        $checks = [...(new TollboothHealthProvider($runner, self::urls(), self::translator('fr')))->checks()];
 
         self::assertSame(['plan_storage', 'metadata', 'external_service'], array_map(static fn (HealthCheck $check): string => $check->id, $checks));
         self::assertSame(['Plans de limitation', 'Métadonnées des endpoints', 'External service'], array_map(static fn (HealthCheck $check): string => $check->label, $checks));

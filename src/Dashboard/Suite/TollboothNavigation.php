@@ -8,7 +8,6 @@ use Switchyard\Kit\Navigation\NavigationProviderInterface;
 use Switchyard\Kit\Navigation\NavItem;
 use Switchyard\Kit\Navigation\NavSection;
 use Switchyard\Kit\Navigation\Tone;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Tollbooth\Dashboard\DashboardRouteProvider as Routes;
 use Tollbooth\Dashboard\Inbound\InboundBoard;
 use Tollbooth\Dashboard\Shell;
@@ -21,6 +20,7 @@ final readonly class TollboothNavigation implements NavigationProviderInterface
     private const string ICON = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">%s</svg>';
 
     private const array ICONS = [
+        'apis' => '<path d="M2 3.5h12M2 8h12M2 12.5h12"></path><circle cx="4.5" cy="3.5" r="1"></circle><circle cx="4.5" cy="8" r="1"></circle><circle cx="4.5" cy="12.5" r="1"></circle>',
         'map' => '<rect x="1.5" y="1.5" width="5" height="5"></rect><rect x="9.5" y="1.5" width="5" height="5"></rect><rect x="1.5" y="9.5" width="5" height="5"></rect><path d="M6.5 4h3M4 6.5v3"></path>',
         'endpoints' => '<path d="M1.5 3h2M6 3h8.5M1.5 8h2M6 8h8.5M1.5 13h2M6 13h8.5"></path>',
         'models' => '<rect x="1.5" y="2" width="13" height="12"></rect><path d="M1.5 6h13M6 6v8"></path>',
@@ -33,7 +33,7 @@ final readonly class TollboothNavigation implements NavigationProviderInterface
         'inbound' => '<path d="M1.5 9.5v4h13v-4M8 1.5v8M4.5 6 8 9.5 11.5 6"></path>',
     ];
 
-    public function __construct(private Shell $shell, private RequestStack $requests, private ?InboundBoard $inbound = null)
+    public function __construct(private Shell $shell, private ?InboundBoard $inbound = null)
     {
     }
 
@@ -44,19 +44,10 @@ final readonly class TollboothNavigation implements NavigationProviderInterface
 
     public function sections(): array
     {
-        $parameters = $this->requests->getCurrentRequest()?->attributes->get('_route_params');
-        $group = \is_array($parameters) ? ($parameters['group'] ?? null) : null;
-        $group = \is_string($group) && $this->shell->has($group) ? $group : $this->shell->firstGroup();
-        if (null === $group) {
-            return [];
-        }
-
-        $menu = $this->shell->menu($group);
-        $on = ['group' => $group];
         $item = static fn (string $name, string $route, array $routes, ?int $counter = null, ?Tone $tone = null, bool $visible = true): NavItem => new NavItem(
             'dashboard.nav.'.$name,
             $route,
-            $on,
+            [],
             icon: \sprintf(self::ICON, self::ICONS[$name]),
             domain: 'tollbooth',
             active: static fn (string $current): bool => \in_array($current, $routes, true),
@@ -64,21 +55,17 @@ final readonly class TollboothNavigation implements NavigationProviderInterface
             counterTone: $tone,
             visible: $visible,
         );
+        $breaking = $this->shell->breaking();
 
         return [
             new NavSection([
-                $item('map', Routes::MAP, [Routes::MAP]),
-                $item('endpoints', Routes::ENDPOINTS, [Routes::ENDPOINTS, Routes::ENDPOINT], $menu['endpoints']),
-                $item('models', Routes::MODELS, [Routes::MODELS, Routes::MODEL], $menu['models'], visible: null !== $menu['models']),
-                $item('requests', Routes::REQUESTS, [Routes::REQUESTS], visible: $menu['requests']),
+                $item('apis', Routes::APIS, Routes::API_SCREENS, $breaking > 0 ? $breaking : null, Tone::Bad, $this->shell->apis() > 0),
                 $item('consumers', Routes::CONSUMERS, [Routes::CONSUMERS, Routes::CONSUMER, Routes::KEY_NEW, Routes::KEY_ROTATE, Routes::KEY_PLAN, Routes::KEY_REVOKE]),
-                $item('changes', Routes::CHANGES, [Routes::CHANGES], ($menu['changes'] ?? 0) > 0 ? $menu['changes'] : null, Tone::Bad, null !== $menu['changes']),
                 ...(null === $this->inbound ? [] : [$item('inbound', Routes::INBOUND, [Routes::INBOUND, Routes::INBOUND_SOURCE, Routes::INBOUND_POLL, Routes::INBOUND_RECEPTIONS, Routes::INBOUND_RECEPTION, Routes::INBOUND_REPLAY], ($problems = $this->problems()) > 0 ? $problems : null, Tone::Bad)]),
             ]),
             new NavSection([
-                $item('health', Routes::HEALTH, [Routes::HEALTH], visible: $menu['health']),
+                $item('health', Routes::HEALTH, [Routes::HEALTH], visible: $this->shell->health()),
                 $item('configuration', Routes::CONFIGURATION, [Routes::CONFIGURATION, Routes::PLAN_NEW, Routes::PLAN_EDIT, Routes::PLAN_DELETE]),
-                ...(null === $menu['docs'] ? [] : [$item('openapi', $menu['docs'], [])]),
             ]),
         ];
     }

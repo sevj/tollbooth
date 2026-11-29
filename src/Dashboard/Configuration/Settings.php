@@ -20,9 +20,23 @@ final readonly class Settings
     }
 
     /**
+     * The settings of one API: its tollbooth.groups.<name> entry, rate limits included.
+     *
+     * @return list<array{key: string, value: string}>
+     */
+    public function group(string $group): array
+    {
+        $groups = \is_array($this->config['groups'] ?? null) ? $this->config['groups'] : [];
+
+        return \is_array($groups[$group] ?? null) ? self::rows($groups[$group], 'tollbooth.groups.'.$group, 'groups.'.$group) : [];
+    }
+
+    /**
+     * The settings that belong to no API.
+     *
      * @return list<array{section: string, rows: list<array{key: string, value: string}>}>
      */
-    public function sections(string $group): array
+    public function sections(): array
     {
         $sections = ['general' => []];
         foreach ($this->config as $key => $value) {
@@ -35,13 +49,8 @@ final readonly class Settings
                 $sections['general'][] = ['key' => 'tollbooth.'.$key, 'value' => self::format($value)];
             }
         }
-        $groups = \is_array($this->config['groups'] ?? null) ? $this->config['groups'] : [];
-        if (\is_array($groups[$group] ?? null)) {
-            $sections['group'] = self::rows($groups[$group], 'tollbooth.groups.'.$group, 'groups.'.$group);
-        }
-
         $ordered = [];
-        foreach (['general', 'group', 'output', 'auth', 'rate_limit', 'monitoring', 'docs', 'health', 'changes', 'dashboard'] as $name) {
+        foreach (['general', 'output', 'auth', 'rate_limit', 'monitoring', 'docs', 'health', 'changes', 'dashboard'] as $name) {
             if ([] !== ($sections[$name] ?? [])) {
                 $ordered[] = ['section' => $name, 'rows' => $sections[$name]];
             }

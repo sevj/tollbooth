@@ -66,7 +66,7 @@ final class ConsumerDirectory
     /**
      * @return list<ConsumerRow>
      */
-    public function rows(string $group): array
+    public function rows(?string $group = null): array
     {
         $now = $this->now();
         $traffic = self::keyed($this->calls->totals($now - 86400, $now + 60, 'consumer', new CallQuery(group: $group)));
@@ -113,7 +113,7 @@ final class ConsumerDirectory
         return $rows;
     }
 
-    public function find(string $group, string $id): ?ConsumerRow
+    public function find(?string $group, string $id): ?ConsumerRow
     {
         $now = $this->now();
         $key = $this->keys()[$id] ?? null;

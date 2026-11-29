@@ -50,11 +50,15 @@ final class ConfigurationTest extends TestCase
 
         self::assertSame([
             ['section' => 'general', 'rows' => [['key' => 'tollbooth.path_prefix', 'value' => '/api']]],
-            ['section' => 'group', 'rows' => [['key' => 'tollbooth.groups.shop.prefix', 'value' => '/v2'], ['key' => 'tollbooth.groups.shop.output.envelope', 'value' => 'json_api'], ['key' => 'tollbooth.groups.shop.output.case', 'value' => '~']]],
             ['section' => 'auth', 'rows' => [['key' => 'tollbooth.auth.default', 'value' => 'api_key, user']]],
             ['section' => 'rate_limit', 'rows' => [['key' => 'tollbooth.rate_limit.enabled', 'value' => 'true'], ['key' => 'tollbooth.rate_limit.legacy_headers', 'value' => 'false']]],
             ['section' => 'custom', 'rows' => [['key' => 'tollbooth.custom.flag', 'value' => 'true']]],
-        ], $settings->sections('shop'));
+        ], $settings->sections());
+        self::assertSame(
+            [['key' => 'tollbooth.groups.shop.prefix', 'value' => '/v2'], ['key' => 'tollbooth.groups.shop.output.envelope', 'value' => 'json_api'], ['key' => 'tollbooth.groups.shop.output.case', 'value' => '~']],
+            $settings->group('shop'),
+        );
+        self::assertSame([], $settings->group('unknown'));
     }
 
     /**
@@ -62,6 +66,6 @@ final class ConfigurationTest extends TestCase
      */
     private static function post(array $body): Request
     {
-        return Request::create('http://localhost/switchyard/tollbooth/shop/configuration/plans/new', 'POST', $body);
+        return Request::create('http://localhost/switchyard/tollbooth/configuration/plans/new', 'POST', $body);
     }
 }

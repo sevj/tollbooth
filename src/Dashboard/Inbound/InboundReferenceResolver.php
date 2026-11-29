@@ -10,7 +10,6 @@ use Switchyard\Contracts\Reference\ResolvedReference;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Tollbooth\Dashboard\Access\DashboardAccess;
 use Tollbooth\Dashboard\DashboardRouteProvider as Routes;
-use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Inbound\ReceptionStoreInterface;
 
 /**
@@ -23,7 +22,6 @@ final readonly class InboundReferenceResolver implements ObjectReferenceResolver
 {
     public function __construct(
         private ReceptionStoreInterface $store,
-        private GroupCatalog $groups,
         private UrlGeneratorInterface $urls,
         private DashboardAccess $access,
     ) {
@@ -35,15 +33,14 @@ final readonly class InboundReferenceResolver implements ObjectReferenceResolver
             return null;
         }
 
-        $group = $this->groups->names()[0] ?? null;
         $reception = $this->store->get($reference->id);
-        if (null === $group || null === $reception || !$this->access->can('view')) {
+        if (null === $reception || !$this->access->can('view')) {
             return null;
         }
 
         return new ResolvedReference(
             $reference,
-            $this->urls->generate(Routes::INBOUND_RECEPTION, ['group' => $group, 'id' => $reception->id]),
+            $this->urls->generate(Routes::INBOUND_RECEPTION, ['id' => $reception->id]),
             \sprintf('Tollbooth · %s · %s', $reception->source, $reception->metadata['name'] ?? $reception->externalId ?? $reception->id),
         );
     }

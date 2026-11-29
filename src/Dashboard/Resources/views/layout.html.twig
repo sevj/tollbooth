@@ -5,16 +5,6 @@
 {% block stylesheets %}<link rel="stylesheet" href="{{ sy_asset('tollbooth', 'dashboard.css') }}">
 <script type="module" src="{{ sy_asset('tollbooth', 'dashboard.js') }}"></script>
 {% endblock %}
-{% block side_header %}
-<details class="groups">
-<summary class="sy-btn"><span class="sy-m" style="font-size: 12px">{{ shell.group }} <span class="sy-mu">{{ shell.mount }}</span></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="stroke: var(--sy-muted)" stroke-width="1.5" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"></path></svg><span class="sy-sr">{{ 'dashboard.nav.switch_group'|trans }}</span></summary>
-<ul>
-{% for group in shell.groups %}
-<li><a href="{{ group.url }}"{% if group.name == shell.group %} aria-current="page"{% endif %}><span>{{ group.name }}</span><span class="sy-mu">{{ group.mount }}</span></a></li>
-{% endfor %}
-</ul>
-</details>
-{% endblock %}
 {% block side_foot %}
 {% if shell.collector %}
 <div class="state" title="{{ shell.collector.summary }}"><span class="sy-dot {{ shell.collector.status }}"></span>{{ ('dashboard.nav.collector.' ~ shell.collector.status)|trans }}</div>

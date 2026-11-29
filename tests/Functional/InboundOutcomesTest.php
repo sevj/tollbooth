@@ -54,7 +54,7 @@ final class InboundOutcomesTest extends FunctionalTestCase
         self::assertCount(4, RecordingOutcomes::$outcomes);
         self::assertSame(RecordingOutcomes::$outcomes[0]->key(), RecordingOutcomes::$outcomes[2]->key(), 'A replay sends the same outcomes again, with the same keys.');
 
-        $this->client->request('GET', '/switchyard/tollbooth/default/inbound/receptions/'.$reception->id, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $this->client->request('GET', '/switchyard/tollbooth/inbound/receptions/'.$reception->id, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString('Outcomes published', $html);

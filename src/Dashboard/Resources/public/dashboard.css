@@ -333,3 +333,11 @@ a.sy-stat:hover .v{color:var(--sy-accent)}
 .inbound-findings{font-family:inherit}
 .inbound-channel{white-space:nowrap}
 }
+
+/* Tabs of one API: counters next to the label, an arrow on the tab that opens the documentation. */
+@layer tollbooth {
+.api-tabs a[role=tab] { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.api-tabs a[role=tab]:hover { color: var(--sy-text); }
+.api-tabs .n { font: 11px var(--sy-mono); color: var(--sy-faint); }
+.api-tabs .n.bad { color: var(--sy-bad); }
+}

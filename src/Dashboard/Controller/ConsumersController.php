@@ -34,9 +34,9 @@ final readonly class ConsumersController
     ) {
     }
 
-    public function list(Request $request, string $group): Response
+    public function list(Request $request): Response
     {
-        $this->assertGroup($group);
+        $group = $this->api($request);
         $show = $request->query->getString('show', 'all');
         $show = \in_array($show, self::FILTERS, true) ? $show : 'all';
         $rows = $this->directory->rows($group);
@@ -49,7 +49,9 @@ final readonly class ConsumersController
         }));
 
         return new Response($this->twig->render('@TollboothDashboard/consumers.html.twig', [
-            ...$this->shell->context($group, 'consumers'),
+            ...$this->shell->context(null, 'consumers'),
+            'api' => $group,
+            'apis' => $this->groups->names(),
             'rows' => $shown,
             'total' => \count($rows),
             'active' => $active,
@@ -63,13 +65,20 @@ final readonly class ConsumersController
         ]), headers: ['Cache-Control' => 'no-store']);
     }
 
-    public function page(string $group, string $consumer): Response
+    public function page(Request $request, string $consumer): Response
     {
-        $this->assertGroup($group);
+        $group = $this->api($request);
         $page = $this->insights->page($group, $consumer) ?? throw new NotFoundHttpException(\sprintf('No consumer "%s".', $consumer));
+        // The calls of a consumer are listed per API: the one asked for, else the API of its busiest endpoint.
+        $requests = $group;
+        foreach ($page->endpoints as $used) {
+            $requests ??= $used['endpoint']?->group;
+        }
 
         return new Response($this->twig->render('@TollboothDashboard/consumer.html.twig', [
-            ...$this->shell->context($group, 'consumers'),
+            ...$this->shell->context(null, 'consumers'),
+            'api' => $group,
+            'requests_api' => $requests ?? $this->groups->names()[0] ?? null,
             'page' => $page,
             'consumer' => $page->consumer,
             'limits' => $this->directory->limitsOf($page->consumer->plan),
@@ -79,10 +88,19 @@ final readonly class ConsumersController
         ]), headers: ['Cache-Control' => 'no-store']);
     }
 
-    private function assertGroup(string $group): void
+    /**
+     * The API the traffic is narrowed to (?api=), or null for every API. An unknown API is a 404.
+     */
+    private function api(Request $request): ?string
     {
-        if (!$this->groups->has($group)) {
-            throw new NotFoundHttpException(\sprintf('No endpoint belongs to the group "%s".', $group));
+        $group = $request->query->getString('api');
+        if ('' === $group) {
+            return null;
         }
+        if (!$this->groups->has($group)) {
+            throw new NotFoundHttpException(\sprintf('No API "%s".', $group));
+        }
+
+        return $group;
     }
 }

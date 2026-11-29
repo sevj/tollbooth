@@ -8,6 +8,23 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Changed
+- The dashboard no longer has an API selector. Each endpoint group is an API you open from the new
+  **APIs** screen (`<path>/apis`, straight to the map when there is only one). Its screens sit under
+  `<path>/apis/{group}`: map, endpoints, models, requests, changes, documentation and a new
+  **Configuration** tab with the API's settings and the limits it adds to the plans. Consumers, inbound,
+  health and configuration belong to no API and sit directly under `<path>`. The consumers screen counts
+  the traffic of every API, and `?api=` narrows it to one.
+- The addresses of 0.32 (`<path>/{group}/{screen}…`) redirect permanently to the new ones. Route names do
+  not change.
+- The configuration screen no longer shows the settings of the API that was selected. They moved to that
+  API's Configuration tab.
+
+### Fixed
+- An application with inbound sources but no endpoint can open the dashboard: the home page, the
+  inbound screens, the suite summary, the partner sections and the reception references no longer need
+  an API to exist.
+
 ## [0.32.0] - 2026-11-29
 
 ### Added

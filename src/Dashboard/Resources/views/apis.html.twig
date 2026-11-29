@@ -1,0 +1,43 @@
+{% extends '@TollboothDashboard/layout.html.twig' %}
+{% trans_default_domain 'tollbooth' %}
+
+{% block title %}{{ 'dashboard.apis.title'|trans }}{% endblock %}
+
+{% block crumbs %}<span class="here">{{ 'dashboard.apis.crumb'|trans }}</span>{% endblock %}
+
+{% block body %}
+<div class="sy-head">
+<div>
+<h1>{{ 'dashboard.apis.title'|trans }}</h1>
+<div class="sub">{{ 'dashboard.apis.summary'|trans({'%count%': apis|length, '%endpoints%': apis|reduce((sum, api) => sum + api.endpoints, 0)}) }}</div>
+</div>
+</div>
+
+<section class="sy-panel" aria-labelledby="apis-title">
+<div class="sy-ph"><h2 id="apis-title">{{ 'dashboard.apis.list'|trans }}</h2></div>
+{% if apis is empty %}
+<div class="sy-empty">{{ 'dashboard.apis.none'|trans }}</div>
+{% else %}
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(180px, 1.4fr) minmax(160px, 1.4fr) 110px 110px 150px; --min: 760px">
+<div class="sy-tr head" role="row">
+<span role="columnheader">{{ 'dashboard.apis.col.api'|trans }}</span>
+<span role="columnheader">{{ 'dashboard.apis.col.mount'|trans }}</span>
+<span role="columnheader" class="r">{{ 'dashboard.apis.col.endpoints'|trans }}</span>
+<span role="columnheader" class="r">{{ 'dashboard.apis.col.models'|trans }}</span>
+<span role="columnheader" class="r">{{ 'dashboard.apis.col.changes'|trans }}</span>
+</div>
+{% for api in apis %}
+<a class="sy-tr{% if api.changes %} bad{% endif %}" role="row" href="{{ path('tollbooth_dashboard_map', {group: api.name}) }}" data-search-text="{{ api.name }} {{ api.mount }}">
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.apis.col.api'|trans }}</span><strong>{{ api.name }}</strong></span>
+<span role="cell" class="sy-m"><span class="sy-cell-label">{{ 'dashboard.apis.col.mount'|trans }}</span>{{ api.mount }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.apis.col.endpoints'|trans }}</span>{{ api.endpoints|sy_number }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.apis.col.models'|trans }}</span>{{ api.models is null ? '—' : api.models|sy_number }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.apis.col.changes'|trans }}</span>{% if api.changes is null %}<span class="sy-mu">—</span>{% elseif api.changes > 0 %}<span style="color: var(--sy-bad)">{{ 'dashboard.apis.breaking'|trans({'%count%': api.changes}) }}</span>{% else %}<span class="sy-mu">0</span>{% endif %}</span>
+</a>
+{% endfor %}
+</div>
+</div>
+{% endif %}
+</section>
+{% endblock %}

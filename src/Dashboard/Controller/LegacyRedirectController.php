@@ -12,6 +12,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final readonly class LegacyRedirectController
 {
+    private const array GLOBAL_SCREENS = ['consumers', 'health', 'configuration', 'inbound'];
+
     public function __construct(private string $path)
     {
     }
@@ -19,7 +21,9 @@ final readonly class LegacyRedirectController
     public function __invoke(Request $request, string $screen, string $group, string $rest = ''): RedirectResponse
     {
         $query = $request->getQueryString();
-        $target = rtrim($this->path, '/').'/'.$group.'/'.('status' === $screen ? 'health' : $screen).$rest;
+        $screen = 'status' === $screen ? 'health' : $screen;
+        // The screens of an API live under /apis/{group}; consumers, inbound, health and configuration belong to no API.
+        $target = rtrim($this->path, '/').(\in_array($screen, self::GLOBAL_SCREENS, true) ? '' : '/apis/'.$group).'/'.$screen.$rest;
 
         return new RedirectResponse(null === $query ? $target : $target.'?'.$query, RedirectResponse::HTTP_MOVED_PERMANENTLY);
     }

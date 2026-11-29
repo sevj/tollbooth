@@ -72,6 +72,7 @@ use Tollbooth\Dashboard\Changes\ContractChanges;
 use Tollbooth\Dashboard\Configuration\Settings;
 use Tollbooth\Dashboard\Consumers\ConsumerDirectory;
 use Tollbooth\Dashboard\Consumers\ConsumerInsights;
+use Tollbooth\Dashboard\Controller\ApisController;
 use Tollbooth\Dashboard\Controller\ChangesController;
 use Tollbooth\Dashboard\Controller\ConfigurationController;
 use Tollbooth\Dashboard\Controller\ConsumersController;
@@ -879,11 +880,11 @@ final class TollboothBundle extends AbstractBundle
             ->args([self::version()])
             ->tag('switchyard.product');
         $services->set(TollboothNavigation::class)
-            ->args([service(Shell::class), service('request_stack'), $config['inbound']['enabled'] ? service(InboundBoard::class) : null])
+            ->args([service(Shell::class), $config['inbound']['enabled'] ? service(InboundBoard::class) : null])
             ->tag('switchyard.navigation');
         if ($config['health']['enabled'] && interface_exists(HealthCheckProviderInterface::class)) {
             $services->set(TollboothHealthProvider::class)
-                ->args([service(HealthRunner::class), service(GroupCatalog::class), service('router'), service('translator')])
+                ->args([service(HealthRunner::class), service('router'), service('translator')])
                 ->tag('switchyard.health');
         }
         $changes = $config['changes']['enabled'] && $config['docs']['enabled'] ? service(ContractChanges::class) : null;
@@ -940,7 +941,7 @@ final class TollboothBundle extends AbstractBundle
         }
         if ($config['health']['enabled']) {
             $services->set(DashboardHealthController::class)
-                ->args([service(HealthRunner::class), service(GroupCatalog::class), service(Shell::class), service('twig'), service('router')])
+                ->args([service(HealthRunner::class), service(Shell::class), service('twig'), service('router')])
                 ->public()
                 ->tag('controller.service_arguments');
         }
@@ -980,7 +981,6 @@ final class TollboothBundle extends AbstractBundle
                 service(ManageableApiKeyProviderInterface::class)->nullOnInvalid(),
                 service(ConsumerDirectory::class),
                 service(FormGuard::class),
-                service(GroupCatalog::class),
                 service(Shell::class),
                 service('twig'),
                 service('router'),
@@ -1025,6 +1025,10 @@ final class TollboothBundle extends AbstractBundle
 
         $services->set(HomeController::class)
             ->args([service(GroupCatalog::class), service('router')])
+            ->public()
+            ->tag('controller.service_arguments');
+        $services->set(ApisController::class)
+            ->args([service(GroupCatalog::class), service(Shell::class), service('twig'), service('router')])
             ->public()
             ->tag('controller.service_arguments');
         $services->set(LegacyRedirectController::class)

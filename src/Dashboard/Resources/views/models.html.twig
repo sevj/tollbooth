@@ -7,13 +7,13 @@
 
 {% block title %}{{ model.name }} · {{ 'dashboard.models.title'|trans }} · {{ group }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> {{ 'dashboard.models.crumb'|trans }} <span class="slash">/</span> <span class="here">{{ model.name }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_apis') }}">{{ 'dashboard.apis.crumb'|trans }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> {{ 'dashboard.models.crumb'|trans }} <span class="slash">/</span> <span class="here">{{ model.name }}</span>{% endblock %}
 
 {% block body %}
 <div class="sy-head">
 <div>
-<h1>{{ 'dashboard.models.title'|trans }}</h1>
-<div class="sub">{{ 'dashboard.models.intro'|trans }} · {{ 'dashboard.models.summary'|trans({'%count%': catalog.count}) }}</div>
+<h1>{{ shell.group }}</h1>
+<div class="sub"><span class="sy-m">{{ shell.mount }}</span> · {{ 'dashboard.models.summary'|trans({'%count%': catalog.count}) }}</div>
 </div>
 <div class="sy-actions">
 <div class="sy-segs" role="group" aria-label="{{ 'dashboard.models.view.label'|trans }}">
@@ -27,7 +27,7 @@
 {% endif %}
 </div>
 </div>
-
+{% include '@TollboothDashboard/_api_tabs.html.twig' %}
 <div class="models">
 <nav class="sy-panel mlist" aria-label="{{ 'dashboard.models.list'|trans }}">
 {% for kind, models in kinds %}

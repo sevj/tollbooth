@@ -68,7 +68,7 @@ The dashboard reads the rest of the configuration: `tollbooth.health.error_rate`
 
 Every page has:
 
-- a side menu with the group switcher (each group with its mount path), the screens listed above with counters (endpoints, models, breaking changes in red), the collector state when monitoring and health are on (`collector healthy`, `collector lagging` or `collector down`, from the monitoring health check, cached 15 seconds), the theme switch, and the Tollbooth and Symfony versions. The page frame is [switchyard-kit](https://github.com/sevj/switchyard-kit)'s shell: once another Switchyard product is installed (Fluxx, for instance), a suite bar with the product launcher appears above every page and the theme switch moves to its user menu;
+- a side menu with **APIs** (breaking changes of every API in red), **Consumers**, **Inbound** (sources in trouble in red), **Health** and **Configuration**, the collector state when monitoring and health are on (`collector healthy`, `collector lagging` or `collector down`, from the monitoring health check, cached 15 seconds), the theme switch, and the Tollbooth and Symfony versions. The page frame is [switchyard-kit](https://github.com/sevj/switchyard-kit)'s shell: once another Switchyard product is installed (Fluxx, for instance), a suite bar with the product launcher appears above every page and the theme switch moves to its user menu;
 - a top bar with breadcrumbs, a search box and the kernel environment (green dot in `prod`, amber otherwise);
 - the search box filters the rows of the current page (endpoints, models, consumers) as you type. `/` focuses it (`Ctrl+K` too, while no suite-wide search is installed), `Escape` clears it.
 
@@ -76,7 +76,11 @@ Every page answers `Cache-Control: no-store` and carries `<meta name="robots" co
 
 ## Map
 
-`<path>/{group}/map`, also where `<path>` redirects (to the first group: `default` when it has endpoints, then the configured groups in their order).
+`<path>/apis/{group}/map`.
+
+Each endpoint group is an **API**. `<path>` opens `<path>/apis`, the list of the APIs with their mount path, endpoints, models and breaking changes; with a single API, that list opens its map straight away. An application that declares no endpoint opens on the inbound sources, or on the consumers. The screens of one API sit under `<path>/apis/{group}` and share its header (the API's name and mount path) and its tabs: **Map**, **Endpoints**, **Models**, **Requests**, **Changes**, **Configuration** and **Documentation** (which opens the API's reference in a new tab). The consumers, the inbound sources, health and the configuration belong to no API and sit directly under `<path>`.
+
+Up to 0.32 every screen sat under the API picked in a selector, `<path>/{group}/{screen}`. Those addresses answer with a permanent redirect to the new ones: `<path>/{group}/endpoints/get_order` to `<path>/apis/{group}/endpoints/get_order`, `<path>/{group}/consumers/acme` to `<path>/consumers/acme`.
 
 The pages of versions before 0.27 (`/_tollbooth/map/{group}`, `/_tollbooth/endpoints/{group}/{name}`, `/_tollbooth/status/{group}`…, and the same shape under a custom `path`) answer with a permanent redirect to their new address, query string included, so bookmarks and links in tickets keep working.
 
@@ -122,7 +126,7 @@ When nothing qualifies: "Nothing needs attention over the last 24h."
 
 ### Mermaid export
 
-**Export · Mermaid** downloads `<path>/{group}/map.mmd` (`{group}-map.mmd`), a Mermaid flowchart with one subgraph per resource, one node per endpoint (`GET /orders/{id}`) and the model references as dotted labelled edges:
+**Export · Mermaid** downloads `<path>/apis/{group}/map.mmd` (`{group}-map.mmd`), a Mermaid flowchart with one subgraph per resource, one node per endpoint (`GET /orders/{id}`) and the model references as dotted labelled edges:
 
 ```
 flowchart LR
@@ -140,7 +144,7 @@ Paste it in any Markdown renderer that supports Mermaid (GitHub, GitLab, Notion)
 
 ## Endpoints
 
-`<path>/{group}/endpoints`: every endpoint of the group in one table.
+`<path>/apis/{group}/endpoints`: every endpoint of the group in one table.
 
 | Column | Content |
 | --- | --- |
@@ -160,7 +164,7 @@ Without monitoring, the list is sorted by path and the filters are `all` and `de
 
 ## Endpoint page
 
-`<path>/{group}/endpoints/{name}`, where `{name}` is the endpoint name (`get_order`).
+`<path>/apis/{group}/endpoints/{name}`, where `{name}` is the endpoint name (`get_order`).
 
 The header gives the method and path, the name, the class, the resource, and `stable` or `deprecated · sunset YYYY-MM-DD`. Buttons: **Copy cURL**, and with the documentation UI on, **OpenAPI** (the JSON document) and **Try it** (the Scalar page at the resource's tag).
 
@@ -183,7 +187,7 @@ With monitoring, each step also shows the share of the range's calls that ended 
 
 ### Definition and Statistics tabs
 
-With monitoring, the rest of the page has two tabs. The selected tab is in the URL hash, so `<path>/{group}/endpoints/{name}#stats` opens the Statistics tab directly (links from the map and the endpoints list do this). The range buttons keep the hash.
+With monitoring, the rest of the page has two tabs. The selected tab is in the URL hash, so `<path>/apis/{group}/endpoints/{name}#stats` opens the Statistics tab directly (links from the map and the endpoints list do this). The range buttons keep the hash.
 
 **Definition** (the only content without monitoring):
 
@@ -207,17 +211,17 @@ The request, response and example panels come from the OpenAPI document and need
 
 ## Models
 
-`<path>/{group}/models` redirects to the first model; `<path>/{group}/models/{model}` shows one. Needs `docs`: the models are the component schemas of the group's OpenAPI document (see [openapi.md](openapi.md)).
+`<path>/apis/{group}/models` redirects to the first model; `<path>/apis/{group}/models/{model}` shows one. Needs `docs`: the models are the component schemas of the group's OpenAPI document (see [openapi.md](openapi.md)).
 
 - **List** on the left, by kind: Output, Input, Enums, each model with the number of endpoints that use it directly.
-- **Diagram** (`?view=diagram`, default): the selected model and the models it refers to, at depth 1, 2 (default) or all (`?depth=1|2|all`); direct and nested references, `?` on nullable fields, `N×` on models reused in N models. **Export · SVG** downloads `<path>/{group}/models/{model}.svg?depth=…` (`{model}.svg`).
+- **Diagram** (`?view=diagram`, default): the selected model and the models it refers to, at depth 1, 2 (default) or all (`?depth=1|2|all`); direct and nested references, `?` on nullable fields, `N×` on models reused in N models. **Export · SVG** downloads `<path>/apis/{group}/models/{model}.svg?depth=…` (`{model}.svg`).
 - **Table** (`?view=table`): each field with its type (linked when it is a model) and its rules; for an enum, its values.
 - **Used by**: the endpoints that take or return the model, with its role (request body, or the response status). A model only found inside other models says so.
 - **Serialized as / Sent as**: a preview of the JSON the model produces, with buttons for each envelope (`plain`, `data`, `json_api`, output models only) and each case (`preserve`, `snake_case`, `camel_case`). The group's configured values are marked; `?envelope=` and `?case=` change the preview only, never the configuration.
 
 ## Requests
 
-`<path>/{group}/requests`: the recorded calls of the group, newest first, 50 per page with **Load older** (`?before=<id>`). Needs `monitoring`. Bodies, request headers and query strings are never stored; see [monitoring.md](monitoring.md).
+`<path>/apis/{group}/requests`: the recorded calls of the group, newest first, 50 per page with **Load older** (`?before=<id>`). Needs `monitoring`. Bodies, request headers and query strings are never stored; see [monitoring.md](monitoring.md).
 
 ### Filters
 
@@ -242,11 +246,11 @@ The foot of the list gives the number of matching calls and how many are shown.
 
 ### Live tail
 
-**Live tail** polls `<path>/{group}/requests/feed?q=…&after=<id>` every 2 seconds and prepends the new calls matching the same filters. The browser remembers whether it is on (`localStorage`); it does not start on a page opened with **Load older**.
+**Live tail** polls `<path>/apis/{group}/requests/feed?q=…&after=<id>` every 2 seconds and prepends the new calls matching the same filters. The browser remembers whether it is on (`localStorage`); it does not start on a page opened with **Load older**.
 
 ### NDJSON export
 
-**Export · NDJSON** downloads `<path>/{group}/requests.ndjson?q=…` (`{group}-requests.ndjson`, `application/x-ndjson`): the calls matching the filters, newest first, at most 10,000, one JSON object per line:
+**Export · NDJSON** downloads `<path>/apis/{group}/requests.ndjson?q=…` (`{group}-requests.ndjson`, `application/x-ndjson`): the calls matching the filters, newest first, at most 10,000, one JSON object per line:
 
 ```json
 {"id":"019a3f2e8c41d2b7f09a1c3e5d","at":"2026-11-25T10:42:07.318Z","endpoint":"tollbooth_v2_create_order","method":"POST","path":"/api/v2/orders","status":422,"duration_ms":38.214,"consumer":"acme-erp","consumer_id":"qi9ywjy0lp8x","auth":"api_key","ip":"203.0.113.7","size":187,"error":"quantity: This value should be positive.","steps":{"auth":0.412,"rate_limit":0.803,"hydrate":2.17},"limiters":[{"name":"minute","limit":600,"window":60,"remaining":581,"reset":34}]}
@@ -267,7 +271,9 @@ Clicking a call (`?call=<id>`, the newest by default) opens its detail:
 
 ## Consumers
 
-`<path>/{group}/consumers`. Needs `monitoring`.
+`<path>/consumers`. Needs `monitoring`.
+
+A key and its plan hold for every API. The traffic figures count the calls to every API; with several APIs, the header narrows them to one (`?api={group}`, a 404 for an unknown API).
 
 - **Plans**: one card per rate limit plan with its main limits (day and minute), its other limits and the number of keys on it; **Manage plans** opens the configuration screen. **New API key** appears when keys are stored in the database (see below).
 - **Who calls what**: a flow diagram of the last 24 hours from consumers to resources, with each one's share; consumer names link to their pages.
@@ -293,7 +299,7 @@ Clicking a call (`?call=<id>`, the newest by default) opens its detail:
 
 ## Consumer page and API keys
 
-`<path>/{group}/consumers/{consumer}`, where `{consumer}` is the consumer id: the key id for API keys, the user identifier for `user` and `jwt` consumers.
+`<path>/consumers/{consumer}`, where `{consumer}` is the consumer id: the key id for API keys, the user identifier for `user` and `jwt` consumers.
 
 | Panel | Content |
 | --- | --- |
@@ -312,7 +318,7 @@ When `tollbooth.auth.doctrine_keys` is enabled, or the key provider implements `
 
 | Action | Where | Effect |
 | --- | --- | --- |
-| **New API key** | Consumers screen → `<path>/{group}/consumers/keys/new` | Form: name (letters, digits, `.`, `-`, `_`, 64 at most, unique), plan (or the default plan), scopes (separated by spaces or commas), expiry date (in the future, optional), allowed IPs or ranges (optional), test key (`tb_test_` prefix). The key is then shown **once** with a copy button; only its hash is kept. |
+| **New API key** | Consumers screen → `<path>/consumers/keys/new` | Form: name (letters, digits, `.`, `-`, `_`, 64 at most, unique), plan (or the default plan), scopes (separated by spaces or commas), expiry date (in the future, optional), allowed IPs or ranges (optional), test key (`tb_test_` prefix). The key is then shown **once** with a copy button; only its hash is kept. |
 | **Rotate key** | Consumer page, after a confirmation | Same id, plan, scopes, expiry and IPs, new secret, shown once. The old secret stops working at once. |
 | **Change plan** | Consumer page, menu of plans | Applies from the next call. |
 | **Revoke** | Consumer page, after a confirmation | Deletes the key; every call with it is refused with 401. Back to the consumers screen with a confirmation. |
@@ -321,7 +327,7 @@ The pages that show a new key answer `Cache-Control: no-store` and `Pragma: no-c
 
 ## Changes
 
-`<path>/{group}/changes`. Needs the Changes and Docs modules. See [contract-changes.md](contract-changes.md) for the rules.
+`<path>/apis/{group}/changes`. Needs the Changes and Docs modules. See [contract-changes.md](contract-changes.md) for the rules.
 
 Without any snapshot, the screen shows the command to save the first one. Otherwise:
 
@@ -336,7 +342,7 @@ The side menu shows the number of breaking changes between the latest snapshot a
 
 ## Health
 
-`<path>/{group}/health`. Needs the Health module. See [health.md](health.md).
+`<path>/health`. Needs the Health module. See [health.md](health.md).
 
 - Overall status (Healthy, Degraded, Down), number of warnings, criticals and checks, time of the run; **Copy probe URL** (the absolute URL of `/ready`) and **Run checks** (reloads the page, which runs every check again);
 - **Checks**, by source (`tollbooth`, or `application · HealthCheckInterface` for yours), each with its status, summary and duration;
@@ -346,14 +352,14 @@ The side menu shows the number of breaking changes between the latest snapshot a
 
 ## Configuration
 
-`<path>/{group}/configuration`.
+`<path>/configuration`: what belongs to no API. The settings of one API (its `tollbooth.groups.<name>` entry and the limits its endpoints add on top of the consumer's plan, with the number of endpoints each limit applies to) are on that API's **Configuration** tab, `<path>/apis/{group}/configuration`.
 
 ### Rate limit plans
 
 The plans with their limits, the number of API keys on each (when the key provider can list its keys) and the `default` and `anonymous` markers.
 
 - Plans declared under `tollbooth.rate_limit.plans` are read-only here.
-- With `tollbooth.rate_limit.doctrine_plans` enabled, the screen creates (**New plan**, `<path>/{group}/configuration/plans/new`), edits (`<path>/{group}/configuration/plans/{plan}`) and deletes plans:
+- With `tollbooth.rate_limit.doctrine_plans` enabled, the screen creates (**New plan**, `<path>/configuration/plans/new`), edits (`<path>/configuration/plans/{plan}`) and deletes plans:
 
 | Field | Rules |
 | --- | --- |
@@ -381,28 +387,30 @@ Every route is a `GET` unless stated otherwise. `{group}` matches `[A-Za-z0-9_.-
 | Route name | Path | Content | Public |
 | --- | --- | --- | --- |
 | `tollbooth_dashboard` | `<path>` | Redirects to the map of the first group | yes |
-| `tollbooth_dashboard_map` | `<path>/{group}/map` | Map (`?mode=structure`, `?range=`) | yes |
-| `tollbooth_dashboard_map_mermaid` | `<path>/{group}/map.mmd` | Mermaid export | |
-| `tollbooth_dashboard_endpoints` | `<path>/{group}/endpoints` | Endpoints (`?range=`, `?filter=`, `?sort=`, `?dir=`) | yes |
-| `tollbooth_dashboard_endpoint` | `<path>/{group}/endpoints/{name}` | Endpoint page (`?range=`, `#stats`) | yes |
-| `tollbooth_dashboard_models` | `<path>/{group}/models` | Redirects to the first model | |
-| `tollbooth_dashboard_model` | `<path>/{group}/models/{model}` | Model (`?view=`, `?depth=`, `?envelope=`, `?case=`) | yes |
-| `tollbooth_dashboard_model_svg` | `<path>/{group}/models/{model}.svg` | SVG export (`?depth=`) | |
-| `tollbooth_dashboard_requests` | `<path>/{group}/requests` | Requests (`?q=`, `?before=`, `?call=`) | yes |
-| `tollbooth_dashboard_requests_feed` | `<path>/{group}/requests/feed` | Live tail feed, JSON (`?q=`, `?after=`) | |
-| `tollbooth_dashboard_requests_export` | `<path>/{group}/requests.ndjson` | NDJSON export (`?q=`) | |
-| `tollbooth_dashboard_consumers` | `<path>/{group}/consumers` | Consumers (`?show=`) | yes |
-| `tollbooth_dashboard_key_new` | `<path>/{group}/consumers/keys/new` | New key form, `GET` and `POST` | |
-| `tollbooth_dashboard_key_rotate` | `<path>/{group}/consumers/{consumer}/rotate` | `POST` | |
-| `tollbooth_dashboard_key_plan` | `<path>/{group}/consumers/{consumer}/plan` | `POST` | |
-| `tollbooth_dashboard_key_revoke` | `<path>/{group}/consumers/{consumer}/revoke` | `POST` | |
-| `tollbooth_dashboard_consumer` | `<path>/{group}/consumers/{consumer}` | Consumer page | |
-| `tollbooth_dashboard_changes` | `<path>/{group}/changes` | Changes (`?base=`, `?target=`) | yes |
-| `tollbooth_dashboard_health` | `<path>/{group}/health` | Health | yes |
-| `tollbooth_dashboard_configuration` | `<path>/{group}/configuration` | Configuration | yes |
-| `tollbooth_dashboard_plan_new` | `<path>/{group}/configuration/plans/new` | New plan form, `GET` and `POST` | |
-| `tollbooth_dashboard_plan_edit` | `<path>/{group}/configuration/plans/{plan}` | Plan form, `GET` and `POST` | |
-| `tollbooth_dashboard_plan_delete` | `<path>/{group}/configuration/plans/{plan}/delete` | `POST` | |
+| `tollbooth_dashboard_apis` | `<path>/apis` | The APIs; with one API, redirects to its map | yes |
+| `tollbooth_dashboard_map` | `<path>/apis/{group}/map` | Map (`?mode=structure`, `?range=`) | yes |
+| `tollbooth_dashboard_map_mermaid` | `<path>/apis/{group}/map.mmd` | Mermaid export | |
+| `tollbooth_dashboard_endpoints` | `<path>/apis/{group}/endpoints` | Endpoints (`?range=`, `?filter=`, `?sort=`, `?dir=`) | yes |
+| `tollbooth_dashboard_endpoint` | `<path>/apis/{group}/endpoints/{name}` | Endpoint page (`?range=`, `#stats`) | yes |
+| `tollbooth_dashboard_models` | `<path>/apis/{group}/models` | Redirects to the first model | |
+| `tollbooth_dashboard_model` | `<path>/apis/{group}/models/{model}` | Model (`?view=`, `?depth=`, `?envelope=`, `?case=`) | yes |
+| `tollbooth_dashboard_model_svg` | `<path>/apis/{group}/models/{model}.svg` | SVG export (`?depth=`) | |
+| `tollbooth_dashboard_requests` | `<path>/apis/{group}/requests` | Requests (`?q=`, `?before=`, `?call=`) | yes |
+| `tollbooth_dashboard_requests_feed` | `<path>/apis/{group}/requests/feed` | Live tail feed, JSON (`?q=`, `?after=`) | |
+| `tollbooth_dashboard_requests_export` | `<path>/apis/{group}/requests.ndjson` | NDJSON export (`?q=`) | |
+| `tollbooth_dashboard_consumers` | `<path>/consumers` | Consumers (`?show=`, `?api=`) | yes |
+| `tollbooth_dashboard_key_new` | `<path>/consumers/keys/new` | New key form, `GET` and `POST` | |
+| `tollbooth_dashboard_key_rotate` | `<path>/consumers/{consumer}/rotate` | `POST` | |
+| `tollbooth_dashboard_key_plan` | `<path>/consumers/{consumer}/plan` | `POST` | |
+| `tollbooth_dashboard_key_revoke` | `<path>/consumers/{consumer}/revoke` | `POST` | |
+| `tollbooth_dashboard_consumer` | `<path>/consumers/{consumer}` | Consumer page (`?api=`) | |
+| `tollbooth_dashboard_changes` | `<path>/apis/{group}/changes` | Changes (`?base=`, `?target=`) | yes |
+| `tollbooth_dashboard_api_configuration` | `<path>/apis/{group}/configuration` | Settings and limits of one API | yes |
+| `tollbooth_dashboard_health` | `<path>/health` | Health | yes |
+| `tollbooth_dashboard_configuration` | `<path>/configuration` | Configuration | yes |
+| `tollbooth_dashboard_plan_new` | `<path>/configuration/plans/new` | New plan form, `GET` and `POST` | |
+| `tollbooth_dashboard_plan_edit` | `<path>/configuration/plans/{plan}` | Plan form, `GET` and `POST` | |
+| `tollbooth_dashboard_plan_delete` | `<path>/configuration/plans/{plan}/delete` | `POST` | |
 | `switchyard_ui_asset` | `<path>/assets/{package}/{file}` | Stylesheets, scripts, fonts, icons (`ui` from switchyard-ui, `tollbooth` from the bundle) | |
 
 With the default paths, the documentation routes (`/_tollbooth/docs/{group}`, `/_tollbooth/openapi/{group}.json`, see [openapi.md](openapi.md)) and the health routes (`/_tollbooth/health.json`, `/_tollbooth/health/live`, `/_tollbooth/health/ready`, see [health.md](health.md)) share the `/_tollbooth` prefix.

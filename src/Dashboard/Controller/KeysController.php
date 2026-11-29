@@ -16,7 +16,6 @@ use Tollbooth\Auth\ApiKey\ApiKeyFormat;
 use Tollbooth\Auth\ApiKey\ManageableApiKeyProviderInterface;
 use Tollbooth\Dashboard\Consumers\ConsumerDirectory;
 use Tollbooth\Dashboard\DashboardRouteProvider;
-use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Dashboard\Keys\KeyForm;
 use Tollbooth\Dashboard\Shell;
 use Twig\Environment;
@@ -30,7 +29,6 @@ final readonly class KeysController
         private ?ManageableApiKeyProviderInterface $keys,
         private ConsumerDirectory $directory,
         private FormGuard $guard,
-        private GroupCatalog $groups,
         private Shell $shell,
         private Environment $twig,
         private UrlGeneratorInterface $urls,
@@ -38,9 +36,8 @@ final readonly class KeysController
     ) {
     }
 
-    public function create(Request $request, string $group): Response
+    public function create(Request $request): Response
     {
-        $this->assertGroup($group);
         $plans = array_column($this->directory->plans(), 'name');
         $default = array_values(array_filter($this->directory->plans(), static fn (array $plan): bool => $plan['default']))[0]['name'] ?? null;
 
@@ -57,20 +54,20 @@ final readonly class KeysController
                 $key = new ApiKey($generated['id'], $form->name, $generated['hash'], $form->scopes, $form->plan, $form->expiresAt, $form->allowedIps, $this->now(), $form->test);
                 $this->keys()->save($key);
 
-                return $this->issued($group, $key, $generated['key'], false);
+                return $this->issued($key, $generated['key'], false);
             }
         }
 
         return new Response($this->twig->render('@TollboothDashboard/key_new.html.twig', [
-            ...$this->shell->context($group, 'consumers'),
+            ...$this->shell->context(null, 'consumers'),
             'form' => $form,
             'plans' => $plans,
         ]), $form->valid() ? 200 : 422, ['Cache-Control' => 'no-store']);
     }
 
-    public function rotate(Request $request, string $group, string $consumer): Response
+    public function rotate(Request $request, string $consumer): Response
     {
-        $key = $this->managed($group, $consumer);
+        $key = $this->managed($consumer);
         $this->guard->check($request, 'rotate', $key->id);
 
         $generated = ApiKeyFormat::generate(!$key->test);
@@ -78,12 +75,12 @@ final readonly class KeysController
         $rotated = new ApiKey($key->id, $key->name, ApiKeyFormat::hash($secret), $key->scopes, $key->plan, $key->expiresAt, $key->allowedIps, $key->createdAt, $key->test);
         $this->keys()->save($rotated);
 
-        return $this->issued($group, $rotated, \sprintf('tb_%s_%s_%s', $key->test ? 'test' : 'live', $key->id, $secret), true);
+        return $this->issued($rotated, \sprintf('tb_%s_%s_%s', $key->test ? 'test' : 'live', $key->id, $secret), true);
     }
 
-    public function plan(Request $request, string $group, string $consumer): RedirectResponse
+    public function plan(Request $request, string $consumer): RedirectResponse
     {
-        $key = $this->managed($group, $consumer);
+        $key = $this->managed($consumer);
         $this->guard->check($request, 'plan', $key->id);
         $plan = $request->request->getString('plan');
         if (!\in_array($plan, array_column($this->directory->plans(), 'name'), true)) {
@@ -92,22 +89,22 @@ final readonly class KeysController
 
         $this->keys()->save(new ApiKey($key->id, $key->name, $key->hash, $key->scopes, $plan, $key->expiresAt, $key->allowedIps, $key->createdAt, $key->test));
 
-        return new RedirectResponse($this->urls->generate(DashboardRouteProvider::CONSUMER, ['group' => $group, 'consumer' => $key->id]), 303);
+        return new RedirectResponse($this->urls->generate(DashboardRouteProvider::CONSUMER, ['consumer' => $key->id]), 303);
     }
 
-    public function revoke(Request $request, string $group, string $consumer): RedirectResponse
+    public function revoke(Request $request, string $consumer): RedirectResponse
     {
-        $key = $this->managed($group, $consumer);
+        $key = $this->managed($consumer);
         $this->guard->check($request, 'revoke', $key->id);
         $this->keys()->remove($key->id);
 
-        return new RedirectResponse($this->urls->generate(DashboardRouteProvider::CONSUMERS, ['group' => $group, 'revoked' => $key->name]), 303);
+        return new RedirectResponse($this->urls->generate(DashboardRouteProvider::CONSUMERS, ['revoked' => $key->name]), 303);
     }
 
-    private function issued(string $group, ApiKey $key, string $secret, bool $rotated): Response
+    private function issued(ApiKey $key, string $secret, bool $rotated): Response
     {
         return new Response($this->twig->render('@TollboothDashboard/key_issued.html.twig', [
-            ...$this->shell->context($group, 'consumers'),
+            ...$this->shell->context(null, 'consumers'),
             'key' => $key,
             'secret' => $secret,
             'rotated' => $rotated,
@@ -119,22 +116,14 @@ final readonly class KeysController
         return $this->keys ?? throw new NotFoundHttpException('API keys are managed from the dashboard only with tollbooth.auth.doctrine_keys or a key provider implementing ManageableApiKeyProviderInterface.');
     }
 
-    private function managed(string $group, string $id): ApiKey
+    private function managed(string $id): ApiKey
     {
-        $this->assertGroup($group);
         $key = $this->keys()->find($id);
         if (null === $key || !$this->keys()->manages($id)) {
             throw new NotFoundHttpException(\sprintf('No API key "%s" can be changed from the dashboard.', $id));
         }
 
         return $key;
-    }
-
-    private function assertGroup(string $group): void
-    {
-        if (!$this->groups->has($group)) {
-            throw new NotFoundHttpException(\sprintf('No endpoint belongs to the group "%s".', $group));
-        }
     }
 
     private function now(): \DateTimeImmutable

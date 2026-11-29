@@ -60,7 +60,7 @@ final class KeysTest extends TestCase
     public function testTokensAreTiedToTheSessionWhenThereIsOne(): void
     {
         $stack = new RequestStack();
-        $request = Request::create('http://localhost/switchyard/tollbooth/default/configuration');
+        $request = Request::create('http://localhost/switchyard/tollbooth/configuration');
         $session = new Session(new MockArraySessionStorage());
         $session->start();
         $request->setSession($session);

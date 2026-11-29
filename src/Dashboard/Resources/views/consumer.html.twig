@@ -1,13 +1,12 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
 
-{% set group = shell.group %}
 {% set stats = consumer.stats %}
 {% set quota = consumer.quota %}
 
 {% block title %}{{ consumer.name }} · {{ 'dashboard.consumers.title'|trans }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_consumers', {group: group}) }}">{{ 'dashboard.consumers.crumb'|trans }}</a> <span class="slash">/</span> <span class="here">{{ consumer.name }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_consumers') }}">{{ 'dashboard.consumers.crumb'|trans }}</a> <span class="slash">/</span> <span class="here">{{ consumer.name }}</span>{% endblock %}
 
 {% block body %}
 <div class="sy-head" style="align-items: flex-start">
@@ -20,17 +19,17 @@
 </div>
 </div>
 <div class="sy-actions">
-<a class="sy-btn" href="{{ path('tollbooth_dashboard_requests', {group: group, q: 'consumer:' ~ consumer.id}) }}">{{ 'dashboard.consumer.requests'|trans }}</a>
+{% if requests_api %}<a class="sy-btn" href="{{ path('tollbooth_dashboard_requests', {group: requests_api, q: 'consumer:' ~ consumer.id}) }}">{{ 'dashboard.consumer.requests'|trans }}</a>{% endif %}
 {% if manageable and tb_can('operate') %}
 {% set key = consumer.key %}
-<form method="post" action="{{ path('tollbooth_dashboard_key_rotate', {group: group, consumer: key.id}) }}" data-confirm="{{ 'dashboard.keys.confirm_rotate'|trans({'%name%': key.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('rotate', key.id) }}"><button class="sy-btn" type="submit">{{ 'dashboard.keys.rotate'|trans }}</button></form>
+<form method="post" action="{{ path('tollbooth_dashboard_key_rotate', {consumer: key.id}) }}" data-confirm="{{ 'dashboard.keys.confirm_rotate'|trans({'%name%': key.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('rotate', key.id) }}"><button class="sy-btn" type="submit">{{ 'dashboard.keys.rotate'|trans }}</button></form>
 {% if plans is not empty %}
 <details class="chip">
 <summary class="sy-btn">{{ 'dashboard.keys.change_plan'|trans }}</summary>
-<ul>{% for plan in plans %}<li><form method="post" action="{{ path('tollbooth_dashboard_key_plan', {group: group, consumer: key.id}) }}"><input type="hidden" name="_token" value="{{ sy_token('plan', key.id) }}"><input type="hidden" name="plan" value="{{ plan }}"><button type="submit" class="menu-item"{% if plan == consumer.plan %} aria-current="true"{% endif %}>{{ plan }}</button></form></li>{% endfor %}</ul>
+<ul>{% for plan in plans %}<li><form method="post" action="{{ path('tollbooth_dashboard_key_plan', {consumer: key.id}) }}"><input type="hidden" name="_token" value="{{ sy_token('plan', key.id) }}"><input type="hidden" name="plan" value="{{ plan }}"><button type="submit" class="menu-item"{% if plan == consumer.plan %} aria-current="true"{% endif %}>{{ plan }}</button></form></li>{% endfor %}</ul>
 </details>
 {% endif %}
-<form method="post" action="{{ path('tollbooth_dashboard_key_revoke', {group: group, consumer: key.id}) }}" data-confirm="{{ 'dashboard.keys.confirm_revoke'|trans({'%name%': key.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('revoke', key.id) }}"><button class="sy-btn dng" type="submit">{{ 'dashboard.keys.revoke'|trans }}</button></form>
+<form method="post" action="{{ path('tollbooth_dashboard_key_revoke', {consumer: key.id}) }}" data-confirm="{{ 'dashboard.keys.confirm_revoke'|trans({'%name%': key.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('revoke', key.id) }}"><button class="sy-btn dng" type="submit">{{ 'dashboard.keys.revoke'|trans }}</button></form>
 {% elseif consumer.key and stored %}
 <span class="sy-m sy-mu" style="font-size: 12px; align-self: center">{{ 'dashboard.keys.configured'|trans }}</span>
 {% endif %}
@@ -80,7 +79,7 @@
 
 <div class="sy-cols">
 <section class="sy-panel" style="flex: 1.3 1 480px; min-width: 0" aria-labelledby="used-title">
-<div class="sy-ph"><h2 id="used-title">{{ 'dashboard.consumer.endpoints'|trans }}</h2><a class="sy-m" style="font-size: 12px" href="{{ path('tollbooth_dashboard_requests', {group: group, q: 'consumer:' ~ consumer.id}) }}">{{ 'dashboard.consumer.requests'|trans }}</a></div>
+<div class="sy-ph"><h2 id="used-title">{{ 'dashboard.consumer.endpoints'|trans }}</h2>{% if requests_api %}<a class="sy-m" style="font-size: 12px" href="{{ path('tollbooth_dashboard_requests', {group: requests_api, q: 'consumer:' ~ consumer.id}) }}">{{ 'dashboard.consumer.requests'|trans }}</a>{% endif %}</div>
 {% if page.endpoints is empty %}
 <div class="sy-empty">{{ 'dashboard.consumer.no_calls'|trans }}</div>
 {% else %}

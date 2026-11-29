@@ -10,7 +10,6 @@ use Switchyard\Ui\Form\FormGuard;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Tollbooth\Dashboard\Access\DashboardAccess;
 use Tollbooth\Dashboard\Controller\InboundController;
-use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Dashboard\Requests\StartedObjects;
 use Tollbooth\Dashboard\Shell;
 use Tollbooth\Inbound\Expectation\Expectations;
@@ -50,7 +49,6 @@ final class InboundDashboard
                 service(StartedObjects::class),
                 service(DashboardAccess::class),
                 service(FormGuard::class),
-                service(GroupCatalog::class),
                 service(Shell::class),
                 service('twig'),
                 service('router'),
@@ -61,13 +59,13 @@ final class InboundDashboard
 
         if (interface_exists(PartnerSectionProviderInterface::class)) {
             $services->set(InboundPartnerSection::class)
-                ->args([service(SourceRegistry::class), service(InboundBoard::class), service(GroupCatalog::class), service('router'), service('translator')->nullOnInvalid()])
+                ->args([service(SourceRegistry::class), service(InboundBoard::class), service('router'), service('translator')->nullOnInvalid()])
                 ->tag('switchyard.partner_section_provider');
         }
 
         if (interface_exists(ObjectReferenceResolverInterface::class)) {
             $services->set(InboundReferenceResolver::class)
-                ->args([service(ReceptionStoreInterface::class), service(GroupCatalog::class), service('router'), service(DashboardAccess::class)])
+                ->args([service(ReceptionStoreInterface::class), service('router'), service(DashboardAccess::class)])
                 ->tag('switchyard.reference_resolver');
         }
     }

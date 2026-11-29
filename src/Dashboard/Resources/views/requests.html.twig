@@ -6,7 +6,7 @@
 
 {% block title %}{{ 'dashboard.requests.title'|trans }} · {{ group }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.requests.crumb'|trans }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_apis') }}">{{ 'dashboard.apis.crumb'|trans }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.requests.crumb'|trans }}</span>{% endblock %}
 
 {% macro chip(key, label, options, filter, group) %}
 {% set current = filter.get(key) %}
@@ -21,15 +21,15 @@
 {% block body %}
 <div class="sy-head">
 <div>
-<h1>{{ 'dashboard.requests.title'|trans }}</h1>
-<div class="sub">{{ 'dashboard.requests.subtitle'|trans }}</div>
+<h1>{{ shell.group }}</h1>
+<div class="sub"><span class="sy-m">{{ shell.mount }}</span></div>
 </div>
 <div class="sy-actions">
 <button class="sy-btn" type="button" aria-pressed="false" data-live="{{ path('tollbooth_dashboard_requests_feed', {group: group, q: q}) }}" data-last="{{ last ?? '' }}"><span class="sy-dot" style="background: var(--sy-dim)"></span>{{ 'dashboard.requests.live'|trans }}</button>
 <a class="sy-btn" href="{{ path('tollbooth_dashboard_requests_export', {group: group, q: q}) }}" download>{{ 'dashboard.requests.export'|trans }}</a>
 </div>
 </div>
-
+{% include '@TollboothDashboard/_api_tabs.html.twig' %}
 <form class="sy-filters" method="get" action="{{ path('tollbooth_dashboard_requests', {group: group}) }}">
 <label class="sy-flt query"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" style="stroke: var(--sy-faint)" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle><path d="m9.5 9.5 3 3"></path></svg><span class="sy-sr">{{ 'dashboard.requests.filter'|trans }}</span><input type="text" name="q" value="{{ q }}" placeholder="consumer:acme-erp status:4xx duration:>100"></label>
 {% set endpoint_options = {} %}
@@ -75,7 +75,7 @@
 <div class="sy-kv">
 <span>{{ 'dashboard.requests.kv.id'|trans }}</span><span>{{ call.id }}</span>
 <span>{{ 'dashboard.requests.kv.received'|trans }}</span><span>{{ (call.occurredAt // 1000)|date('Y-m-d H:i:s', 'UTC') }}.{{ '%03d'|format(call.occurredAt % 1000) }} UTC</span>
-<span>{{ 'dashboard.requests.kv.consumer'|trans }}</span><span><a href="{{ path('tollbooth_dashboard_consumer', {group: group, consumer: call.consumerId}) }}">{{ call.consumerName }}{% if call.consumerId != call.consumerName %} · {{ call.consumerId }}{% endif %}</a> <a class="sy-mu" href="{{ path('tollbooth_dashboard_requests', {group: group, q: filter.with('consumer', ' ' in call.consumerName ? call.consumerId : call.consumerName)}) }}">{{ 'dashboard.requests.consumer_calls'|trans }}</a></span>
+<span>{{ 'dashboard.requests.kv.consumer'|trans }}</span><span><a href="{{ path('tollbooth_dashboard_consumer', {consumer: call.consumerId}) }}">{{ call.consumerName }}{% if call.consumerId != call.consumerName %} · {{ call.consumerId }}{% endif %}</a> <a class="sy-mu" href="{{ path('tollbooth_dashboard_requests', {group: group, q: filter.with('consumer', ' ' in call.consumerName ? call.consumerId : call.consumerName)}) }}">{{ 'dashboard.requests.consumer_calls'|trans }}</a></span>
 <span>{{ 'dashboard.requests.kv.client'|trans }}</span><span>{{ ('dashboard.auth.' ~ call.authMethod)|trans }}{% if call.ip %} · {{ call.ip }}{% endif %}</span>
 <span>{{ 'dashboard.requests.kv.endpoint'|trans }}</span>{% if ep %}<a href="{{ path('tollbooth_dashboard_endpoint', {group: group, name: ep.name}) }}">{{ ep.class|split('\\')|last }}</a>{% else %}<span>{{ call.endpoint }}</span>{% endif %}
 {% if call.responseSize is not null %}<span>{{ 'dashboard.requests.kv.size'|trans }}</span><span>{{ call.responseSize|sy_number }} B</span>{% endif %}

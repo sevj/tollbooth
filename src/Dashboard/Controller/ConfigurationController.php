@@ -38,9 +38,8 @@ final readonly class ConfigurationController
     ) {
     }
 
-    public function page(Request $request, string $group): Response
+    public function page(Request $request): Response
     {
-        $this->assertGroup($group);
         $keys = $this->keysPerPlan();
         $plans = [];
         if (null !== $this->plans) {
@@ -56,20 +55,46 @@ final readonly class ConfigurationController
         }
 
         return new Response($this->twig->render('@TollboothDashboard/configuration.html.twig', [
-            ...$this->shell->context($group, 'configuration'),
+            ...$this->shell->context(null, 'configuration'),
             'plans' => $plans,
             'rate_limited' => null !== $this->plans,
             'editable' => (bool) $this->plans?->editable(),
             'keys_listed' => $this->keys instanceof ListableApiKeyProviderInterface,
-            'sections' => $this->settings->sections($group),
+            'sections' => $this->settings->sections(),
             'saved' => $request->query->get('saved'),
             'deleted' => $request->query->get('deleted'),
         ]), headers: ['Cache-Control' => 'no-store']);
     }
 
-    public function create(Request $request, string $group): Response
+    /**
+     * The settings of one API: its group entry and the limits its endpoints add on top of the consumer's plan.
+     */
+    public function api(string $group): Response
     {
-        $plans = $this->editablePlans($group);
+        if (!$this->groups->has($group)) {
+            throw new NotFoundHttpException(\sprintf('No API "%s".', $group));
+        }
+        $limits = [];
+        foreach ($this->groups->endpoints($group) as $endpoint) {
+            foreach ($endpoint->limits as $limit) {
+                $limits[$limit['name']] ??= ['limit' => $limit, 'endpoints' => 0];
+                ++$limits[$limit['name']]['endpoints'];
+            }
+        }
+        ksort($limits);
+
+        return new Response($this->twig->render('@TollboothDashboard/api_configuration.html.twig', [
+            ...$this->shell->context($group, 'settings'),
+            'rows' => $this->settings->group($group),
+            'limits' => array_values($limits),
+            'endpoints' => \count($this->groups->endpoints($group)),
+            'default_plan' => $this->plans?->defaultPlan(),
+        ]), headers: ['Cache-Control' => 'no-store']);
+    }
+
+    public function create(Request $request): Response
+    {
+        $plans = $this->editablePlans();
         $form = PlanForm::empty([] === $plans->all());
         if ($request->isMethod('POST')) {
             $this->guard->check($request, 'plan_create');
@@ -77,16 +102,16 @@ final readonly class ConfigurationController
             if ($form->valid()) {
                 $plans->save($form->name, $form->limits, $form->default, $form->anonymous);
 
-                return $this->saved($group, $form->name);
+                return $this->saved($form->name);
             }
         }
 
-        return $this->form($group, $form, true);
+        return $this->form($form, true);
     }
 
-    public function edit(Request $request, string $group, string $plan): Response
+    public function edit(Request $request, string $plan): Response
     {
-        $plans = $this->editablePlans($group);
+        $plans = $this->editablePlans();
         $limits = $this->stored($plans, $plan);
         $form = PlanForm::of($plan, $limits, $plan === $plans->defaultPlan(), $plan === $plans->anonymousPlan());
         if ($request->isMethod('POST')) {
@@ -95,16 +120,16 @@ final readonly class ConfigurationController
             if ($form->valid()) {
                 $plans->save($plan, $form->limits, $form->default, $form->anonymous);
 
-                return $this->saved($group, $plan);
+                return $this->saved($plan);
             }
         }
 
-        return $this->form($group, $form, false);
+        return $this->form($form, false);
     }
 
-    public function delete(Request $request, string $group, string $plan): RedirectResponse
+    public function delete(Request $request, string $plan): RedirectResponse
     {
-        $plans = $this->editablePlans($group);
+        $plans = $this->editablePlans();
         $this->stored($plans, $plan);
         $this->guard->check($request, 'plan_delete', $plan);
         if (($this->keysPerPlan()[$plan] ?? 0) > 0 || \in_array($plan, [$plans->defaultPlan(), $plans->anonymousPlan()], true)) {
@@ -112,26 +137,25 @@ final readonly class ConfigurationController
         }
         $plans->remove($plan);
 
-        return new RedirectResponse($this->urls->generate(DashboardRouteProvider::CONFIGURATION, ['group' => $group, 'deleted' => $plan]).'#plans-title', 303);
+        return new RedirectResponse($this->urls->generate(DashboardRouteProvider::CONFIGURATION, ['deleted' => $plan]).'#plans-title', 303);
     }
 
-    private function form(string $group, PlanForm $form, bool $creating): Response
+    private function form(PlanForm $form, bool $creating): Response
     {
         return new Response($this->twig->render('@TollboothDashboard/plan_form.html.twig', [
-            ...$this->shell->context($group, 'configuration'),
+            ...$this->shell->context(null, 'configuration'),
             'form' => $form,
             'creating' => $creating,
         ]), $form->valid() ? 200 : 422, ['Cache-Control' => 'no-store']);
     }
 
-    private function saved(string $group, string $plan): RedirectResponse
+    private function saved(string $plan): RedirectResponse
     {
-        return new RedirectResponse($this->urls->generate(DashboardRouteProvider::CONFIGURATION, ['group' => $group, 'saved' => $plan]).'#plans-title', 303);
+        return new RedirectResponse($this->urls->generate(DashboardRouteProvider::CONFIGURATION, ['saved' => $plan]).'#plans-title', 303);
     }
 
-    private function editablePlans(string $group): Plans
+    private function editablePlans(): Plans
     {
-        $this->assertGroup($group);
         if (null === $this->plans || !$this->plans->editable()) {
             throw new NotFoundHttpException('Rate limit plans are edited from the dashboard only when tollbooth.rate_limit.doctrine_plans is enabled.');
         }
@@ -170,12 +194,5 @@ final readonly class ConfigurationController
         }
 
         return $counts;
-    }
-
-    private function assertGroup(string $group): void
-    {
-        if (!$this->groups->has($group)) {
-            throw new NotFoundHttpException(\sprintf('No endpoint belongs to the group "%s".', $group));
-        }
     }
 }

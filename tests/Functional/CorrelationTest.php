@@ -43,7 +43,7 @@ final class CorrelationTest extends FunctionalTestCase
 
     public function testNothingIsTheCauseOutsideAnApiCall(): void
     {
-        $this->client->request('GET', '/switchyard/tollbooth/default/requests');
+        $this->client->request('GET', '/switchyard/tollbooth/apis/default/requests');
         self::assertResponseIsSuccessful();
         self::assertSame([null], FakeWorkflows::$causes);
 
@@ -62,7 +62,7 @@ final class CorrelationTest extends FunctionalTestCase
         self::assertInstanceOf(TollboothReferenceResolver::class, $resolver);
         $resolved = $resolver->resolve(new ObjectReference('tollbooth', 'call', $call->id));
         self::assertNotNull($resolved);
-        self::assertSame('/switchyard/tollbooth/default/requests?call='.$call->id, $resolved->url);
+        self::assertSame('/switchyard/tollbooth/apis/default/requests?call='.$call->id, $resolved->url);
         self::assertSame('Tollbooth · GET /api/things/7 · ip:127.0.0.1', $resolved->label);
 
         self::assertNull($resolver->resolve(new ObjectReference('tollbooth', 'call', '0000000000000000000000000a')));
@@ -76,7 +76,7 @@ final class CorrelationTest extends FunctionalTestCase
         $call = $this->storage()->recent(new CallQuery())[0] ?? null;
         self::assertInstanceOf(CallRecord::class, $call);
 
-        $this->client->request('GET', '/switchyard/tollbooth/default/requests', ['q' => 'status:5xx', 'call' => $call->id], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $this->client->request('GET', '/switchyard/tollbooth/apis/default/requests', ['q' => 'status:5xx', 'call' => $call->id], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString('No call matches these filters.', $html);
@@ -86,7 +86,7 @@ final class CorrelationTest extends FunctionalTestCase
         self::assertStringContainsString('kino:screening:s1', $html);
         self::assertSame(1, substr_count($html, 'fluxx run run1'));
 
-        $this->client->request('GET', '/switchyard/tollbooth/default/requests', ['call' => $call->id], server: ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
+        $this->client->request('GET', '/switchyard/tollbooth/apis/default/requests', ['call' => $call->id], server: ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         self::assertStringContainsString('<span>Lancé</span>', (string) $this->client->getResponse()->getContent());
     }
 
@@ -94,7 +94,7 @@ final class CorrelationTest extends FunctionalTestCase
     {
         $id = $this->record(self::NOW * 1000, self::NOW * 1000, 'quiet');
 
-        $this->client->request('GET', '/switchyard/tollbooth/default/requests', ['call' => $id]);
+        $this->client->request('GET', '/switchyard/tollbooth/apis/default/requests', ['call' => $id]);
         self::assertResponseIsSuccessful();
         $html = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString('<span>'.$id.'</span>', $html);
@@ -119,7 +119,7 @@ final class CorrelationTest extends FunctionalTestCase
      */
     private function feed(string $after): array
     {
-        $this->client->request('GET', '/switchyard/tollbooth/default/requests/feed', ['after' => $after]);
+        $this->client->request('GET', '/switchyard/tollbooth/apis/default/requests/feed', ['after' => $after]);
         $feed = json_decode((string) $this->client->getResponse()->getContent(), true);
         self::assertIsArray($feed);
 

@@ -1,0 +1,42 @@
+{% extends '@TollboothDashboard/layout.html.twig' %}
+{% trans_default_domain 'tollbooth' %}
+
+{% set group = shell.group %}
+
+{% block title %}{{ 'dashboard.api.settings.title'|trans }} · {{ group }}{% endblock %}
+
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_apis') }}">{{ 'dashboard.apis.crumb'|trans }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.api.settings.crumb'|trans }}</span>{% endblock %}
+
+{% block body %}
+<div class="sy-head">
+<div>
+<h1>{{ group }}</h1>
+<div class="sub"><span class="sy-m">{{ shell.mount }}</span></div>
+</div>
+</div>
+{% include '@TollboothDashboard/_api_tabs.html.twig' %}
+
+<section class="sy-panel api-limits" aria-labelledby="limits-title">
+<div class="sy-ph">
+<h2 id="limits-title">{{ 'dashboard.api.settings.limits'|trans }}<span class="sy-m">{{ limits|length }}</span></h2>
+<a class="sy-btn sm" href="{{ path('tollbooth_dashboard_configuration') }}#plans-title">{{ 'dashboard.api.settings.plans'|trans }}</a>
+</div>
+<p class="panel-note">{{ (default_plan ? 'dashboard.api.settings.limits_explain_default' : 'dashboard.api.settings.limits_explain')|trans({'%plan%': default_plan}) }}</p>
+{% if limits is empty %}
+<div class="sy-empty">{{ 'dashboard.api.settings.no_limit'|trans }}</div>
+{% else %}
+<div class="sy-kv settings-kv">
+{% for item in limits %}<span class="sy-m">{{ item.limit.name }}</span><span>{% set limit = item.limit %}{% include '@TollboothDashboard/_limit.html.twig' %} <span class="sy-mu">· {{ 'dashboard.api.settings.on_endpoints'|trans({'%count%': item.endpoints, '%total%': endpoints}) }}</span></span>{% endfor %}
+</div>
+{% endif %}
+</section>
+
+<section class="sy-panel" aria-labelledby="settings-title">
+<div class="sy-ph"><h2 id="settings-title">{{ 'dashboard.api.settings.entries'|trans }}</h2></div>
+{% if rows is empty %}
+<div class="sy-empty">{{ 'dashboard.api.settings.defaults'|trans }}</div>
+{% else %}
+<div class="sy-kv settings-kv">{% for row in rows %}<span>{{ row.key }}</span><span>{{ row.value }}</span>{% endfor %}</div>
+{% endif %}
+</section>
+{% endblock %}

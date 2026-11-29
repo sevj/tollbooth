@@ -3,7 +3,7 @@
 
 {% block title %}{{ 'dashboard.map.title'|trans }} · {{ map.group }}{% endblock %}
 
-{% block crumbs %}{{ map.group }} <span class="slash">/</span> <span class="here">{{ 'dashboard.map.crumb'|trans }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_apis') }}">{{ 'dashboard.apis.crumb'|trans }}</a> <span class="slash">/</span> {{ map.group }} <span class="slash">/</span> <span class="here">{{ 'dashboard.map.crumb'|trans }}</span>{% endblock %}
 
 {% block toolbar %}
 {% if live %}
@@ -19,8 +19,8 @@
 {% set overview = map.overview %}
 <div class="sy-head">
 <div>
-<h1>{{ 'dashboard.map.title'|trans }}</h1>
-<div class="sub">{{ 'dashboard.map.count.endpoints'|trans({'%count%': map.endpointCount}) }} · {{ 'dashboard.map.count.resources'|trans({'%count%': map.resources|length}) }} · {{ 'dashboard.map.count.models'|trans({'%count%': map.models}) }} · {{ ('dashboard.envelope.' ~ map.envelope)|trans }}, {{ ('dashboard.case.' ~ map.case)|trans }}</div>
+<h1>{{ shell.group }}</h1>
+<div class="sub"><span class="sy-m">{{ shell.mount }}</span> · {{ 'dashboard.map.count.endpoints'|trans({'%count%': map.endpointCount}) }} · {{ 'dashboard.map.count.resources'|trans({'%count%': map.resources|length}) }} · {{ 'dashboard.map.count.models'|trans({'%count%': map.models}) }} · {{ ('dashboard.envelope.' ~ map.envelope)|trans }}, {{ ('dashboard.case.' ~ map.case)|trans }}</div>
 </div>
 <div class="sy-actions">
 {% if traffic %}
@@ -32,7 +32,7 @@
 <a class="sy-btn" href="{{ path('tollbooth_dashboard_map_mermaid', {group: map.group}) }}" download><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 1.5v8M3.5 6 7 9.5 10.5 6M2 12.5h10"></path></svg>{{ 'dashboard.map.export'|trans }}</a>
 </div>
 </div>
-
+{% include '@TollboothDashboard/_api_tabs.html.twig' %}
 {% if overview %}
 {% set calls_change = overview.callsChange %}
 {% set error_change = overview.errorRateChange %}
@@ -125,7 +125,7 @@
 {% for key, value in item.parameters %}
 {% set shown = value is same as('') ? '' : (key in ['calls', 'count'] ? value|sy_number : (key == 'rate' ? value ~ '%' : (key == 'p95' ? value ~ 'ms' : (key == 'increase' ? value ~ '%' : value)))) %}
 {% if key == 'consumers' and item.consumers is not empty %}
-{% set links = item.consumers|slice(0, 2)|map(c => '<a href="' ~ path('tollbooth_dashboard_consumer', {group: map.group, consumer: c.id})|e ~ '">' ~ c.label|e ~ '</a>')|join(', ') ~ (item.consumers|length > 2 ? ' +' ~ (item.consumers|length - 2) : '') %}
+{% set links = item.consumers|slice(0, 2)|map(c => '<a href="' ~ path('tollbooth_dashboard_consumer', {consumer: c.id})|e ~ '">' ~ c.label|e ~ '</a>')|join(', ') ~ (item.consumers|length > 2 ? ' +' ~ (item.consumers|length - 2) : '') %}
 {% set params = params|merge({'%consumers%': '<span class="v">' ~ links ~ '</span>'}) %}
 {% else %}
 {% set params = params|merge({('%' ~ key ~ '%'): '<span class="v">' ~ (shown|e) ~ '</span>'}) %}

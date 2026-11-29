@@ -1,11 +1,10 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
 
-{% set group = shell.group %}
 
 {% block title %}{{ 'dashboard.inbound.receptions'|trans }} · {{ 'dashboard.inbound.title'|trans }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_inbound', {group: group}) }}">{{ 'dashboard.inbound.crumb'|trans }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.inbound.receptions'|trans }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_inbound') }}">{{ 'dashboard.inbound.crumb'|trans }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.inbound.receptions'|trans }}</span>{% endblock %}
 
 {% block body %}
 <div class="sy-head">
