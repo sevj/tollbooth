@@ -36,6 +36,7 @@
         "tollbooth/tollbooth-bundle": "self.version"
     },
     "suggest": {
+        "dragonmantank/cron-expression": "For inbound expectations on a cron schedule (\"a file by 8:00 on weekdays\")",
         "league/flysystem": "To keep the raw contents of inbound receptions (tollbooth.inbound), and read partners' SFTP servers and buckets",
         "symfony/messenger": "To handle inbound receptions after the partner got its answer",
         "sevj/switchyard-contracts": "To link the API calls Tollbooth serves to the Fluxx workflows they start",
@@ -75,6 +76,7 @@
         "deptrac/deptrac": "^4.7",
         "doctrine/dbal": "^4.0",
         "doctrine/doctrine-bundle": "^2.13 || ^3.0",
+        "dragonmantank/cron-expression": "^3.4",
         "friendsofphp/php-cs-fixer": "^3.95",
         "league/flysystem": "^3.29",
         "phpstan/phpstan": "^2.3",

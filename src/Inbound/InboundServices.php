@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tollbooth\Inbound;
 
+use Cron\CronExpression;
 use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
@@ -13,13 +14,16 @@ use Symfony\Component\Console\Application;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Tollbooth\Core\Health\HealthCheckInterface;
 use Tollbooth\Core\Routing\RouteProviderInterface;
 use Tollbooth\Inbound\Command\PollCommand;
 use Tollbooth\Inbound\Command\PruneCommand;
 use Tollbooth\Inbound\Command\ReplayCommand;
 use Tollbooth\Inbound\Command\SetupCommand;
 use Tollbooth\Inbound\Doctrine\DoctrineReceptionStore;
+use Tollbooth\Inbound\Expectation\Expectations;
 use Tollbooth\Inbound\Files\FilePoller;
+use Tollbooth\Inbound\Health\InboundSourceCheck;
 use Tollbooth\Inbound\Mail\ImapConnector;
 use Tollbooth\Inbound\Mail\MailboxConnectorInterface;
 use Tollbooth\Inbound\Mail\MailboxPoller;
@@ -66,6 +70,14 @@ final class InboundServices
         $webhooks = [];
         $storages = [];
         foreach ($config['sources'] as $name => $source) {
+            if (null !== $source['expect']['schedule']) {
+                if (!class_exists(CronExpression::class)) {
+                    throw new \LogicException(\sprintf('The expectation of inbound source "%s" is a cron schedule: run "composer require dragonmantank/cron-expression".', $name));
+                }
+                if (!CronExpression::isValidExpression($source['expect']['schedule'])) {
+                    throw new \LogicException(\sprintf('The expectation of inbound source "%s" is not a valid cron expression: "%s".', $name, $source['expect']['schedule']));
+                }
+            }
             if (null !== $source['storage']) {
                 $storages[$source['storage']] = service($source['storage']);
             }
@@ -154,6 +166,14 @@ final class InboundServices
                 service('lock.factory')->nullOnInvalid(),
                 service('clock')->nullOnInvalid(),
             ]);
+
+        $services->set(Expectations::class)
+            ->args([service(ReceptionStoreInterface::class), service('clock')->nullOnInvalid()]);
+        foreach (array_keys($config['sources']) as $name) {
+            $services->set('tollbooth.inbound.check.'.$name, InboundSourceCheck::class)
+                ->args([$name, service(SourceRegistry::class), service(ReceptionStoreInterface::class), service(Expectations::class), service('clock')->nullOnInvalid()])
+                ->tag(HealthCheckInterface::TAG);
+        }
 
         if (interface_exists(RecurringTaskProviderInterface::class)) {
             $services->set(InboundRecurringTasks::class)

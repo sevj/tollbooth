@@ -48,6 +48,11 @@ of `README.md` for the definition of the public API.
   and its `reception` parameter the id, which the workflow reads with the public `Receptions` service
   (`get()` and `content()`). The reception records the run it started. Fluxx is never required: without
   it, only handlers are available.
+- Expectations per source: `expect: { every: 6 hours }`, or `expect: { schedule: '0 8 * * 1-5', grace: 30 minutes,
+  timezone: Europe/Paris }` for a file due by 8:00 on weekdays (needs `dragonmantank/cron-expression`), and
+  `credentials_expire_at` for the access a partner gave us. Each source gets a health check, `inbound.<source>`:
+  missed expectation, failed or stale polls, expiring access, a burst of refused deliveries, receptions to
+  replay. Through switchyard-kit they show on the suite's health page, where Flagman can alert on them.
 - Commands: `tollbooth:inbound:setup` creates the tables (`--dump-sql` for a migration),
   `tollbooth:inbound:replay <id>` handles a failed, quarantined or handled reception again from its kept
   original, `tollbooth:inbound:prune` deletes contents and receptions past their retention

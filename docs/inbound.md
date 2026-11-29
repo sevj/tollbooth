@@ -165,6 +165,34 @@ per source (Symfony Lock when the host has it), and records each poll for the he
 `tollbooth:inbound:prune` one at 04:00, so Headway runs them; without Headway, run the commands from a
 crontab.
 
+## Expectations and health
+
+Each source has a health check, `inbound.<source>`, on Tollbooth's health report, the Switchyard suite's
+health page and so in Flagman's rules. It reports the worst of:
+
+| Problem | Status |
+| --- | --- |
+| The expectation is missed after its grace | critical |
+| The expectation is late, within its grace | warning |
+| The last poll failed, or no poll for three `poll_every` periods | critical |
+| `credentials_expire_at` is past or within 7 days | critical |
+| `credentials_expire_at` is within 30 days | warning |
+| 5 or more deliveries refused in the last hour (a rotated secret?) | critical |
+| Receptions failed or quarantined in the last 24 h | warning |
+
+```yaml
+      carrier_acks:
+        expect: { schedule: '0 8 * * 1-5', grace: 30 minutes, timezone: Europe/Paris } # one file by 8:00 on weekdays
+        credentials_expire_at: '2027-03-31'                                            # the SSH key they gave us
+      payments:
+        expect: { every: 6 hours }                                                     # at least one event per 6 h
+```
+
+- `every`: at least one reception (duplicates count, refused ones do not) in each period since the last
+  one. Until the first one arrives, the source is late.
+- `schedule`: a cron expression (`dragonmantank/cron-expression`); a reception is due between two of its
+  times. One received after the time, but before the check, still counts.
+
 ## Retention
 
 `tollbooth:inbound:prune` deletes contents older than `retention.content`, then receptions older than

@@ -178,6 +178,7 @@ final class TestKernel extends Kernel implements CompilerPassInterface
                             'path' => '/hooks/carrier',
                             'verify' => ['type' => 'hmac', 'header' => 'X-Signature', 'secret' => 'carrier-secret', 'prefix' => 'sha256='],
                             'event_id' => 'id',
+                            'expect' => ['every' => '6 hours'],
                             'handler' => RecordingHandler::class,
                         ],
                         'payments' => [
@@ -196,6 +197,8 @@ final class TestKernel extends Kernel implements CompilerPassInterface
                             'path' => '/out',
                             'pattern' => 'orders_*.csv',
                             'after' => ['move_to' => '/archive'],
+                            'expect' => ['schedule' => '0 8 * * 1-5', 'grace' => '30 minutes', 'timezone' => 'Europe/Paris'],
+                            'credentials_expire_at' => '2026-12-05',
                             'handler' => RecordingHandler::class,
                         ],
                         'catalog' => [

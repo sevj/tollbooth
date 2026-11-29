@@ -8,7 +8,7 @@ namespace Tollbooth\Inbound;
  * @internal
  *
  * @phpstan-type VerifyConfig array{type: string, header: ?string, secret: ?string, algorithm: string, encoding: string, prefix: string, scheme: string, tolerance: int, service: ?string, allowed_ips: list<string>}
- * @phpstan-type SourceConfig array{channel: string, partner: ?string, path: ?string, storage: ?string, pattern: string, recursive: bool, stable_for: string, after: array{action: string, move_to: ?string}, poll_every: string, mailbox: array{dsn: ?string, folder: string}, from: list<string>, subject: ?string, attachments: ?string, verify: VerifyConfig, event_id: ?string, max_body_size: int, handler: ?string, workflow: ?string, retention: array{content: ?string, receptions: ?string}}
+ * @phpstan-type SourceConfig array{channel: string, partner: ?string, path: ?string, storage: ?string, pattern: string, recursive: bool, stable_for: string, after: array{action: string, move_to: ?string}, poll_every: string, expect: array{every: ?string, schedule: ?string, grace: string, timezone: string}, credentials_expire_at: ?string, mailbox: array{dsn: ?string, folder: string}, from: list<string>, subject: ?string, attachments: ?string, verify: VerifyConfig, event_id: ?string, max_body_size: int, handler: ?string, workflow: ?string, retention: array{content: ?string, receptions: ?string}}
  */
 final readonly class Source
 {
@@ -40,6 +40,11 @@ final readonly class Source
         public array $fromPatterns = [],
         public ?string $subjectPattern = null,
         public ?string $attachmentPattern = null,
+        public ?int $expectEvery = null,
+        public ?string $expectSchedule = null,
+        public int $expectGrace = 1800,
+        public string $timezone = 'UTC',
+        public ?\DateTimeImmutable $credentialsExpireAt = null,
     ) {
     }
 
@@ -72,6 +77,11 @@ final readonly class Source
             $config['from'],
             $config['subject'],
             $config['attachments'],
+            null === $config['expect']['every'] ? null : Duration::seconds($config['expect']['every']),
+            $config['expect']['schedule'],
+            Duration::seconds($config['expect']['grace']),
+            $config['expect']['timezone'],
+            null === $config['credentials_expire_at'] ? null : new \DateTimeImmutable($config['credentials_expire_at'], new \DateTimeZone('UTC')),
         );
     }
 
