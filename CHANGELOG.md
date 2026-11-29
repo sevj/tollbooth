@@ -30,6 +30,15 @@ of `README.md` for the definition of the public API.
   deleted, or left in place, where it is known by its path, size and date and read again only when it
   changes. The same content sent again under another name is a duplicate. One poll at a time per source
   (Symfony Lock).
+- Mailbox sources (`channel: mailbox`): Tollbooth reads an IMAP folder (`mailbox: { dsn:
+  'imaps://user:password@host:993', folder: INBOX }`) with its own small IMAP client, so no PHP
+  extension and no extra library. Mails can be filtered on the sender (`from: ['*@supplier.example']`,
+  a weak check since senders can be forged) and the subject (`subject: '/price list/i'`). With
+  `attachments: '*.csv'` each matching attachment becomes a reception, so the handler gets the CSV
+  itself; without it each whole mail does (`message/rfc822`). Mails are then moved to a folder (created
+  when missing; copy and delete on servers without MOVE), flagged as seen (`after: flag`, then only
+  unseen mails are read), deleted, or left and known by their `Message-ID`. `MailMessage::parse()` gives
+  handlers the headers, text and attachments of a kept mail.
 - `tollbooth:inbound:poll [source] [--limit=100]` reads the polled sources and records each poll
   (found, received, error) for the health checks. With switchyard-contracts installed, each polled
   source is a recurring task on its own `poll_every` (5 minutes by default), and the nightly prune too,

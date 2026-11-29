@@ -8,7 +8,7 @@ namespace Tollbooth\Inbound;
  * @internal
  *
  * @phpstan-type VerifyConfig array{type: string, header: ?string, secret: ?string, algorithm: string, encoding: string, prefix: string, scheme: string, tolerance: int, service: ?string, allowed_ips: list<string>}
- * @phpstan-type SourceConfig array{channel: string, partner: ?string, path: ?string, storage: ?string, pattern: string, recursive: bool, stable_for: string, after: array{action: string, move_to: ?string}, poll_every: string, verify: VerifyConfig, event_id: ?string, max_body_size: int, handler: ?string, workflow: ?string, retention: array{content: ?string, receptions: ?string}}
+ * @phpstan-type SourceConfig array{channel: string, partner: ?string, path: ?string, storage: ?string, pattern: string, recursive: bool, stable_for: string, after: array{action: string, move_to: ?string}, poll_every: string, mailbox: array{dsn: ?string, folder: string}, from: list<string>, subject: ?string, attachments: ?string, verify: VerifyConfig, event_id: ?string, max_body_size: int, handler: ?string, workflow: ?string, retention: array{content: ?string, receptions: ?string}}
  */
 final readonly class Source
 {
@@ -34,6 +34,12 @@ final readonly class Source
         public string $afterAction = 'leave',
         public ?string $moveTo = null,
         public string $pollEvery = '5 minutes',
+        public ?string $mailboxDsn = null,
+        public string $folder = 'INBOX',
+        /** @var list<string> */
+        public array $fromPatterns = [],
+        public ?string $subjectPattern = null,
+        public ?string $attachmentPattern = null,
     ) {
     }
 
@@ -61,6 +67,11 @@ final readonly class Source
             $config['after']['action'],
             $config['after']['move_to'],
             $config['poll_every'],
+            $config['mailbox']['dsn'],
+            $config['mailbox']['folder'],
+            $config['from'],
+            $config['subject'],
+            $config['attachments'],
         );
     }
 

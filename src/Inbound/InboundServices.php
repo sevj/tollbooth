@@ -19,6 +19,9 @@ use Tollbooth\Inbound\Command\ReplayCommand;
 use Tollbooth\Inbound\Command\SetupCommand;
 use Tollbooth\Inbound\Doctrine\DoctrineReceptionStore;
 use Tollbooth\Inbound\Files\FilePoller;
+use Tollbooth\Inbound\Mail\ImapConnector;
+use Tollbooth\Inbound\Mail\MailboxConnectorInterface;
+use Tollbooth\Inbound\Mail\MailboxPoller;
 use Tollbooth\Inbound\Messenger\HandleReceptionHandler;
 use Tollbooth\Inbound\Storage\ContentStoreInterface;
 use Tollbooth\Inbound\Storage\FlysystemContentStore;
@@ -129,10 +132,14 @@ final class InboundServices
 
         $services->set(FilePoller::class)
             ->args([service_locator($storages), service(Receiver::class), service(ReceptionStoreInterface::class), service('clock')->nullOnInvalid()]);
+        $services->set(ImapConnector::class);
+        $services->alias(MailboxConnectorInterface::class, ImapConnector::class);
+        $services->set(MailboxPoller::class)
+            ->args([service(MailboxConnectorInterface::class), service(Receiver::class), service(ReceptionStoreInterface::class)]);
         $services->set(Polling::class)
             ->args([
                 service(SourceRegistry::class),
-                [Channel::Files->value => service(FilePoller::class)],
+                [Channel::Files->value => service(FilePoller::class), Channel::Mailbox->value => service(MailboxPoller::class)],
                 service(ReceptionStoreInterface::class),
                 service('lock.factory')->nullOnInvalid(),
                 service('clock')->nullOnInvalid(),

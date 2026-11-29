@@ -16,17 +16,21 @@ use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\SecurityBundle\SecurityBundle;
 use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Tollbooth\Inbound\Mail\MailboxConnectorInterface;
 use Tollbooth\Tests\Fixtures\Correlation\FakeWorkflows;
+use Tollbooth\Tests\Fixtures\Inbound\FakeMailboxConnector;
 use Tollbooth\Tests\Fixtures\Inbound\RecordingHandler;
 use Tollbooth\TollboothBundle;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
-final class TestKernel extends Kernel
+final class TestKernel extends Kernel implements CompilerPassInterface
 {
     use MicroKernelTrait;
 
@@ -200,6 +204,22 @@ final class TestKernel extends Kernel
                             'stable_for' => '5 minutes',
                             'handler' => RecordingHandler::class,
                         ],
+                        'prices' => [
+                            'channel' => 'mailbox',
+                            'partner' => 'supplier',
+                            'mailbox' => 'imaps://prices%40us.test:secret@imap.test',
+                            'from' => ['*@supplier.example'],
+                            'subject' => '/price list/i',
+                            'attachments' => '*.csv',
+                            'after' => ['move_to' => 'Processed'],
+                            'handler' => RecordingHandler::class,
+                        ],
+                        'support' => [
+                            'channel' => 'mailbox',
+                            'mailbox' => ['dsn' => 'imaps://support:secret@imap.test', 'folder' => 'Support'],
+                            'after' => 'flag',
+                            'handler' => RecordingHandler::class,
+                        ],
                     ],
                 ],
             ],
@@ -290,6 +310,14 @@ final class TestKernel extends Kernel
     public static function monitoringDatabase(): string
     {
         return sys_get_temp_dir().'/tollbooth-tests/monitoring.sqlite';
+    }
+
+    public function process(ContainerBuilder $container): void
+    {
+        if ('inbound' === $this->environment) {
+            $container->register(FakeMailboxConnector::class, FakeMailboxConnector::class);
+            $container->setAlias(MailboxConnectorInterface::class, FakeMailboxConnector::class);
+        }
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void
