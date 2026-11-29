@@ -101,6 +101,32 @@ final class InboundDashboardTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    #[Test]
+    public function eachPartnerGetsAnInboundSectionOnTheSuitePartnerPage(): void
+    {
+        if (!class_exists(\Switchyard\Kit\Partner\PartnerDirectory::class)) {
+            self::markTestSkipped('The partner pages come with switchyard-kit 1.3.');
+        }
+        RecordingHandler::$failing = true;
+        $this->carrier('{"id":"evt_p1"}');
+        RecordingHandler::$failing = false;
+
+        $this->client->request('GET', '/switchyard/partners', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertResponseIsSuccessful();
+        $html = (string) $this->client->getResponse()->getContent();
+        foreach (['carrier', 'bank', 'supplier', 'warehouse'] as $partner) {
+            self::assertStringContainsString('/switchyard/partners/'.$partner, $html, $partner);
+        }
+
+        $this->client->request('GET', '/switchyard/partners/carrier', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertResponseIsSuccessful();
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Inbound', $html);
+        self::assertStringContainsString('carrier (webhook)', $html);
+        self::assertStringContainsString('carrier · 1 reception failed or quarantined in the last 24 h, to replay.', $html);
+        self::assertStringContainsString('/switchyard/tollbooth/default/inbound/sources/carrier', $html);
+    }
+
     private function carrier(string $body): void
     {
         $this->client->request('POST', '/hooks/carrier', server: ['HTTP_X_SIGNATURE' => 'sha256='.hash_hmac('sha256', $body, 'carrier-secret')], content: $body);

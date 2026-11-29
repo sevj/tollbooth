@@ -81,7 +81,7 @@
         "league/flysystem": "^3.29",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^12.4 || ^13.4",
-        "sevj/switchyard-contracts": "^1.0",
+        "sevj/switchyard-contracts": "^1.2",
         "symfony/browser-kit": "^7.4 || ^8.0",
         "symfony/clock": "^7.4 || ^8.0",
         "symfony/messenger": "^7.4 || ^8.0",

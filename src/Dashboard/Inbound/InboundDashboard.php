@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tollbooth\Dashboard\Inbound;
 
+use Switchyard\Contracts\Partner\PartnerSectionProviderInterface;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
 use Switchyard\Ui\Form\FormGuard;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -57,6 +58,12 @@ final class InboundDashboard
             ])
             ->public()
             ->tag('controller.service_arguments');
+
+        if (interface_exists(PartnerSectionProviderInterface::class)) {
+            $services->set(InboundPartnerSection::class)
+                ->args([service(SourceRegistry::class), service(InboundBoard::class), service(GroupCatalog::class), service('router'), service('translator')->nullOnInvalid()])
+                ->tag('switchyard.partner_section_provider');
+        }
 
         if (interface_exists(ObjectReferenceResolverInterface::class)) {
             $services->set(InboundReferenceResolver::class)

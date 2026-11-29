@@ -8,6 +8,12 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Added
+- An "Inbound" section on the Switchyard suite's partner page (switchyard-kit 1.3 and
+  switchyard-contracts 1.2): for each partner key, its sources with their channel, what arrived in the
+  last 24 h, the last reception, what is left to replay, and each source's problems, linking to the
+  inbound screens. A source's `partner` key is the one the other products use.
+
 ## [0.30.0] - 2026-11-29
 
 The inbound module: what partners send outside your APIs. It is off by default; nothing changes for an
