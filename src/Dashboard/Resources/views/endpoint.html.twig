@@ -46,15 +46,7 @@
 </div>
 {% include '@TollboothDashboard/_api_tabs.html.twig' %}
 {% if stats %}
-{% set p50 = stats.percentile(0.5) %}
-{% set p95 = stats.percentile(0.95) %}
-<div class="sy-stats">
-<div class="sy-stat"><div class="sy-th">{{ 'dashboard.endpoint.kpi.calls'|trans({'%range%': range.value}) }}</div><div class="v">{{ stats.calls|sy_number }}</div></div>
-<div class="sy-stat"><div class="sy-th">p50</div><div class="v">{% if p50 is not null %}{{ p50|round }}<small>ms</small>{% else %}—{% endif %}</div></div>
-<div class="sy-stat"><div class="sy-th">p95</div><div class="v">{% if p95 is not null %}{{ p95|round }}<small>ms</small>{% else %}—{% endif %}</div></div>
-<div class="sy-stat"><div class="sy-th">{{ 'dashboard.endpoint.kpi.errors'|trans }}</div><div class="v{% if stats.errorRate > 0.01 %} bad{% endif %}">{{ stats.errorRate|sy_percent(1) }}</div></div>
-<div class="sy-stat"><div class="sy-th">{{ 'dashboard.endpoint.kpi.throttled'|trans }}</div><div class="v">{{ stats.throttled|sy_number }}</div></div>
-</div>
+{% include '@TollboothDashboard/_traffic_kpis.html.twig' with {traffic: page.traffic, range: range} only %}
 {% endif %}
 
 <section class="sy-panel" aria-labelledby="pipeline-title">
@@ -153,67 +145,7 @@
 
 {% if stats %}
 <div class="sy-cols" role="tabpanel" id="pane-stats" aria-labelledby="tab-stats" hidden>
-<div class="sy-col" style="flex: 1 1 440px">
-{% set chart = page.latencyChart %}
-<section class="sy-panel" aria-labelledby="latency-title">
-<div class="sy-ph"><h2 id="latency-title">{{ 'dashboard.endpoint.latency'|trans }}</h2><span class="key"><span style="color: var(--sy-neutral)"><i style="background: var(--sy-neutral)"></i>p50</span><span style="color: var(--sy-accent)"><i style="background: var(--sy-accent)"></i>p95</span></span></div>
-<div class="chart">
-<div class="axis"><span>{{ chart.max }}</span><span>{{ (chart.max * 2 / 3)|round }}</span><span>{{ (chart.max / 3)|round }}</span><span>0</span></div>
-<div style="flex: 1; min-width: 0">
-<svg width="100%" height="150" viewBox="0 0 300 150" preserveAspectRatio="none" role="img" aria-label="{{ 'dashboard.endpoint.latency_label'|trans({'%range%': range.value}) }}">
-<path d="M0 0.5H300M0 50H300M0 100H300M0 149.5H300" style="stroke: var(--sy-line-soft)" stroke-width="1" vector-effect="non-scaling-stroke"></path>
-<polyline points="{{ chart.p95 }}" fill="none" style="stroke: var(--sy-accent)" stroke-width="1.8" vector-effect="non-scaling-stroke"></polyline>
-<polyline points="{{ chart.p50 }}" fill="none" style="stroke: var(--sy-neutral)" stroke-width="1.8" vector-effect="non-scaling-stroke"></polyline>
-</svg>
-<div class="xs"><span>−{{ range.value }}</span><span>{{ 'dashboard.endpoint.now'|trans }}</span></div>
-</div>
-</div>
-</section>
-
-<section class="sy-panel" aria-labelledby="status-title">
-<div class="sy-ph"><h2 id="status-title">{{ 'dashboard.endpoint.status_codes'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.endpoint.calls'|trans({'%count%': page.statuses|reduce((a, b) => a + b, 0)}) }}</span></div>
-{% set slices = page.statusSlices %}
-{% if slices is empty %}
-<div class="sy-empty">{{ 'dashboard.endpoint.no_calls'|trans }}</div>
-{% else %}
-<div style="padding: 18px 20px">
-<div class="split" role="img" aria-label="{% for slice in slices %}{{ slice.label }} {{ slice.share|sy_percent(1) }}{% if not loop.last %}, {% endif %}{% endfor %}">
-{% for slice in slices %}<div class="{{ slice.tone }}" style="flex: {{ slice.calls }}"></div>{% endfor %}
-</div>
-<div class="split-legend">
-{% for slice in slices %}<i class="{{ slice.tone }}"></i><span>{{ slice.label }}{% if slice.codes|length == 1 %} {{ tb_status_text(slice.codes[0]) }}{% endif %}</span><span class="sy-mu">{{ slice.calls|sy_number }}</span>{% endfor %}
-</div>
-</div>
-{% endif %}
-</section>
-</div>
-
-<div class="sy-col" style="flex: 1 1 440px">
-<section class="sy-panel" aria-labelledby="consumers-title">
-<div class="sy-ph"><h2 id="consumers-title">{{ 'dashboard.endpoint.top_consumers'|trans }}</h2></div>
-{% if page.consumers is empty %}
-<div class="sy-empty">{{ 'dashboard.endpoint.no_calls'|trans }}</div>
-{% else %}
-{% set top = page.consumers|first.calls %}
-<div class="bars">
-{% for consumer in page.consumers %}
-<div><div class="line"><a href="{{ path('tollbooth_dashboard_consumer', {consumer: consumer.key}) }}">{{ consumer.label }}</a><span class="sy-mu">{{ consumer.calls|sy_number }}</span></div><div class="track"><div class="fill" style="width: {{ (consumer.calls / max(top, 1) * 100)|round(1) }}%"></div></div></div>
-{% endfor %}
-</div>
-{% endif %}
-</section>
-
-<section class="sy-panel" aria-labelledby="errors-title">
-<div class="sy-ph"><h2 id="errors-title">{{ 'dashboard.endpoint.recent_errors'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.endpoint.grouped'|trans }}</span></div>
-{% if page.errors is empty %}
-<div class="sy-empty"><span class="sy-dot ok"></span> {{ 'dashboard.endpoint.no_errors'|trans({'%range%': range.value}) }}</div>
-{% else %}
-{% for error in page.errors %}
-<div class="err"><span class="code-tag {{ error.status == 429 ? 'warn' : 'bad' }}">{{ error.status }}</span><div style="flex: 1; min-width: 0"><div class="msg">{{ error.error ?? tb_status_text(error.status) }}</div><div class="sub">×{{ error.calls|sy_number }} · {{ 'dashboard.endpoint.consumers'|trans({'%count%': error.consumers}) }} · {% set ago = sy_ago(error.lastSeenAt) %}{{ ("dashboard.ago." ~ ago.unit)|trans({"%count%": ago.count}) }}</div></div></div>
-{% endfor %}
-{% endif %}
-</section>
-</div>
+{% include '@TollboothDashboard/_traffic_panels.html.twig' with {traffic: page.traffic, range: range} only %}
 </div>
 {% else %}
 <section class="sy-panel"><div class="sy-empty">{{ 'dashboard.map.no_monitoring'|trans }}</div></section>

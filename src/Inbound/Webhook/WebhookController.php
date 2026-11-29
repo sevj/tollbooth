@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Tollbooth\Core\Http\WebhookRequest;
 use Tollbooth\Inbound\Channel;
 use Tollbooth\Inbound\Receiver;
 use Tollbooth\Inbound\ReceptionState;
@@ -35,11 +36,13 @@ final readonly class WebhookController
             return new JsonResponse(['error' => 'unknown source'], Response::HTTP_NOT_FOUND);
         }
         $source = $this->sources->get($_tollbooth_source);
+        WebhookRequest::mark($request, $source->name, $source->partner, $source->verify['type']);
         $body = $request->getContent();
         $metadata = $this->metadata($source, $request);
 
         if (\strlen($body) > $source->maxBodySize) {
             $this->receiver->reject($source, \strlen($body), 'body too large', $metadata);
+            WebhookRequest::refuse($request, 'body too large');
 
             return new JsonResponse(['error' => 'body too large'], Response::HTTP_REQUEST_ENTITY_TOO_LARGE);
         }
@@ -47,6 +50,7 @@ final readonly class WebhookController
         $refusal = $this->verification->refusal($source, $request, ($this->clock?->now() ?? new \DateTimeImmutable())->getTimestamp());
         if (null !== $refusal) {
             $this->receiver->reject($source, \strlen($body), $refusal, $metadata);
+            WebhookRequest::refuse($request, $refusal);
 
             return new JsonResponse(['error' => 'verification failed'], 'address not allowed' === $refusal ? Response::HTTP_FORBIDDEN : Response::HTTP_UNAUTHORIZED);
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tollbooth\Dashboard\Controller;
 
+use Psr\Clock\ClockInterface;
 use Switchyard\Ui\Form\FormGuard;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,6 +19,10 @@ use Tollbooth\Dashboard\Inbound\ContentPreview;
 use Tollbooth\Dashboard\Inbound\InboundBoard;
 use Tollbooth\Dashboard\Requests\StartedObjects;
 use Tollbooth\Dashboard\Shell;
+use Tollbooth\Dashboard\Traffic\Range;
+use Tollbooth\Dashboard\Traffic\TrafficPanel;
+use Tollbooth\Dashboard\Traffic\TrafficReader;
+use Tollbooth\Dashboard\Traffic\Window;
 use Tollbooth\Inbound\Channel;
 use Tollbooth\Inbound\Polling;
 use Tollbooth\Inbound\Reception;
@@ -26,6 +31,9 @@ use Tollbooth\Inbound\ReceptionQuery;
 use Tollbooth\Inbound\Receptions;
 use Tollbooth\Inbound\ReceptionState;
 use Tollbooth\Inbound\ReceptionStoreInterface;
+use Tollbooth\Monitoring\CallBreakdownInterface;
+use Tollbooth\Monitoring\CallQuery;
+use Tollbooth\Monitoring\CallRecord;
 use Twig\Environment;
 
 /**
@@ -46,6 +54,9 @@ final readonly class InboundController
         private Environment $twig,
         private UrlGeneratorInterface $urls,
         private ?TokenStorageInterface $tokens = null,
+        private ?TrafficReader $traffic = null,
+        private ?CallBreakdownInterface $breakdown = null,
+        private ?ClockInterface $clock = null,
     ) {
     }
 
@@ -67,12 +78,41 @@ final readonly class InboundController
     public function source(Request $request, string $source): Response
     {
         $row = $this->board->source($source) ?? throw new NotFoundHttpException(\sprintf('No inbound source "%s".', $source));
+        $range = Range::fromQuery($request->query->get('range'));
+        $webhook = Channel::Webhook === $row['source']->channel;
 
         return $this->render('inbound_source.html.twig', [
             'row' => $row,
             'receptions' => $this->store->find(new ReceptionQuery($source, limit: 30)),
             'polled' => $request->query->get('polled'),
+            'range' => $range,
+            'ranges' => Range::cases(),
+            // The calls a webhook received, read from the monitoring as an endpoint's are.
+            'monitored' => $webhook && null !== $this->traffic,
+            'traffic' => $webhook ? $this->traffic($source, $range) : null,
+            'calls' => $webhook && null !== $this->traffic ? $this->traffic->recent($this->window($range), CallRecord::WEBHOOKS, $source, 20) : [],
         ]);
+    }
+
+    private function traffic(string $source, Range $range): ?TrafficPanel
+    {
+        if (null === $this->traffic) {
+            return null;
+        }
+        $window = $this->window($range);
+        $filter = new CallQuery(endpoint: $source, group: CallRecord::WEBHOOKS);
+
+        return new TrafficPanel(
+            $this->traffic->total($window, CallRecord::WEBHOOKS, $source),
+            $this->breakdown?->statuses($window->from, $window->to, $filter) ?? [],
+            $this->traffic->buckets($window, $range->buckets(), CallRecord::WEBHOOKS, $source),
+            errors: $this->breakdown?->errors($window->from, $window->to, $filter, 6) ?? [],
+        );
+    }
+
+    private function window(Range $range): Window
+    {
+        return Window::ending(($this->clock?->now() ?? new \DateTimeImmutable())->getTimestamp(), $range);
     }
 
     public function receptions(Request $request): Response

@@ -12,12 +12,14 @@ use Tollbooth\Dashboard\Access\DashboardAccess;
 use Tollbooth\Dashboard\Controller\InboundController;
 use Tollbooth\Dashboard\Requests\StartedObjects;
 use Tollbooth\Dashboard\Shell;
+use Tollbooth\Dashboard\Traffic\TrafficReader;
 use Tollbooth\Inbound\Expectation\Expectations;
 use Tollbooth\Inbound\Polling;
 use Tollbooth\Inbound\ReceptionHandling;
 use Tollbooth\Inbound\Receptions;
 use Tollbooth\Inbound\ReceptionStoreInterface;
 use Tollbooth\Inbound\SourceRegistry;
+use Tollbooth\Monitoring\CallBreakdownInterface;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
@@ -53,6 +55,9 @@ final class InboundDashboard
                 service('twig'),
                 service('router'),
                 service('security.token_storage')->nullOnInvalid(),
+                service(TrafficReader::class)->nullOnInvalid(),
+                service(CallBreakdownInterface::class)->nullOnInvalid(),
+                service('clock')->nullOnInvalid(),
             ])
             ->public()
             ->tag('controller.service_arguments');

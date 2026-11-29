@@ -14,6 +14,11 @@ of `README.md` for the definition of the public API.
   source (path, partner, verify, event id, expectation, body size, retention, outcomes), with the same
   defaults and checks and `%env()%` placeholders. The source is named after the class unless `name:` is
   given. A name or a path taken twice fails the build. See `docs/inbound.md`.
+- With monitoring on, every call to a webhook is recorded as an API call is, refusals included (401, 403,
+  413), under the group `CallRecord::WEBHOOKS`. A query that names no group still reads the API calls
+  only. The page of a webhook source shows the same figures as an endpoint page (calls, p50, p95, error
+  rate, refused) and a Statistics tab with the latency, status codes, refusals and latest calls. The
+  endpoint page and the webhook page draw them with the same components.
 
 ### Changed
 - The requests screen shows the suite's live indicator (switchyard-ui `sy_live()`, needs switchyard-ui

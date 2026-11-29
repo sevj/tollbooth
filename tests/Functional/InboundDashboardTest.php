@@ -11,6 +11,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Tollbooth\Inbound\ReceptionQuery;
 use Tollbooth\Inbound\ReceptionState;
 use Tollbooth\Inbound\ReceptionStoreInterface;
+use Tollbooth\Monitoring\Doctrine\DoctrineCallStorage;
 use Tollbooth\Tests\Fixtures\Inbound\RecordingHandler;
 use Tollbooth\Tests\Fixtures\TestKernel;
 
@@ -25,6 +26,9 @@ final class InboundDashboardTest extends FunctionalTestCase
         RecordingHandler::$failing = false;
         $this->client = self::createClient(['environment' => 'inbound', 'debug' => false]);
         $this->store()->setup();
+        $calls = self::getContainer()->get(DoctrineCallStorage::class);
+        self::assertInstanceOf(DoctrineCallStorage::class, $calls);
+        $calls->setup();
     }
 
     #[Test]
@@ -125,6 +129,27 @@ final class InboundDashboardTest extends FunctionalTestCase
         self::assertStringContainsString('carrier (webhook)', $html);
         self::assertStringContainsString('carrier · 1 reception failed or quarantined in the last 24 h, to replay.', $html);
         self::assertStringContainsString('/switchyard/tollbooth/inbound/sources/carrier', $html);
+    }
+
+    #[Test]
+    public function aWebhookPageShowsItsCallsAsAnEndpointPageDoes(): void
+    {
+        $this->carrier('{"id":"evt_s1"}');
+        $this->client->request('POST', '/hooks/carrier', server: ['HTTP_X_SIGNATURE' => 'sha256=forged'], content: '{"id":"evt_s2"}');
+
+        $this->client->request('GET', '/switchyard/tollbooth/inbound/sources/carrier?range=1h', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertResponseIsSuccessful();
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('id="tab-stats"', $html);
+        self::assertMatchesRegularExpression('#Calls 1h</div><div class="v">2</div>#', $html);
+        self::assertMatchesRegularExpression('#Refused</div><div class="v bad">1</div>#', $html);
+        self::assertStringContainsString('Latest calls', $html);
+        self::assertStringContainsString('signature mismatch', $html);
+        self::assertStringNotContainsString('Top consumers', $html);
+
+        $this->client->request('GET', '/switchyard/tollbooth/inbound/sources/warehouse');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('id="tab-stats"', (string) $this->client->getResponse()->getContent());
     }
 
     private function carrier(string $body): void

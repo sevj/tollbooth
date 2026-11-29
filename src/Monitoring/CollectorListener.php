@@ -15,6 +15,7 @@ use Tollbooth\Auth\AccessListener;
 use Tollbooth\Auth\Consumer;
 use Tollbooth\Core\Http\EndpointRequest;
 use Tollbooth\Core\Http\TimingListener;
+use Tollbooth\Core\Http\WebhookRequest;
 
 /**
  * @internal
@@ -32,13 +33,15 @@ final readonly class CollectorListener
     public function __invoke(TerminateEvent $event): void
     {
         $request = $event->getRequest();
-        if (!EndpointRequest::isEndpoint($request)) {
+        $webhook = WebhookRequest::of($request);
+        if (null === $webhook && !EndpointRequest::isEndpoint($request)) {
             return;
         }
 
         $now = $this->clock?->now() ?? new \DateTimeImmutable();
         try {
-            $this->recorder->record($this->call($request, $event->getResponse(), (int) $now->format('Uv')));
+            $occurredAt = (int) $now->format('Uv');
+            $this->recorder->record(null === $webhook ? $this->call($request, $event->getResponse(), $occurredAt) : $this->webhookCall($request, $event->getResponse(), $occurredAt, $webhook));
         } catch (\Throwable $exception) {
             $this->logger?->error('Tollbooth could not record an API call: {message}', ['message' => $exception->getMessage(), 'exception' => $exception]);
 
@@ -79,6 +82,31 @@ final readonly class CollectorListener
             error: $response->getStatusCode() >= 400 ? EndpointRequest::error($request) : null,
             steps: EndpointRequest::timings($request),
             limiters: RateLimitHeaders::parse($response->headers->get('RateLimit-Policy'), $response->headers->get('RateLimit')),
+        );
+    }
+
+    /**
+     * A call to a webhook source: the source is its endpoint, the partner its consumer.
+     *
+     * @param array{source: string, partner: string, verification: string, refusal: ?string} $webhook
+     */
+    private function webhookCall(Request $request, Response $response, int $occurredAt, array $webhook): CallRecord
+    {
+        return new CallRecord(
+            id: CallRecord::newId($occurredAt),
+            occurredAt: $occurredAt,
+            endpoint: $webhook['source'],
+            group: CallRecord::WEBHOOKS,
+            method: $request->getMethod(),
+            path: $request->getPathInfo(),
+            status: $response->getStatusCode(),
+            duration: $this->duration($request),
+            consumerId: 'partner:'.$webhook['partner'],
+            consumerName: $webhook['partner'],
+            authMethod: $webhook['verification'],
+            ip: $request->getClientIp(),
+            responseSize: \strlen((string) $response->getContent()),
+            error: $webhook['refusal'],
         );
     }
 

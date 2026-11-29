@@ -171,6 +171,8 @@ final class TestKernel extends Kernel implements CompilerPassInterface
             'inbound' => [
                 'path_prefix' => '/api',
                 'auth' => $open,
+                // The calls of webhooks are counted like API calls.
+                'monitoring' => ['enabled' => true, 'connection' => 'tollbooth.test_connection', 'auto_maintenance' => false],
                 'inbound' => [
                     'enabled' => true,
                     'connection' => 'tollbooth.test_connection',

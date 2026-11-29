@@ -1,0 +1,16 @@
+{% trans_default_domain 'tollbooth' %}
+{# The traffic figures of an endpoint or a webhook source: traffic (TrafficPanel), range, webhook. #}
+{% set p50 = traffic.stats.percentile(0.5) %}
+{% set p95 = traffic.stats.percentile(0.95) %}
+<div class="sy-stats">
+<div class="sy-stat"><div class="sy-th">{{ 'dashboard.endpoint.kpi.calls'|trans({'%range%': range.value}) }}</div><div class="v">{{ traffic.stats.calls|sy_number }}</div></div>
+<div class="sy-stat"><div class="sy-th">p50</div><div class="v">{% if p50 is not null %}{{ p50|round }}<small>ms</small>{% else %}—{% endif %}</div></div>
+<div class="sy-stat"><div class="sy-th">p95</div><div class="v">{% if p95 is not null %}{{ p95|round }}<small>ms</small>{% else %}—{% endif %}</div></div>
+<div class="sy-stat"><div class="sy-th">{{ 'dashboard.endpoint.kpi.errors'|trans }}</div><div class="v{% if traffic.stats.errorRate > 0.01 %} bad{% endif %}">{{ traffic.stats.errorRate|sy_percent(1) }}</div></div>
+{% if webhook ?? false %}
+{% set refused = traffic.statuses|filter((calls, status) => status >= 400)|reduce((sum, calls) => sum + calls, 0) %}
+<div class="sy-stat"><div class="sy-th">{{ 'dashboard.inbound.kpi.refused'|trans }}</div><div class="v{% if refused > 0 %} bad{% endif %}">{{ refused|sy_number }}</div></div>
+{% else %}
+<div class="sy-stat"><div class="sy-th">{{ 'dashboard.endpoint.kpi.throttled'|trans }}</div><div class="v">{{ traffic.stats.throttled|sy_number }}</div></div>
+{% endif %}
+</div>

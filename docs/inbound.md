@@ -128,6 +128,11 @@ OpenAPI. In order:
 Headers are kept, except `Authorization`, `Cookie`, `Proxy-Authorization`, `X-Api-Key` and the signature
 header, which read `[redacted]`.
 
+With [monitoring](monitoring.md#webhook-calls) enabled, every call is counted as an API call is, refusals
+included. The page of a webhook source then has the figures of an endpoint page (calls, p50, p95, error
+rate, refused calls over the chosen range) and a **Statistics** tab with the latency, the status codes,
+the refusals grouped by reason and the latest calls.
+
 ### Declaring a webhook on its handler
 
 A webhook can also be declared where it is handled, as an API endpoint is with `#[Endpoint]`: put

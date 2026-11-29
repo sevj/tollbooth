@@ -115,6 +115,21 @@ dashboard:
       slow: p95 %p95%, en hausse de %increase% sur les 7 derniers jours
       open: Voir l'endpoint
   inbound:
+    no_monitoring: Les appels de ce webhook sont comptés une fois tollbooth.monitoring activé.
+    kpi:
+      refused: Refusés
+    tabs:
+      label: Vues du webhook
+      overview: Vue d'ensemble
+    calls:
+      title: Derniers appels
+      latest: '{0}aucun|{1}le dernier|]1,Inf[les %count% derniers'
+      col:
+        at: Reçu à (UTC)
+        status: Réponse
+        duration: Durée
+        ip: Adresse
+        refusal: Refus
     title: Entrant
     crumb: entrant
     summary: '{0}Aucune source|{1}1 source : ce que les partenaires envoient hors de l''API|]1,Inf[%count% sources : ce que les partenaires envoient hors de l''API'

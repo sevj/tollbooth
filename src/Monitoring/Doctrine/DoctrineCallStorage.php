@@ -502,6 +502,10 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
 
     private function filter(QueryBuilder $builder, ?CallQuery $query, bool $byStatus = false): void
     {
+        // The calls of webhooks are counted apart: a query that names no group reads the API calls only.
+        if (null === $query?->group) {
+            $builder->andWhere('group_name <> :webhooks')->setParameter('webhooks', CallRecord::WEBHOOKS);
+        }
         if (null === $query) {
             return;
         }
