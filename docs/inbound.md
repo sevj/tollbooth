@@ -165,6 +165,64 @@ per source (Symfony Lock when the host has it), and records each poll for the he
 `tollbooth:inbound:prune` one at 04:00, so Headway runs them; without Headway, run the commands from a
 crontab.
 
+## Deferred outcomes
+
+Some receptions answer a send of ours: an acknowledgement file next to the file we dropped, a provider's
+delivery report for a mail. With `outcomes` on the source, each reception dispatches
+`Switchyard\Contracts\Outcome\DeferredOutcome` events (`sevj/switchyard-contracts` ^1.3) through the
+host's event dispatcher. Signalbox listens and attaches them to its sends; without it, nobody listens,
+and the host can listen itself.
+
+```yaml
+      carrier_acks:
+        channel: files
+        partner: carrier
+        storage: carrier.sftp
+        path: /inbox
+        pattern: 'ack-*.csv'
+        outcomes:
+          reference: '/^ack-(?<reference>.+)$/' # ack-orders-0109.csv answers orders-0109.csv
+          reader: App\Inbound\CarrierAckReader  # one outcome per line
+      mail_events:
+        channel: webhook
+        path: /hooks/mail-events
+        outcomes: { kind: message, reference: 'json:message_id', status: succeeded }
+```
+
+- `reference`: where the send's reference is. It is either a regular expression on the file or
+  attachment name (its `reference` group, or else its first group) or a JSON path into the body
+  (`json:data.message_id`; angle brackets are stripped). What it must hold depends on the `kind` of
+  the send:
+  - `file`: the basename of the dropped file (the default for files sources);
+  - `message`: the Message-ID without angle brackets, or the X-Signalbox-Send id;
+  - `call`: the partner's job id.
+- Without a `reader`, the whole reception is one outcome with `status` (default `succeeded`). When no
+  reference is found, it publishes none.
+- A `reader` implements `Tollbooth\Inbound\Outcome\OutcomeReaderInterface` and builds each outcome
+  with the `OutcomeDraft` it receives. The draft already holds the partner, the kind, the reference and
+  the reception as evidence:
+
+```php
+final class CarrierAckReader implements OutcomeReaderInterface
+{
+    public function read(Reception $reception, ReceptionContent $content, OutcomeDraft $draft): iterable
+    {
+        foreach (array_slice(explode("\n", trim($content->contents())), 1) as $line) {
+            [$order, $status, $reason] = explode(';', $line) + [null, null, null];
+            yield 'OK' === $status
+                ? $draft->outcome(OutcomeStatus::Succeeded, item: $order)
+                : $draft->outcome(OutcomeStatus::Failed, item: $order, reason: $reason, code: $status, permanent: true);
+        }
+    }
+}
+```
+
+- A source can have outcomes and also a handler or a workflow. The handler runs first, then the
+  outcomes are published. A reader throwing `UnreadableReception` quarantines the reception.
+- The number of outcomes dispatched is kept in the reception's metadata (`outcomes`).
+- A replay dispatches the same outcomes again, with the same `DeferredOutcome::key()`, so listeners
+  deduplicate on it.
+
 ## Expectations and health
 
 Each source has a health check, `inbound.<source>`, on Tollbooth's health report, the Switchyard suite's

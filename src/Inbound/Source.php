@@ -8,7 +8,7 @@ namespace Tollbooth\Inbound;
  * @internal
  *
  * @phpstan-type VerifyConfig array{type: string, header: ?string, secret: ?string, algorithm: string, encoding: string, prefix: string, scheme: string, tolerance: int, service: ?string, allowed_ips: list<string>}
- * @phpstan-type SourceConfig array{channel: string, partner: ?string, path: ?string, storage: ?string, pattern: string, recursive: bool, stable_for: string, after: array{action: string, move_to: ?string}, poll_every: string, expect: array{every: ?string, schedule: ?string, grace: string, timezone: string}, credentials_expire_at: ?string, mailbox: array{dsn: ?string, folder: string}, from: list<string>, subject: ?string, attachments: ?string, verify: VerifyConfig, event_id: ?string, max_body_size: int, handler: ?string, workflow: ?string, retention: array{content: ?string, receptions: ?string}}
+ * @phpstan-type SourceConfig array{channel: string, partner: ?string, path: ?string, storage: ?string, pattern: string, recursive: bool, stable_for: string, after: array{action: string, move_to: ?string}, poll_every: string, expect: array{every: ?string, schedule: ?string, grace: string, timezone: string}, credentials_expire_at: ?string, mailbox: array{dsn: ?string, folder: string}, from: list<string>, subject: ?string, attachments: ?string, verify: VerifyConfig, event_id: ?string, max_body_size: int, handler: ?string, workflow: ?string, retention: array{content: ?string, receptions: ?string}, outcomes: array{enabled: bool, kind: ?string, reference: ?string, status: string, reader: ?string}}
  */
 final readonly class Source
 {
@@ -45,6 +45,8 @@ final readonly class Source
         public int $expectGrace = 1800,
         public string $timezone = 'UTC',
         public ?\DateTimeImmutable $credentialsExpireAt = null,
+        /** @var array{kind: ?string, reference: ?string, status: string, reader: ?string}|null */
+        public ?array $outcomes = null,
     ) {
     }
 
@@ -82,6 +84,12 @@ final readonly class Source
             Duration::seconds($config['expect']['grace']),
             $config['expect']['timezone'],
             null === $config['credentials_expire_at'] ? null : new \DateTimeImmutable($config['credentials_expire_at'], new \DateTimeZone('UTC')),
+            $config['outcomes']['enabled'] ? [
+                'kind' => $config['outcomes']['kind'] ?? ('files' === $config['channel'] ? 'file' : null),
+                'reference' => $config['outcomes']['reference'],
+                'status' => $config['outcomes']['status'],
+                'reader' => $config['outcomes']['reader'],
+            ] : null,
         );
     }
 

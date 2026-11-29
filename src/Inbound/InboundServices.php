@@ -8,6 +8,7 @@ use Cron\CronExpression;
 use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
+use Switchyard\Contracts\Outcome\DeferredOutcome;
 use Switchyard\Contracts\Schedule\RecurringTaskProviderInterface;
 use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
 use Switchyard\Contracts\Signal\AlertTypeProviderInterface;
@@ -29,6 +30,7 @@ use Tollbooth\Inbound\Mail\ImapConnector;
 use Tollbooth\Inbound\Mail\MailboxConnectorInterface;
 use Tollbooth\Inbound\Mail\MailboxPoller;
 use Tollbooth\Inbound\Messenger\HandleReceptionHandler;
+use Tollbooth\Inbound\Outcome\OutcomePublisher;
 use Tollbooth\Inbound\Storage\ContentStoreInterface;
 use Tollbooth\Inbound\Storage\FlysystemContentStore;
 use Tollbooth\Inbound\Suite\InboundRecurringTasks;
@@ -68,6 +70,7 @@ final class InboundServices
         $connection = $config['connection'];
 
         $handlers = [];
+        $readers = [];
         $verifiers = [];
         $webhooks = [];
         $storages = [];
@@ -85,6 +88,14 @@ final class InboundServices
             }
             if (null !== $source['handler']) {
                 $handlers[$source['handler']] = service($source['handler']);
+            }
+            if ($source['outcomes']['enabled']) {
+                if (!class_exists(DeferredOutcome::class)) {
+                    throw new \LogicException(\sprintf('Inbound source "%s" publishes outcomes: run "composer require sevj/switchyard-contracts:^1.3".', $name));
+                }
+                if (null !== $source['outcomes']['reader']) {
+                    $readers[$source['outcomes']['reader']] = service($source['outcomes']['reader']);
+                }
             }
             if (null !== $source['verify']['service']) {
                 $verifiers[$source['verify']['service']] = service($source['verify']['service']);
@@ -119,7 +130,12 @@ final class InboundServices
                 service(SuiteWorkflowStarter::class)->nullOnInvalid(),
                 service('clock')->nullOnInvalid(),
                 service(InboundSignals::class)->nullOnInvalid(),
+                service(OutcomePublisher::class)->nullOnInvalid(),
             ]);
+        if (class_exists(DeferredOutcome::class)) {
+            $services->set(OutcomePublisher::class)
+                ->args([service_locator($readers), service('event_dispatcher')]);
+        }
         if (interface_exists(AlertTypeProviderInterface::class)) {
             $services->set(InboundSignals::class)
                 ->args([service(SourceRegistry::class), service('event_dispatcher')])

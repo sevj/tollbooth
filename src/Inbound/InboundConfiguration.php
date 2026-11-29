@@ -75,8 +75,12 @@ final class InboundConfiguration
                             ->thenInvalid('"after: move" needs a move_to folder: %s')
                         ->end()
                         ->validate()
-                            ->ifTrue(static fn (array $source): bool => null === $source['handler'] && null === $source['workflow'])
-                            ->thenInvalid('An inbound source needs a handler (a service implementing Tollbooth\Inbound\InboundHandlerInterface) or a workflow: %s')
+                            ->ifTrue(static fn (array $source): bool => null === $source['handler'] && null === $source['workflow'] && true !== self::outcomes($source, 'enabled'))
+                            ->thenInvalid('An inbound source needs a handler (a service implementing Tollbooth\Inbound\InboundHandlerInterface), a workflow, or outcomes: %s')
+                        ->end()
+                        ->validate()
+                            ->ifTrue(static fn (array $source): bool => \is_string($reference = self::outcomes($source, 'reference')) && !str_starts_with($reference, 'json:') && false === @preg_match($reference, ''))
+                            ->thenInvalid('outcomes.reference is a regular expression on the file name ("/^ack-(?<reference>.+)$/") or a JSON path ("json:data.message_id"): %s')
                         ->end()
                         ->validate()
                             ->ifTrue(static fn (array $source): bool => 'hmac' === self::verify($source, 'type') && (null === self::verify($source, 'header') || null === self::verify($source, 'secret')))
@@ -158,6 +162,16 @@ final class InboundConfiguration
                             ->integerNode('max_body_size')->defaultValue(1048576)->min(1)->end()
                             ->scalarNode('handler')->defaultNull()->info('Service implementing Tollbooth\Inbound\InboundHandlerInterface.')->end()
                             ->scalarNode('workflow')->defaultNull()->info('Fluxx workflow started for each reception, with the reception as its cause.')->end()
+                            ->arrayNode('outcomes')
+                                ->info('Receptions answering a send of ours (an ack file next to the file we dropped, a delivery report): each one dispatches switchyard-contracts\' DeferredOutcome events, which Signalbox attaches to the send.')
+                                ->canBeEnabled()
+                                ->children()
+                                    ->enumNode('kind')->values(['file', 'message', 'call', null])->defaultNull()->info('Which kind of send they answer: file (the reference is the dropped file\'s basename), message (a Message-ID without angle brackets) or call (a job id). "file" for files sources when unset.')->end()
+                                    ->scalarNode('reference')->defaultNull()->info('Where the send\'s reference is: a regular expression on the file or attachment name, its "reference" group or else its first one ("/^ack-(?<reference>.+)$/"), or a JSON path in the body ("json:data.message_id"). Without it, a reader gives each outcome its own.')->end()
+                                    ->enumNode('status')->values(['succeeded', 'failed', 'progress'])->defaultValue('succeeded')->info('Without a reader: the whole reception is one outcome with this status.')->end()
+                                    ->scalarNode('reader')->defaultNull()->info('Service implementing Tollbooth\Inbound\Outcome\OutcomeReaderInterface, reading the outcomes in the content: one per line of an ack file.')->end()
+                                ->end()
+                            ->end()
                             ->arrayNode('retention')
                                 ->addDefaultsIfNotSet()
                                 ->children()
@@ -179,6 +193,14 @@ final class InboundConfiguration
     private static function verify(array $source, string $key): mixed
     {
         return \is_array($source['verify'] ?? null) ? ($source['verify'][$key] ?? null) : null;
+    }
+
+    /**
+     * @param array<mixed> $source
+     */
+    private static function outcomes(array $source, string $key): mixed
+    {
+        return \is_array($source['outcomes'] ?? null) ? ($source['outcomes'][$key] ?? null) : null;
     }
 
     /**

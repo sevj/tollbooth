@@ -6,6 +6,7 @@ namespace Tollbooth\Inbound;
 
 use Psr\Clock\ClockInterface;
 use Psr\Container\ContainerInterface;
+use Tollbooth\Inbound\Outcome\OutcomePublisher;
 use Tollbooth\Inbound\Storage\ContentStoreInterface;
 use Tollbooth\Inbound\Suite\InboundSignals;
 
@@ -22,6 +23,7 @@ final readonly class ReceptionHandling
         private ?WorkflowStarterInterface $workflows = null,
         private ?ClockInterface $clock = null,
         private ?InboundSignals $signals = null,
+        private ?OutcomePublisher $outcomes = null,
     ) {
     }
 
@@ -49,8 +51,13 @@ final readonly class ReceptionHandling
         $started = hrtime(true);
         $failure = null;
         $launched = $reception->started;
+        $metadata = $reception->metadata;
         try {
-            $launched = $this->run($source, $reception) ?? $launched;
+            [$run, $outcomes] = $this->run($source, $reception);
+            $launched = $run ?? $launched;
+            if (null !== $outcomes) {
+                $metadata['outcomes'] = (string) $outcomes;
+            }
             $state = ReceptionState::Handled;
             $error = null;
         } catch (UnreadableReception $exception) {
@@ -66,7 +73,7 @@ final readonly class ReceptionHandling
         $this->store->recordAttempt(new Attempt($reception->id, $startedAt, $durationMs, $state, $error, $replay, $operator));
         $updated = new Reception(
             $reception->id, $reception->source, $reception->channel, $state, $reception->receivedAt, $reception->externalId,
-            $reception->fingerprint, $reception->size, $reception->contentType, $reception->contentPath, $reception->metadata,
+            $reception->fingerprint, $reception->size, $reception->contentType, $reception->contentPath, $metadata,
             $reception->verification, $error, $reception->attempts + 1,
             ReceptionState::Handled === $state ? $this->now() : $reception->handledAt, $reception->duplicateOf, $launched,
         );
@@ -81,9 +88,23 @@ final readonly class ReceptionHandling
     }
 
     /**
-     * @return string|null the reference of the workflow run started, if any
+     * @return array{?string, ?int} the reference of the workflow run started, if any, and how many outcomes were dispatched
      */
-    private function run(Source $source, Reception $reception): ?string
+    private function run(Source $source, Reception $reception): array
+    {
+        $content = new ReceptionContent($this->contents, $reception->contentPath);
+        $run = $this->process($source, $reception, $content);
+        if (null === $source->outcomes) {
+            return [$run, null];
+        }
+        if (null === $this->outcomes) {
+            throw new \LogicException(\sprintf('Source "%s" publishes outcomes: install sevj/switchyard-contracts ^1.3.', $source->name));
+        }
+
+        return [$run, $this->outcomes->publish($source, $reception, $content)];
+    }
+
+    private function process(Source $source, Reception $reception, ReceptionContent $content): ?string
     {
         if (null !== $source->workflow) {
             if (null === $this->workflows) {
@@ -94,13 +115,17 @@ final readonly class ReceptionHandling
         }
 
         if (null === $source->handler) {
+            if (null !== $source->outcomes) {
+                return null;
+            }
+
             throw new \LogicException(\sprintf('Source "%s" has neither a handler nor a workflow.', $source->name));
         }
         $handler = $this->handlers->get($source->handler);
         if (!$handler instanceof InboundHandlerInterface) {
             throw new \LogicException(\sprintf('The handler of source "%s" must implement %s.', $source->name, InboundHandlerInterface::class));
         }
-        $handler->handle($reception, new ReceptionContent($this->contents, $reception->contentPath));
+        $handler->handle($reception, $content);
 
         return null;
     }
