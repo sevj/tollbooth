@@ -20,7 +20,6 @@
 </div>
 </div>
 <div class="sy-actions">
-{% if requests_api %}<a class="sy-btn" href="{{ path('tollbooth_dashboard_requests', {group: requests_api, q: 'consumer:' ~ consumer.id}) }}">{{ 'dashboard.consumer.requests'|trans }}</a>{% endif %}
 {% if manageable and tb_can('operate') %}
 {% set key = consumer.key %}
 <form method="post" action="{{ path('tollbooth_dashboard_key_rotate', {consumer: key.id}) }}" data-confirm="{{ 'dashboard.keys.confirm_rotate'|trans({'%name%': key.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('rotate', key.id) }}"><button class="sy-btn" type="submit">{{ 'dashboard.keys.rotate'|trans }}</button></form>
@@ -45,12 +44,13 @@
 <div class="sy-stat"><div class="sy-th">{{ 'dashboard.consumer.kpi.errors'|trans }}</div><div class="v{% if stats and stats.errorRate > 0.01 %} bad{% endif %}">{{ stats ? stats.errorRate|sy_percent(2) : '—' }}</div></div>
 </div>
 
-<div class="sy-split even">
+<div class="{{ consumer.dayLimit ? 'sy-split even' : '' }}">
+{% if consumer.dayLimit %}
 {% set q = page.quotaChart %}
 <section class="sy-panel" aria-labelledby="quota-title">
-<div class="sy-ph"><h2 id="quota-title">{{ 'dashboard.consumer.quota'|trans }}</h2><span class="sub">{{ consumer.dayLimit ? 'dashboard.consumer.quota_sub'|trans : 'dashboard.consumer.quota_none'|trans }}</span></div>
+<div class="sy-ph"><h2 id="quota-title">{{ 'dashboard.consumer.quota'|trans }}</h2><span class="sub">{{ 'dashboard.consumer.quota_sub'|trans }}</span></div>
 <div class="tb-chart">
-<div class="axis"><span{% if consumer.dayLimit %} class="bad"{% endif %}>{{ q.max|sy_compact }}</span><span>{{ (q.max / 2)|sy_compact }}</span><span>0</span></div>
+<div class="axis"><span class="bad">{{ q.max|sy_compact }}</span><span>{{ (q.max / 2)|sy_compact }}</span><span>0</span></div>
 <div class="tb-plot">
 <svg width="100%" height="150" viewBox="0 0 300 150" preserveAspectRatio="none" role="img" aria-label="{{ 'dashboard.consumer.quota_label'|trans({'%count%': consumer.today|sy_number}) }}">
 <path d="M0 75H300M0 149.5H300" style="stroke: var(--sy-line-soft)" stroke-width="1" vector-effect="non-scaling-stroke"></path>
@@ -61,8 +61,9 @@
 <div class="tb-xs"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
 </div>
 </div>
-<div class="sy-facts"><span class="sy-dot warning"></span><span>{% if page.exhaustedAt and page.exhaustedAt <= page.now %}{{ 'dashboard.consumer.exhausted'|trans({'%time%': page.exhaustedAt|date('H:i', 'UTC')}) }}{% elseif page.exhaustedAt %}{{ 'dashboard.consumer.runs_out'|trans({'%time%': page.exhaustedAt|date('H:i', 'UTC')}) }}{% elseif consumer.dayLimit %}{{ 'dashboard.consumer.within'|trans({'%count%': consumer.today|sy_number}) }}{% else %}{{ 'dashboard.consumer.today'|trans({'%count%': consumer.today|sy_number}) }}{% endif %}</span></div>
+<div class="sy-facts"><span class="sy-dot warning"></span><span>{% if page.exhaustedAt and page.exhaustedAt <= page.now %}{{ 'dashboard.consumer.exhausted'|trans({'%time%': page.exhaustedAt|date('H:i', 'UTC')}) }}{% elseif page.exhaustedAt %}{{ 'dashboard.consumer.runs_out'|trans({'%time%': page.exhaustedAt|date('H:i', 'UTC')}) }}{% else %}{{ 'dashboard.consumer.within'|trans({'%count%': consumer.today|sy_number}) }}{% endif %}</span></div>
 </section>
+{% endif %}
 
 {% set m = page.minuteChart %}
 <section class="sy-panel" aria-labelledby="minute-title">

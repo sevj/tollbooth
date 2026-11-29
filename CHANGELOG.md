@@ -38,6 +38,14 @@ of `README.md` for the definition of the public API.
   endpoint page and the webhook page draw them with the same components.
 
 ### Changed
+- The dashboard draws with switchyard-ui's building blocks: every table is a `sy-table` (cards on a phone
+  instead of clipped columns), statuses and kinds are `sy-badge`, methods `sy-method`, bars `sy-bar-track` and
+  `sy-progress`, dropdowns `sy-menu`, two-column pages `sy-split`, the API tabs links. What stays Tollbooth's
+  own is prefixed `tb-`. The requests list drops the API's mount from paths and keeps the call detail in view;
+  receptions are filtered like requests; duplicates are no longer faded; the consumer page shows the daily
+  quota chart only for a plan with a day limit; configuration shows `null` rather than `~`, keys break at dots
+  only; "unlimited" replaces "no cap"; health findings name endpoints by method and path. Needs the
+  switchyard-ui release with the building blocks of the 2026-11-29 audit (sy-split, sy-method, sy-trail…).
 - The requests screen shows the suite's live indicator (switchyard-ui `sy_live()`, needs switchyard-ui
   1.4: raise the constraint at release) instead of its "Live tail" button: new requests come every 5 s,
   on by default (a page of older requests opens paused), with the time of the last refresh, and a failed

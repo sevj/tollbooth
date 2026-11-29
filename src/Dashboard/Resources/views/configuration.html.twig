@@ -49,7 +49,7 @@
 {% for section in sections %}
 <section class="sy-panel" aria-labelledby="section-{{ section.section|replace({'.': '-'}) }}">
 <div class="sy-ph"><h2 id="section-{{ section.section|replace({'.': '-'}) }}">{{ ('dashboard.configuration.section.' ~ section.section)|trans }}</h2></div>
-<div class="sy-kv settings-kv">{% for row in section.rows %}<span>{{ row.key }}</span><span>{{ row.value }}</span>{% endfor %}</div>
+<div class="sy-kv sy-pad tb-settings-kv">{% for row in section.rows %}<span>{{ row.key|split('.')|map(part => part|e)|join('.<wbr>')|raw }}</span><span>{{ row.value }}</span>{% endfor %}</div>
 </section>
 {% endfor %}
 </div>

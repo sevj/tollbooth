@@ -30,10 +30,15 @@ final readonly class TrafficFindings implements FindingProviderInterface
     public function findings(): iterable
     {
         $now = ($this->clock?->now() ?? new \DateTimeImmutable())->getTimestamp();
+        // Endpoints are named as people call them, METHOD /path, not by their route names.
+        $labels = [];
+        foreach ($this->registry->all() as $endpoint) {
+            $labels[$endpoint->routeName()] = $endpoint->method.' '.$endpoint->path;
+        }
 
         foreach ($this->calls->totals($now - 3600, $now + 60, 'endpoint') as $stats) {
             if ($stats->calls >= $this->minimumCalls && $stats->errorRate() > $this->errorRate) {
-                yield new Finding(\sprintf('%s answered %.1f%% errors in the last hour (%d of %d calls).', $stats->key, $stats->errorRate() * 100, $stats->clientErrors + $stats->serverErrors, $stats->calls), true);
+                yield new Finding(\sprintf('%s answered %.1f%% errors in the last hour (%d of %d calls).', $labels[$stats->key] ?? $stats->key, $stats->errorRate() * 100, $stats->clientErrors + $stats->serverErrors, $stats->calls), true);
             }
         }
 
@@ -43,7 +48,7 @@ final readonly class TrafficFindings implements FindingProviderInterface
             $called,
         ));
         if ([] !== $unused) {
-            $shown = \array_slice($unused, 0, 5);
+            $shown = array_map(static fn (string $route): string => $labels[$route] ?? $route, \array_slice($unused, 0, 5));
             yield new Finding(\sprintf(
                 '%d endpoint%s received no call in %d days: %s%s.',
                 \count($unused),

@@ -122,7 +122,8 @@ svg.tb-sankey a:hover text{fill:var(--sy-accent);text-decoration:underline}
 .tb-secret code{flex:1;min-width:0;font-size:15px;padding:12px 14px;background:var(--sy-bg);border:1px solid var(--sy-accent);color:var(--sy-text-strong);overflow-wrap:anywhere;user-select:all}
 .tb-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:24px;align-items:start}
 .tb-settings .sy-panel{margin-bottom:0}
-.tb-settings-kv{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);padding:16px 20px}
+.tb-settings-kv{grid-template-columns:minmax(min-content,1.7fr) minmax(0,1fr)}
+.tb-settings-kv>span:nth-child(odd){overflow-wrap:normal}
 .tb-inbound-content{margin:0;padding:14px 20px;max-height:520px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-family:var(--sy-mono);font-size:12px}
 a.sy-stat{color:inherit;text-decoration:none}
 a.sy-stat:hover .v{color:var(--sy-accent)}

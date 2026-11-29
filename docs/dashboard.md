@@ -287,7 +287,7 @@ A key and its plan hold for every API. The traffic figures count the calls to ev
 | key | Key id |
 | plan | Plan name |
 | calls 24h | Calls in the last 24 hours |
-| daily quota | Share of the plan's day limit used today, `no cap` without one |
+| daily quota | Share of the plan's day limit used today, `unlimited` without one |
 | peak / min | Highest calls in a minute over the last hour, against the minute limit |
 | 429 | Calls refused |
 | errors | Error rate |
@@ -305,11 +305,11 @@ A key and its plan hold for every API. The traffic figures count the calls to ev
 
 | Panel | Content |
 | --- | --- |
-| Header | Name, plan, key id and expiry, **Open requests** (the requests screen filtered on this consumer) |
+| Header | Name, plan, key id and expiry |
 | Figures | Calls in 24 h, daily quota used, peak per minute against the limit, throttled calls, error rate |
-| Daily quota | Calls since 00:00 UTC against the day limit, and at the current pace the time the quota runs out (after which every call gets a 429 until midnight UTC) |
+| Daily quota | Only when the plan has a day limit: calls since 00:00 UTC against it, and at the current pace the time the quota runs out (after which every call gets a 429 until midnight UTC) |
 | Minute limiter | Calls per minute over the last hour against the minute limit, the minutes that refused calls highlighted |
-| Endpoints used | Up to 12 endpoints with calls, 429s and error rate |
+| Endpoints used | Up to 12 endpoints with calls, 429s and error rate, and **Open requests** (the requests screen filtered on this consumer) |
 | Upcoming changes | With the Changes and Docs modules, breaking and risky changes between the latest snapshot and the code that touch endpoints this consumer called in the last 30 days (with its number of calls), and the deprecated endpoints it called in that period, with their sunset |
 | Key | Id, expiry, allowed IPs, last call and IP, scopes (the key is stored hashed and never shown) |
 | Plan limits | The limits of the consumer's plan |

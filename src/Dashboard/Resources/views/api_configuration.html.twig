@@ -16,16 +16,16 @@
 </div>
 {% include '@TollboothDashboard/_api_tabs.html.twig' %}
 
-<section class="sy-panel api-limits" aria-labelledby="limits-title">
+<section class="sy-panel" aria-labelledby="limits-title">
 <div class="sy-ph">
 <h2 id="limits-title">{{ 'dashboard.api.settings.limits'|trans }}<span class="sy-m">{{ limits|length }}</span></h2>
 <a class="sy-btn sm" href="{{ path('tollbooth_dashboard_configuration') }}#plans-title">{{ 'dashboard.api.settings.plans'|trans }}</a>
 </div>
-<p class="panel-note">{{ (default_plan ? 'dashboard.api.settings.limits_explain_default' : 'dashboard.api.settings.limits_explain')|trans({'%plan%': default_plan}) }}</p>
+<p class="tb-note">{{ (default_plan ? 'dashboard.api.settings.limits_explain_default' : 'dashboard.api.settings.limits_explain')|trans({'%plan%': default_plan}) }}</p>
 {% if limits is empty %}
 <div class="sy-empty">{{ 'dashboard.api.settings.no_limit'|trans }}</div>
 {% else %}
-<div class="sy-kv settings-kv">
+<div class="sy-kv sy-pad tb-settings-kv">
 {% for item in limits %}<span class="sy-m">{{ item.limit.name }}</span><span>{% set limit = item.limit %}{% include '@TollboothDashboard/_limit.html.twig' %} <span class="sy-mu">· {{ 'dashboard.api.settings.on_endpoints'|trans({'%count%': item.endpoints, '%total%': endpoints}) }}</span></span>{% endfor %}
 </div>
 {% endif %}
@@ -36,7 +36,7 @@
 {% if rows is empty %}
 <div class="sy-empty">{{ 'dashboard.api.settings.defaults'|trans }}</div>
 {% else %}
-<div class="sy-kv settings-kv">{% for row in rows %}<span>{{ row.key }}</span><span>{{ row.value }}</span>{% endfor %}</div>
+<div class="sy-kv sy-pad tb-settings-kv">{% for row in rows %}<span>{{ row.key|split('.')|map(part => part|e)|join('.<wbr>')|raw }}</span><span>{{ row.value }}</span>{% endfor %}</div>
 {% endif %}
 </section>
 {% endblock %}

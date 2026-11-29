@@ -90,7 +90,7 @@ final readonly class Settings
     private static function format(mixed $value): string
     {
         return match (true) {
-            null === $value => '~',
+            null === $value => 'null',
             \is_bool($value) => $value ? 'true' : 'false',
             \is_array($value) => [] === $value ? '[]' : implode(', ', array_map(self::format(...), $value)),
             \is_scalar($value) => (string) $value,

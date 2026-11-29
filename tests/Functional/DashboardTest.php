@@ -482,7 +482,7 @@ final class DashboardTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('<h2 id="plans-title">Rate limit plans<span class="sy-m">0</span></h2>', $html);
-        self::assertStringContainsString('<span>tollbooth.monitoring.calls_retention_days</span><span>7</span>', $html);
+        self::assertStringContainsString('<span>tollbooth.<wbr>monitoring.<wbr>calls_retention_days</span><span>7</span>', $html);
         self::assertStringNotContainsString('probe-secret', $html);
 
         $client->request('POST', '/switchyard/tollbooth/configuration/plans/new', ['_token' => $guard->token('plan_create'), 'name' => 'Partner!', 'limits' => "60/minute\nlots/day"], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);

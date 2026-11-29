@@ -11,7 +11,7 @@
 <span role="columnheader">{{ 'dashboard.inbound.col.note'|trans }}</span>
 </div>
 {% for reception in receptions %}
-<div class="sy-tr{% if reception.state.value in ['failed', 'rejected'] %} bad{% elseif reception.state.value == 'quarantined' %} warn{% elseif reception.state.value == 'duplicate' %} dim{% endif %}" role="row">
+<div class="sy-tr{% if reception.state.value in ['failed', 'rejected'] %} bad{% elseif reception.state.value == 'quarantined' %} warn{% endif %}" role="row">
 <span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'dashboard.inbound.col.received_at'|trans }}</span><a class="sy-m" href="{{ path('tollbooth_dashboard_inbound_reception', {id: reception.id}) }}">{{ reception.receivedAt|date('d/m H:i:s') }}</a></span>
 <span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.col.source'|trans }}</span><a href="{{ path('tollbooth_dashboard_inbound_source', {source: reception.source}) }}">{{ reception.source }}</a></span>
 <span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.col.state'|trans }}</span>{{ inbound.state(reception.state.value) }}</span>

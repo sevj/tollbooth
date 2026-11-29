@@ -636,7 +636,7 @@ dashboard:
     plans: '{0}no plan|{1}1 plan|]1,Inf[%count% plans'
     default_plan: default
     keys: '{0}no key|{1}1 key|]1,Inf[%count% keys'
-    no_cap: no cap
+    no_cap: unlimited
     fixed_window: clock-aligned windows
     flow: Who calls what
     flow_sub: 'share of %count% calls in 24 h · consumer → resource'
@@ -675,12 +675,10 @@ dashboard:
     of: '% of %count%'
     quota: Daily quota
     quota_sub: resets 00:00 UTC · clock-aligned window
-    quota_none: no daily limit on this plan
     quota_label: Calls since midnight, %count% so far
     exhausted: The quota ran out at %time%. Every call then gets a 429 until midnight.
     runs_out: At this pace the quota runs out around %time%. Every call then gets a 429 until midnight.
     within: '%count% calls today, within the quota at this pace.'
-    today: '%count% calls today.'
     minute: Minute limiter
     minute_sub: last hour
     minute_label: Calls per minute over the last hour

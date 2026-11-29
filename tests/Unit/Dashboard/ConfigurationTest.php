@@ -55,7 +55,7 @@ final class ConfigurationTest extends TestCase
             ['section' => 'custom', 'rows' => [['key' => 'tollbooth.custom.flag', 'value' => 'true']]],
         ], $settings->sections());
         self::assertSame(
-            [['key' => 'tollbooth.groups.shop.prefix', 'value' => '/v2'], ['key' => 'tollbooth.groups.shop.output.envelope', 'value' => 'json_api'], ['key' => 'tollbooth.groups.shop.output.case', 'value' => '~']],
+            [['key' => 'tollbooth.groups.shop.prefix', 'value' => '/v2'], ['key' => 'tollbooth.groups.shop.output.envelope', 'value' => 'json_api'], ['key' => 'tollbooth.groups.shop.output.case', 'value' => 'null']],
             $settings->group('shop'),
         );
         self::assertSame([], $settings->group('unknown'));
