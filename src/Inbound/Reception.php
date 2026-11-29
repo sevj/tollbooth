@@ -29,6 +29,7 @@ final readonly class Reception
         public int $attempts = 0,
         public ?\DateTimeImmutable $handledAt = null,
         public ?string $duplicateOf = null,
+        public ?string $started = null,
     ) {
     }
 
@@ -51,6 +52,7 @@ final readonly class Reception
             $this->attempts,
             $handledAt ?? $this->handledAt,
             $this->duplicateOf,
+            $this->started,
         );
     }
 }

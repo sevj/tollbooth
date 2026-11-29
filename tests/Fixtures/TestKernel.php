@@ -24,6 +24,7 @@ use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 use Tollbooth\Inbound\Mail\MailboxConnectorInterface;
 use Tollbooth\Tests\Fixtures\Correlation\FakeWorkflows;
 use Tollbooth\Tests\Fixtures\Inbound\FakeMailboxConnector;
+use Tollbooth\Tests\Fixtures\Inbound\FakeWorkflowTargets;
 use Tollbooth\Tests\Fixtures\Inbound\RecordingHandler;
 use Tollbooth\TollboothBundle;
 
@@ -214,6 +215,16 @@ final class TestKernel extends Kernel implements CompilerPassInterface
                             'after' => ['move_to' => 'Processed'],
                             'handler' => RecordingHandler::class,
                         ],
+                        'orders' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/orders',
+                            'workflow' => 'orders_import',
+                        ],
+                        'unknown_workflow' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/nowhere',
+                            'workflow' => 'not_installed',
+                        ],
                         'support' => [
                             'channel' => 'mailbox',
                             'mailbox' => ['dsn' => 'imaps://support:secret@imap.test', 'folder' => 'Support'],
@@ -263,6 +274,7 @@ final class TestKernel extends Kernel implements CompilerPassInterface
         }
         if ('inbound' === $this->environment) {
             $services->set(RecordingHandler::class)->public();
+            $services->set(FakeWorkflowTargets::class)->tag('switchyard.schedulable_target_provider');
             $services->set('tollbooth.test_partner_storage', Filesystem::class)
                 ->args([inline_service(LocalFilesystemAdapter::class)->args([self::partnerDirectory()])])
                 ->public();

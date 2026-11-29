@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use Switchyard\Contracts\Schedule\RecurringTaskProviderInterface;
+use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
 use Symfony\Component\Console\Application;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -26,6 +27,7 @@ use Tollbooth\Inbound\Messenger\HandleReceptionHandler;
 use Tollbooth\Inbound\Storage\ContentStoreInterface;
 use Tollbooth\Inbound\Storage\FlysystemContentStore;
 use Tollbooth\Inbound\Suite\InboundRecurringTasks;
+use Tollbooth\Inbound\Suite\SuiteWorkflowStarter;
 use Tollbooth\Inbound\Webhook\WebhookController;
 use Tollbooth\Inbound\Webhook\WebhookRouteProvider;
 use Tollbooth\Inbound\Webhook\WebhookVerification;
@@ -33,6 +35,7 @@ use Tollbooth\Inbound\Webhook\WebhookVerification;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service_locator;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
 /**
  * @internal
@@ -99,9 +102,16 @@ final class InboundServices
                 service(SourceRegistry::class),
                 service(ContentStoreInterface::class),
                 service_locator($handlers),
-                null,
+                service(SuiteWorkflowStarter::class)->nullOnInvalid(),
                 service('clock')->nullOnInvalid(),
             ]);
+        if (interface_exists(SchedulableTargetProviderInterface::class)) {
+            $services->set(SuiteWorkflowStarter::class)
+                ->args([tagged_iterator('switchyard.schedulable_target_provider')]);
+        }
+        $services->set(Receptions::class)
+            ->args([service(ReceptionStoreInterface::class), service(ContentStoreInterface::class)])
+            ->public();
 
         $messenger = interface_exists(MessageBusInterface::class);
         $services->set(ReceptionDispatcher::class)

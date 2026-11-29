@@ -46,8 +46,9 @@ final readonly class ReceptionHandling
         $startedAt = $this->now();
         $started = hrtime(true);
         $failure = null;
+        $launched = $reception->started;
         try {
-            $this->run($source, $reception);
+            $launched = $this->run($source, $reception) ?? $launched;
             $state = ReceptionState::Handled;
             $error = null;
         } catch (UnreadableReception $exception) {
@@ -65,7 +66,7 @@ final readonly class ReceptionHandling
             $reception->id, $reception->source, $reception->channel, $state, $reception->receivedAt, $reception->externalId,
             $reception->fingerprint, $reception->size, $reception->contentType, $reception->contentPath, $reception->metadata,
             $reception->verification, $error, $reception->attempts + 1,
-            ReceptionState::Handled === $state ? $this->now() : $reception->handledAt, $reception->duplicateOf,
+            ReceptionState::Handled === $state ? $this->now() : $reception->handledAt, $reception->duplicateOf, $launched,
         );
         $this->store->save($updated);
 
@@ -76,15 +77,17 @@ final readonly class ReceptionHandling
         return $updated;
     }
 
-    private function run(Source $source, Reception $reception): void
+    /**
+     * @return string|null the reference of the workflow run started, if any
+     */
+    private function run(Source $source, Reception $reception): ?string
     {
         if (null !== $source->workflow) {
             if (null === $this->workflows) {
                 throw new \LogicException(\sprintf('Source "%s" starts the workflow "%s", but no workflow product is installed: install Fluxx and switchyard-contracts.', $source->name, $source->workflow));
             }
-            $this->workflows->start($source->workflow, $reception);
 
-            return;
+            return $this->workflows->start($source->workflow, $reception);
         }
 
         if (null === $source->handler) {
@@ -95,6 +98,8 @@ final readonly class ReceptionHandling
             throw new \LogicException(\sprintf('The handler of source "%s" must implement %s.', $source->name, InboundHandlerInterface::class));
         }
         $handler->handle($reception, new ReceptionContent($this->contents, $reception->contentPath));
+
+        return null;
     }
 
     private function now(): \DateTimeImmutable

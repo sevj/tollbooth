@@ -54,6 +54,7 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
             'attempts' => $reception->attempts,
             'handled_at' => $reception->handledAt?->getTimestamp(),
             'duplicate_of' => $reception->duplicateOf,
+            'started' => $reception->started,
         ]);
     }
 
@@ -65,6 +66,7 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
             'attempts' => $reception->attempts,
             'handled_at' => $reception->handledAt?->getTimestamp(),
             'content_path' => $reception->contentPath,
+            'started' => $reception->started,
         ], ['id' => $reception->id]);
     }
 
@@ -297,6 +299,7 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
         $receptions->addColumn('attempts', Types::INTEGER);
         $receptions->addColumn('handled_at', Types::BIGINT, ['notnull' => false]);
         $receptions->addColumn('duplicate_of', Types::STRING, ['length' => 26, 'notnull' => false]);
+        $receptions->addColumn('started', Types::STRING, ['length' => 190, 'notnull' => false]);
         $receptions->setPrimaryKey(['id']);
         $receptions->addIndex(['source', 'received_at'], $this->receptions.'_by_source');
         $receptions->addIndex(['source', 'external_id'], $this->receptions.'_by_external');
@@ -386,6 +389,7 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
             self::int($row['attempts']),
             null === $row['handled_at'] ? null : new \DateTimeImmutable('@'.self::int($row['handled_at'])),
             self::nullable($row['duplicate_of']),
+            self::nullable($row['started'] ?? null),
         );
     }
 

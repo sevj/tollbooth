@@ -43,6 +43,11 @@ of `README.md` for the definition of the public API.
   (found, received, error) for the health checks. With switchyard-contracts installed, each polled
   source is a recurring task on its own `poll_every` (5 minutes by default), and the nightly prune too,
   so Headway runs them and shows their history.
+- A source can start a Fluxx workflow instead of a handler (`workflow: carrier_orders_import`), through the
+  switchyard-contracts schedulable targets: the run's cause is the reception (`tollbooth:reception:<id>`)
+  and its `reception` parameter the id, which the workflow reads with the public `Receptions` service
+  (`get()` and `content()`). The reception records the run it started. Fluxx is never required: without
+  it, only handlers are available.
 - Commands: `tollbooth:inbound:setup` creates the tables (`--dump-sql` for a migration),
   `tollbooth:inbound:replay <id>` handles a failed, quarantined or handled reception again from its kept
   original, `tollbooth:inbound:prune` deletes contents and receptions past their retention

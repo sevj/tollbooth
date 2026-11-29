@@ -11,8 +11,10 @@ use Symfony\Component\Filesystem\Filesystem;
 use Tollbooth\Inbound\Pruner;
 use Tollbooth\Inbound\ReceptionHandling;
 use Tollbooth\Inbound\ReceptionQuery;
+use Tollbooth\Inbound\Receptions;
 use Tollbooth\Inbound\ReceptionState;
 use Tollbooth\Inbound\ReceptionStoreInterface;
+use Tollbooth\Tests\Fixtures\Inbound\FakeWorkflowTargets;
 use Tollbooth\Tests\Fixtures\Inbound\RecordingHandler;
 use Tollbooth\Tests\Fixtures\TestKernel;
 
@@ -122,6 +124,39 @@ final class InboundWebhookTest extends FunctionalTestCase
         self::assertSame([ReceptionState::Failed, ReceptionState::Handled], array_map(static fn ($attempt): ReceptionState => $attempt->outcome, $attempts));
         self::assertSame('ops@example.test', $attempts[1]->operator);
         self::assertTrue($attempts[1]->replay);
+    }
+
+    #[Test]
+    public function aSourceCanStartAFluxxWorkflowWithTheReceptionAsItsCause(): void
+    {
+        FakeWorkflowTargets::$started = [];
+        $this->client->request('POST', '/hooks/orders', server: ['CONTENT_TYPE' => 'application/json'], content: '{"order":42}');
+
+        self::assertSame(202, $this->client->getResponse()->getStatusCode());
+        $id = $this->receptionId();
+        self::assertSame([[
+            'target' => 'fluxx.workflow.orders_import',
+            'parameters' => ['reception' => $id, 'source' => 'orders'],
+            'cause' => 'tollbooth:reception:'.$id,
+        ]], FakeWorkflowTargets::$started);
+
+        $receptions = self::getContainer()->get(Receptions::class);
+        self::assertInstanceOf(Receptions::class, $receptions);
+        $reception = $receptions->get($id);
+        self::assertNotNull($reception);
+        self::assertSame(ReceptionState::Handled, $reception->state);
+        self::assertSame('fluxx:run:run-1', $reception->started);
+        self::assertSame('{"order":42}', $receptions->content($reception)->contents());
+    }
+
+    #[Test]
+    public function aWorkflowNoProductOffersFailsTheReception(): void
+    {
+        $this->client->request('POST', '/hooks/nowhere', content: '{}');
+
+        $reception = $this->store()->get($this->receptionId());
+        self::assertSame(ReceptionState::Failed, $reception?->state);
+        self::assertStringContainsString('No installed product offers the workflow "not_installed"', (string) $reception->error);
     }
 
     #[Test]

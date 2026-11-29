@@ -97,7 +97,7 @@ by default; design in [switchyard/docs/design/tollbooth-inbound.md](https://gith
 - [x] Files through Flysystem: polling a partner's SFTP or bucket, stable files, fingerprints, move, delete or leave
 - [x] Mailboxes over IMAP: sender and subject filters, attachments as receptions, move, flag or delete
 - [x] Handling by a host handler, replay from the original
-- [ ] Handling by a Fluxx workflow (reception as the cause)
+- [x] Handling by a Fluxx workflow (reception as the cause)
 - [ ] Expectations: "an event every 6 h", "a file every weekday by 8:00", credentials expiry
 - [ ] Inbound screens, health checks, signals for Flagman
 - [ ] The shared partner record (Switchyard kit page, Tollbooth's section)
