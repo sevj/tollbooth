@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tollbooth\Inbound;
 
+/**
+ * @internal
+ */
 final readonly class PollResult
 {
     public function __construct(
