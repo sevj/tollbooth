@@ -23,9 +23,11 @@ use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 use Tollbooth\Inbound\Mail\MailboxConnectorInterface;
 use Tollbooth\Tests\Fixtures\Correlation\FakeWorkflows;
+use Tollbooth\Tests\Fixtures\Inbound\AckReader;
 use Tollbooth\Tests\Fixtures\Inbound\FakeMailboxConnector;
 use Tollbooth\Tests\Fixtures\Inbound\FakeWorkflowTargets;
 use Tollbooth\Tests\Fixtures\Inbound\RecordingHandler;
+use Tollbooth\Tests\Fixtures\Inbound\RecordingOutcomes;
 use Tollbooth\TollboothBundle;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
@@ -228,6 +230,21 @@ final class TestKernel extends Kernel implements CompilerPassInterface
                             'path' => '/hooks/nowhere',
                             'workflow' => 'not_installed',
                         ],
+                        'acks' => [
+                            'channel' => 'files',
+                            'partner' => 'warehouse',
+                            'storage' => 'tollbooth.test_partner_storage',
+                            'path' => '/acks',
+                            'pattern' => 'ack-*.csv',
+                            'stable_for' => '1 second',
+                            'outcomes' => ['reference' => '/^ack-(?<reference>.+)$/', 'reader' => AckReader::class],
+                        ],
+                        'deliveries' => [
+                            'channel' => 'webhook',
+                            'partner' => 'mailer',
+                            'path' => '/hooks/deliveries',
+                            'outcomes' => ['kind' => 'message', 'reference' => 'json:message_id'],
+                        ],
                         'support' => [
                             'channel' => 'mailbox',
                             'mailbox' => ['dsn' => 'imaps://support:secret@imap.test', 'folder' => 'Support'],
@@ -277,6 +294,8 @@ final class TestKernel extends Kernel implements CompilerPassInterface
         }
         if ('inbound' === $this->environment) {
             $services->set(RecordingHandler::class)->public();
+            $services->set(AckReader::class);
+            $services->set(RecordingOutcomes::class)->tag('kernel.event_listener');
             $services->set(FakeWorkflowTargets::class)->tag('switchyard.schedulable_target_provider');
             $services->set('tollbooth.test_partner_storage', Filesystem::class)
                 ->args([inline_service(LocalFilesystemAdapter::class)->args([self::partnerDirectory()])])

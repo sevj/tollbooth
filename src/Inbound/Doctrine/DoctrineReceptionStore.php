@@ -67,6 +67,7 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
             'handled_at' => $reception->handledAt?->getTimestamp(),
             'content_path' => $reception->contentPath,
             'started' => $reception->started,
+            'metadata' => json_encode($reception->metadata, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE),
         ], ['id' => $reception->id]);
     }
 

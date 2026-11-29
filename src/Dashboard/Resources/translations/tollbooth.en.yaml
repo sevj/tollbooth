@@ -235,6 +235,7 @@ dashboard:
       path: Path
       size: Size on arrival
       modified_at: Changed at the partner
+      outcomes: Outcomes published
       from: From
       subject: Subject
       message_id: Message-ID

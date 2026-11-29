@@ -8,6 +8,21 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-11-29
+
+### Added
+- Inbound deferred outcomes: with `outcomes` on a source, its receptions dispatch switchyard-contracts'
+  `DeferredOutcome` events (contracts ^1.3), which Signalbox attaches to its sends. The send's reference
+  is read from the file name (a regular expression) or the body (`json:` path). Without a reader, the
+  whole reception is one outcome with `status`. A reader
+  (`Tollbooth\Inbound\Outcome\OutcomeReaderInterface`, given an `OutcomeDraft`) reads one outcome per
+  line of an ack file. A source may carry outcomes only, without a handler or a workflow. The number of
+  outcomes published is kept in the reception's metadata. See `docs/inbound.md`.
+
+### Fixed
+- Inbound: metadata added to a reception while it is handled is now saved.
+- Inbound: a CSV preview keeps ragged lines (a reason only on refused ones) in their columns.
+
 ## [0.31.0] - 2026-11-29
 
 ### Added

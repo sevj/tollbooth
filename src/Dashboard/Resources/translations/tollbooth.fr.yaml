@@ -235,6 +235,7 @@ dashboard:
       path: Chemin
       size: Taille à l'arrivée
       modified_at: Modifié chez le partenaire
+      outcomes: Réponses publiées
       from: De
       subject: Sujet
       message_id: Message-ID
