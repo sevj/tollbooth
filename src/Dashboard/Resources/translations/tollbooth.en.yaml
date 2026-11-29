@@ -131,6 +131,10 @@ dashboard:
     attention:
       title: Needs attention
       none: Nothing needs attention over the last %range%.
+      col:
+        kind: signal
+        endpoint: endpoint
+        what: what happens
       kind:
         deprecated: DEPRECATED
         errors: ERRORS
@@ -534,6 +538,10 @@ dashboard:
     started: Started
     started_note: launched by this call in the other products
   changes:
+    col:
+      element: element
+      change: change
+      impact: impact on consumers
     kind:
       breaking: breaking
       risky: risky
@@ -776,6 +784,7 @@ dashboard:
       plan: plan
       limits: limits
       keys: keys
+      actions: actions
     form_sub: The limits apply to each consumer of the plan, over clock-aligned windows.
     name: Name
     name_help: Lowercase letters, digits, dashes and underscores. It cannot change later.

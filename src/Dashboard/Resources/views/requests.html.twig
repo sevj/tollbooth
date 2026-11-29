@@ -46,19 +46,22 @@
 </details>
 </form>
 
-<div class="sy-cols">
-<section class="sy-panel" style="flex: 1.15 1 480px; min-width: 0" aria-label="{{ 'dashboard.requests.list'|trans }}">
-<div style="overflow-x: auto"><div style="min-width: 560px">
-<div class="rq sy-th"><span>{{ 'dashboard.requests.col.time'|trans }}</span><span>{{ 'dashboard.requests.col.method'|trans }}</span><span>{{ 'dashboard.requests.col.path'|trans }}</span><span>{{ 'dashboard.requests.col.status'|trans }}</span><span class="r">ms</span><span>{{ 'dashboard.requests.col.consumer'|trans }}</span></div>
-<div data-rows>
+<div class="sy-split even">
+<section class="sy-panel" aria-label="{{ 'dashboard.requests.list'|trans }}">
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: 96px 52px minmax(0, 1fr) 56px 56px minmax(80px, 120px); --min: 520px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.requests.col.time'|trans }}</span><span role="columnheader">{{ 'dashboard.requests.col.method'|trans }}</span><span role="columnheader">{{ 'dashboard.requests.col.path'|trans }}</span><span role="columnheader">{{ 'dashboard.requests.col.status'|trans }}</span><span role="columnheader" class="r">ms</span><span role="columnheader">{{ 'dashboard.requests.col.consumer'|trans }}</span></div>
+<div class="tb-rows" role="rowgroup" data-rows>
 {% include '@TollboothDashboard/_request_rows.html.twig' with {rows: rows, filter: filter, group: group, names: names, prefix: prefix, selected: detail ? detail.call.id : null} only %}
 </div>
+</div>
+</div>
 {% if rows is empty %}<div class="sy-empty">{{ 'dashboard.requests.none'|trans }}</div>{% endif %}
-</div></div>
-<div class="list-foot"><span>{{ 'dashboard.requests.matching'|trans({'%count%': count, '%shown%': rows|length}) }}</span>{% if older %}<a href="{{ path('tollbooth_dashboard_requests', {group: group, q: q, before: older}) }}">{{ 'dashboard.requests.older'|trans }}</a>{% endif %}</div>
+<div class="sy-foot"><span>{{ 'dashboard.requests.matching'|trans({'%count%': count, '%shown%': rows|length}) }}</span>{% if older %}<a href="{{ path('tollbooth_dashboard_requests', {group: group, q: q, before: older}) }}">{{ 'dashboard.requests.older'|trans }}</a>{% endif %}</div>
 </section>
 
-<section class="sy-panel" id="call" style="flex: 1 1 420px; min-width: 0" aria-label="{{ 'dashboard.requests.detail'|trans }}">
+<div class="tb-sticky">
+<section class="sy-panel" id="call" aria-label="{{ 'dashboard.requests.detail'|trans }}">
 {% if detail %}
 {% set call = detail.call %}
 {% set ep = detail.endpoint %}
@@ -125,5 +128,6 @@
 <div class="sy-empty">{{ 'dashboard.requests.pick'|trans }}</div>
 {% endif %}
 </section>
+</div>
 </div>
 {% endblock %}

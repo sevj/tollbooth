@@ -131,6 +131,10 @@ dashboard:
     attention:
       title: À surveiller
       none: Rien à signaler sur les dernières %range%.
+      col:
+        kind: signal
+        endpoint: endpoint
+        what: ce qui se passe
       kind:
         deprecated: DÉPRÉCIÉ
         errors: ERREURS
@@ -534,6 +538,10 @@ dashboard:
     started: Lancé
     started_note: lancé par cet appel dans les autres produits
   changes:
+    col:
+      element: élément
+      change: changement
+      impact: effet sur les consommateurs
     kind:
       breaking: cassant
       risky: risqué
@@ -776,6 +784,7 @@ dashboard:
       plan: plan
       limits: limites
       keys: clés
+      actions: actions
     form_sub: "Les limites s'appliquent à chaque consommateur du plan, sur des fenêtres alignées sur l'horloge."
     name: Nom
     name_help: Lettres minuscules, chiffres, tirets et tirets bas. Il ne pourra plus changer.

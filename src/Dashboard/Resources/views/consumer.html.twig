@@ -83,11 +83,15 @@
 {% if page.endpoints is empty %}
 <div class="sy-empty">{{ 'dashboard.consumer.no_calls'|trans }}</div>
 {% else %}
-<div class="ut sy-th"><span>{{ 'dashboard.requests.col.method'|trans }}</span><span>{{ 'dashboard.requests.col.path'|trans }}</span><span class="r">{{ 'dashboard.consumers.col.calls'|trans }}</span><span class="r">429</span><span class="r">{{ 'dashboard.consumers.col.errors'|trans }}</span></div>
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: 64px minmax(0, 1fr) 80px 60px 64px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.requests.col.method'|trans }}</span><span role="columnheader">{{ 'dashboard.requests.col.path'|trans }}</span><span role="columnheader" class="r">{{ 'dashboard.consumers.col.calls'|trans }}</span><span role="columnheader" class="r">429</span><span role="columnheader" class="r">{{ 'dashboard.consumers.col.errors'|trans }}</span></div>
 {% for used in page.endpoints|slice(0, 12) %}
 {% set ep = used.endpoint %}
-<div class="ut"><span class="me {{ ep.method ?? '' }}">{{ ep.method ?? '?' }}</span>{% if ep %}<a href="{{ path('tollbooth_dashboard_endpoint', {group: ep.group, name: ep.name}) }}">{{ ep.path }}</a>{% else %}<span>{{ used.stats.key }}</span>{% endif %}<span class="r">{{ used.stats.calls|sy_number }}</span><span class="r{{ used.stats.throttled > 0 ? ' warn' : ' sy-mu' }}">{{ used.stats.throttled|sy_number }}</span><span class="r{{ used.stats.errorRate > 0.02 ? ' bad' : '' }}">{{ used.stats.errorRate|sy_percent(1) }}</span></div>
+<div class="sy-tr" role="row"><span role="cell"><span class="sy-cell-label">{{ 'dashboard.requests.col.method'|trans }}</span><span class="me {{ ep.method ?? '' }}">{{ ep.method ?? '?' }}</span></span><span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.requests.col.path'|trans }}</span>{% if ep %}<a href="{{ path('tollbooth_dashboard_endpoint', {group: ep.group, name: ep.name}) }}">{{ ep.path }}</a>{% else %}<span>{{ used.stats.key }}</span>{% endif %}</span><span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.consumers.col.calls'|trans }}</span>{{ used.stats.calls|sy_number }}</span><span role="cell" class="r"><span class="sy-cell-label">429</span><span class="{{ used.stats.throttled > 0 ? 'sy-text-warn' : 'sy-mu' }}">{{ used.stats.throttled|sy_number }}</span></span><span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.consumers.col.errors'|trans }}</span><span{% if used.stats.errorRate > 0.02 %} class="sy-text-bad"{% endif %}>{{ used.stats.errorRate|sy_percent(1) }}</span></span></div>
 {% endfor %}
+</div>
+</div>
 {% endif %}
 </section>
 

@@ -56,13 +56,21 @@
 {% if view == 'diagram' %}
 <div class="canvas-wrap">{% include '@TollboothDashboard/model_diagram.svg.twig' with {diagram: diagram} only %}</div>
 {% elseif model.kind == 'enum' %}
-<div class="tr sy-th"><span>{{ 'dashboard.models.value'|trans }}</span><span></span><span></span></div>
-{% for value in model.displayValues %}<div class="tr"><span>{{ value }}</span><span></span><span></span></div>{% endfor %}
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(0, 1fr)">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.models.value'|trans }}</span></div>
+{% for value in model.displayValues %}<div class="sy-tr" role="row"><span role="cell" class="wrap"><span>{{ value }}</span></span></div>{% endfor %}
+</div>
+</div>
 {% else %}
-<div class="tr sy-th"><span>{{ 'dashboard.endpoint.field'|trans }}</span><span>{{ 'dashboard.endpoint.type'|trans }}</span><span>{{ 'dashboard.endpoint.rules'|trans }}</span></div>
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(150px, 1.1fr) minmax(130px, 1fr) minmax(0, 1.3fr)">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.endpoint.field'|trans }}</span><span role="columnheader">{{ 'dashboard.endpoint.type'|trans }}</span><span role="columnheader">{{ 'dashboard.endpoint.rules'|trans }}</span></div>
 {% for field in model.fields %}
-<div class="tr"><span>{{ field.name }}</span><span>{% if field.ref and catalog.get(field.ref) %}<a href="{{ path('tollbooth_dashboard_model', {group: group, model: field.ref}|merge(query)) }}">{{ field.type }}</a>{% else %}<span class="sy-mu">{{ field.type }}</span>{% endif %}</span><span>{{ field.rules|join(' · ') ?: '—' }}</span></div>
+<div class="sy-tr" role="row"><span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.endpoint.field'|trans }}</span><span>{{ field.name }}</span></span><span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.endpoint.type'|trans }}</span>{% if field.ref and catalog.get(field.ref) %}<a href="{{ path('tollbooth_dashboard_model', {group: group, model: field.ref}|merge(query)) }}">{{ field.type }}</a>{% else %}<span class="sy-mu">{{ field.type }}</span>{% endif %}</span><span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.endpoint.rules'|trans }}</span><span>{{ field.rules|join(' · ') ?: '—' }}</span></span></div>
 {% endfor %}
+</div>
+</div>
 {% endif %}
 </section>
 </div>
@@ -73,10 +81,14 @@
 {% if model.usages is empty %}
 <div class="sy-empty">{{ model.uses > 0 ? 'dashboard.models.nested_only'|trans : 'dashboard.models.unused'|trans }}</div>
 {% else %}
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: 64px minmax(0, 1fr) max-content">
 {% for usage in model.usages %}
 {% set ep = usage.endpoint %}
-<a class="ep-row" href="{{ path('tollbooth_dashboard_endpoint', {group: group, name: ep.name}) }}"><span class="me {{ ep.method }}">{{ ep.method }}</span><span class="pa">{{ ep.path }}</span><span class="sy-mu">{{ usage.role == 'body' ? 'dashboard.models.role.body'|trans : usage.role }}</span></a>
+<a class="sy-tr" role="row" href="{{ path('tollbooth_dashboard_endpoint', {group: group, name: ep.name}) }}"><span role="cell"><span class="me {{ ep.method }}">{{ ep.method }}</span></span><span role="cell" class="wrap">{{ ep.path }}</span><span role="cell"><span class="sy-mu">{{ usage.role == 'body' ? 'dashboard.models.role.body'|trans : usage.role }}</span></span></a>
 {% endfor %}
+</div>
+</div>
 {% endif %}
 </section>
 

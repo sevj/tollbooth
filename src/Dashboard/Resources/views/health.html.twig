@@ -26,14 +26,14 @@
 <div class="sy-col" style="flex: 1.5 1 560px">
 <section class="sy-panel" aria-labelledby="checks-title">
 <div class="sy-ph"><h2 id="checks-title">{{ 'dashboard.health.checks'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.health.checks_sub'|trans }}</span></div>
-<div style="overflow-x: auto"><div style="min-width: 600px">
+<div class="sy-checks">
 {% for source, checks in sources %}
-<div class="gh"><span>{{ ('dashboard.health.source.' ~ source)|trans }}</span><span class="sy-mu" style="font-weight: 400">{{ checks|length }}</span></div>
+<div class="sy-group"><span>{{ ('dashboard.health.source.' ~ source)|trans }}</span><span class="n">{{ checks|length }}</span></div>
 {% for check in checks %}
-<div class="ck {{ check.status.value }}"><span class="sy-dot {{ check.status.value }}"></span><span class="n">{{ check.name }}</span><span{% if check.status.value == 'ok' %} class="sy-mu"{% endif %}>{{ check.summary }}</span><span class="t">{{ check.duration }} ms</span></div>
+<div class="sy-check-row {{ check.status.value }}"><span class="sy-dot {{ check.status.value }}"></span><span class="n">{{ check.name }}</span><span{% if check.status.value == 'ok' %} class="sy-mu"{% endif %}>{{ check.summary }}</span><span class="t">{{ check.duration }} ms</span></div>
 {% endfor %}
 {% endfor %}
-</div></div>
+</div>
 </section>
 
 <section class="sy-panel" aria-labelledby="findings-title">

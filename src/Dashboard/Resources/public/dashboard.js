@@ -25,7 +25,7 @@ if (feed) {
         if (data.html && rows) {
           const template = document.createElement('template');
           template.innerHTML = data.html;
-          for (const row of template.content.querySelectorAll('.rq')) row.classList.add('fresh');
+          for (const row of template.content.querySelectorAll('.sy-tr')) row.classList.add('fresh');
           rows.prepend(template.content);
           while (rows.children.length > 200) rows.lastElementChild.remove();
         }

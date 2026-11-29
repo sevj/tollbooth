@@ -96,10 +96,14 @@
 {% if request_fields is empty %}
 <div class="sy-empty">{{ 'dashboard.endpoint.no_input'|trans }}</div>
 {% else %}
-<div class="tr sy-th"><span>{{ 'dashboard.endpoint.field'|trans }}</span><span>{{ 'dashboard.endpoint.type'|trans }}</span><span>{{ 'dashboard.endpoint.rules'|trans }}</span></div>
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(150px, 1.1fr) minmax(130px, 1fr) minmax(0, 1.3fr)">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.endpoint.field'|trans }}</span><span role="columnheader">{{ 'dashboard.endpoint.type'|trans }}</span><span role="columnheader">{{ 'dashboard.endpoint.rules'|trans }}</span></div>
 {% for field in request_fields %}
-<div class="tr"><span>{% if field.prefix %}<span class="mu2">{{ field.prefix }}</span>{% endif %}{{ field.name }}</span><span class="{{ field.model ? '' : 'sy-mu' }}">{% if field.in %}{{ ('dashboard.endpoint.in.' ~ field.in)|trans }} · {% endif %}{{ field.type }}</span><span>{{ field.rules|join(' · ') ?: '—' }}</span></div>
+<div class="sy-tr" role="row"><span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.endpoint.field'|trans }}</span><span>{% if field.prefix %}<span class="mu2">{{ field.prefix }}</span>{% endif %}{{ field.name }}</span></span><span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.endpoint.type'|trans }}</span><span class="{{ field.model ? '' : 'sy-mu' }}">{% if field.in %}{{ ('dashboard.endpoint.in.' ~ field.in)|trans }} · {% endif %}{{ field.type }}</span></span><span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.endpoint.rules'|trans }}</span><span>{{ field.rules|join(' · ') ?: '—' }}</span></span></div>
 {% endfor %}
+</div>
+</div>
 {% endif %}
 </section>
 {% endif %}
@@ -109,9 +113,13 @@
 {% if op %}
 <section class="sy-panel" aria-labelledby="responses-title">
 <div class="sy-ph"><h2 id="responses-title">{{ 'dashboard.endpoint.responses'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.endpoint.errors_as'|trans }}</span></div>
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: 64px minmax(0, 1fr) minmax(0, 1.4fr)">
 {% for response in op.responses %}
-<div class="tr resp"><span class="code-tag {{ response.problem ? (response.status == 429 ? 'warn' : 'bad') : 'ok' }}">{{ response.status }}</span><span>{% if response.model and not response.problem and shell.models is not null %}<a href="{{ path('tollbooth_dashboard_model', {group: ep.group, model: response.model|trim('[]', 'right')}) }}">{{ response.model }}</a>{% else %}{{ response.model ?? '—' }}{% endif %}</span>{% set key = "dashboard.endpoint.status." ~ response.status %}{% set text = key|trans %}<span class="sy-mu">{{ text == key ? response.description : text }}</span></div>
+<div class="sy-tr" role="row"><span role="cell"><span class="code-tag {{ response.problem ? (response.status == 429 ? 'warn' : 'bad') : 'ok' }}">{{ response.status }}</span></span><span role="cell" class="wrap">{% if response.model and not response.problem and shell.models is not null %}<a href="{{ path('tollbooth_dashboard_model', {group: ep.group, model: response.model|trim('[]', 'right')}) }}">{{ response.model }}</a>{% else %}{{ response.model ?? '—' }}{% endif %}</span>{% set key = "dashboard.endpoint.status." ~ response.status %}{% set text = key|trans %}<span role="cell" class="wrap"><span class="sy-mu">{{ text == key ? response.description : text }}</span></span></div>
 {% endfor %}
+</div>
+</div>
 </section>
 
 <section class="sy-panel" data-tabs>

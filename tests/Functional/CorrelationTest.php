@@ -109,7 +109,7 @@ final class CorrelationTest extends FunctionalTestCase
         $feed = $this->feed($quick);
         self::assertSame($slow, $feed['last']);
         self::assertIsString($feed['html']);
-        self::assertSame(1, substr_count($feed['html'], 'class="rq'));
+        self::assertSame(1, substr_count($feed['html'], 'class="sy-tr'));
 
         self::assertSame('', $this->feed($slow)['html']);
     }

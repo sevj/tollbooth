@@ -64,31 +64,35 @@
 </section>
 
 <section class="sy-panel" aria-labelledby="keys-title">
-<div class="sy-ph" style="padding: 12px 20px">
-<h2 id="keys-title" style="margin-right: auto">{{ 'dashboard.consumers.table'|trans }}</h2>
+<div class="sy-ph">
+<h2 id="keys-title">{{ 'dashboard.consumers.table'|trans }}</h2>
 <div class="sy-segs inset" role="group" aria-label="{{ 'dashboard.consumers.filter'|trans }}">
 {% for option in filters %}<a class="sy-seg{% if show == option %} sel{% endif %}" href="{{ path('tollbooth_dashboard_consumers', {show: option}|merge(narrow)) }}"{% if show == option %} aria-current="true"{% endif %}>{{ ('dashboard.consumers.show.' ~ option)|trans }}</a>{% endfor %}
 </div>
 </div>
-<div style="overflow-x: auto"><div style="min-width: 1100px">
-<div class="kt sy-th"><span>{{ 'dashboard.consumers.col.consumer'|trans }}</span><span>{{ 'dashboard.consumers.col.key'|trans }}</span><span>{{ 'dashboard.consumers.col.plan'|trans }}</span><span class="r">{{ 'dashboard.consumers.col.calls'|trans }}</span><span>{{ 'dashboard.consumers.col.quota'|trans }}</span><span class="r">{{ 'dashboard.consumers.col.peak'|trans }}</span><span class="r">429</span><span class="r">{{ 'dashboard.consumers.col.errors'|trans }}</span><span class="r">{{ 'dashboard.consumers.col.seen'|trans }}</span></div>
+{% if rows is empty %}
+<div class="sy-empty">{{ 'dashboard.consumers.none'|trans }}</div>
+{% else %}
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(150px, 1.3fr) minmax(110px, 130px) 84px 90px minmax(150px, 1.2fr) 90px 56px 70px 110px; --min: 1040px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.consumers.col.consumer'|trans }}</span><span role="columnheader">{{ 'dashboard.consumers.col.key'|trans }}</span><span role="columnheader">{{ 'dashboard.consumers.col.plan'|trans }}</span><span role="columnheader" class="r">{{ 'dashboard.consumers.col.calls'|trans }}</span><span role="columnheader">{{ 'dashboard.consumers.col.quota'|trans }}</span><span role="columnheader" class="r">{{ 'dashboard.consumers.col.peak'|trans }}</span><span role="columnheader" class="r">429</span><span role="columnheader" class="r">{{ 'dashboard.consumers.col.errors'|trans }}</span><span role="columnheader" class="r">{{ 'dashboard.consumers.col.seen'|trans }}</span></div>
 {% for row in rows %}
 {% set quota = row.quota %}
-<div class="kt{% if row.nearLimit %} near{% endif %}" data-search-text="{{ row.name|lower }}">
-<span class="nm">{% if row.anonymous %}<span>{{ 'dashboard.consumers.anonymous'|trans({'%count%': row.members}) }}</span>{% else %}<a href="{{ path('tollbooth_dashboard_consumer', {consumer: row.id}) }}">{{ row.name }}</a>{% endif %}{% if row.key is null and not row.anonymous %}<span class="pl other">{{ ('dashboard.auth.' ~ row.method)|trans }}</span>{% endif %}</span>
-<span class="sy-mu">{{ row.key ? row.key.id : '—' }}</span>
-<span>{% if row.plan %}<span class="pl {{ row.plan }}">{{ row.plan|upper }}</span>{% else %}<span class="sy-mu">—</span>{% endif %}</span>
-<span class="r">{{ row.calls|sy_number }}</span>
-<span class="quota">{% if quota is not null %}<span class="bar{% if quota >= 0.9 %} full{% endif %}"><span style="width: {{ (quota * 100)|round(1) }}%"></span></span><span class="pc{% if quota >= 0.9 %} warn{% endif %}">{{ quota|sy_percent(0) }}</span>{% else %}<span class="sy-mu">{{ row.plan ? 'dashboard.consumers.no_cap'|trans : '—' }}</span>{% endif %}</span>
-<span class="r{% if row.peak and row.minuteLimit and row.peak > row.minuteLimit %} bad{% endif %}">{{ row.peak is null ? '—' : row.peak|sy_number }}{% if row.minuteLimit %}<span class="sy-mu"> /{{ row.minuteLimit|sy_compact }}</span>{% endif %}</span>
-<span class="r{% if not row.throttled %} sy-mu{% endif %}">{{ (row.stats.throttled ?? 0)|sy_number }}</span>
-<span class="r{% if row.stats and row.stats.errorRate > 0.01 %} bad{% endif %}">{{ row.stats ? row.stats.errorRate|sy_percent(2) : '—' }}</span>
-<span class="r sy-mu">{% if row.anonymous %}—{% elseif row.last %}{% set ago = sy_ago(row.last.occurredAt) %}{{ ('dashboard.ago.' ~ ago.unit)|trans({'%count%': ago.count}) }}{% else %}{{ 'dashboard.consumers.never'|trans }}{% endif %}</span>
+<div class="sy-tr{% if row.nearLimit %} warn{% endif %}{% if not row.anonymous %} link{% endif %}" role="row"{% if not row.anonymous %} data-href="{{ path('tollbooth_dashboard_consumer', {consumer: row.id}) }}"{% endif %} data-search-text="{{ row.name|lower }}">
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.consumers.col.consumer'|trans }}</span>{% if row.anonymous %}<span>{{ 'dashboard.consumers.anonymous'|trans({'%count%': row.members}) }}</span>{% else %}<a href="{{ path('tollbooth_dashboard_consumer', {consumer: row.id}) }}">{{ row.name }}</a>{% endif %}{% if row.key is null and not row.anonymous %}<span class="pl other">{{ ('dashboard.auth.' ~ row.method)|trans }}</span>{% endif %}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.consumers.col.key'|trans }}</span><span class="sy-mu">{{ row.key ? row.key.id : '—' }}</span></span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.consumers.col.plan'|trans }}</span>{% if row.plan %}<span class="pl {{ row.plan }}">{{ row.plan|upper }}</span>{% else %}<span class="sy-mu">—</span>{% endif %}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.consumers.col.calls'|trans }}</span>{{ row.calls|sy_number }}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.consumers.col.quota'|trans }}</span><span class="quota">{% if quota is not null %}<span class="bar{% if quota >= 0.9 %} full{% endif %}"><span style="width: {{ (quota * 100)|round(1) }}%"></span></span><span class="pc{% if quota >= 0.9 %} warn{% endif %}">{{ quota|sy_percent(0) }}</span>{% else %}<span class="sy-mu">{{ row.plan ? 'dashboard.consumers.no_cap'|trans : '—' }}</span>{% endif %}</span></span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.consumers.col.peak'|trans }}</span><span{% if row.peak and row.minuteLimit and row.peak > row.minuteLimit %} class="sy-text-bad"{% endif %}>{{ row.peak is null ? '—' : row.peak|sy_number }}{% if row.minuteLimit %}<span class="sy-mu"> /{{ row.minuteLimit|sy_compact }}</span>{% endif %}</span></span>
+<span role="cell" class="r"><span class="sy-cell-label">429</span><span{% if not row.throttled %} class="sy-mu"{% endif %}>{{ (row.stats.throttled ?? 0)|sy_number }}</span></span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.consumers.col.errors'|trans }}</span><span{% if row.stats and row.stats.errorRate > 0.01 %} class="sy-text-bad"{% endif %}>{{ row.stats ? row.stats.errorRate|sy_percent(2) : '—' }}</span></span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.consumers.col.seen'|trans }}</span><span class="sy-mu">{% if row.anonymous %}—{% elseif row.last %}{% set ago = sy_ago(row.last.occurredAt) %}{{ ('dashboard.ago.' ~ ago.unit)|trans({'%count%': ago.count}) }}{% else %}{{ 'dashboard.consumers.never'|trans }}{% endif %}</span></span>
 </div>
-{% else %}
-<div class="sy-empty">{{ 'dashboard.consumers.none'|trans }}</div>
 {% endfor %}
-</div></div>
-<div class="list-foot"><span>{{ 'dashboard.consumers.shown'|trans({'%shown%': rows|length, '%count%': total}) }}</span></div>
+</div>
+</div>
+{% endif %}
+<div class="sy-foot"><span>{{ 'dashboard.consumers.shown'|trans({'%shown%': rows|length, '%count%': total}) }}</span></div>
 </section>
 {% endblock %}
