@@ -54,11 +54,12 @@ final class WebhookPass implements CompilerPassInterface
             if (null === $reflection) {
                 throw new \LogicException(\sprintf('The class of the #[Webhook] service "%s" does not exist.', $id));
             }
-            if (!$reflection->implementsInterface(InboundHandlerInterface::class)) {
-                throw new \LogicException(\sprintf('%s declares a webhook with #[Webhook] but does not implement %s.', $reflection->getName(), InboundHandlerInterface::class));
-            }
             foreach ($reflection->getAttributes(Webhook::class) as $attribute) {
                 $webhook = $attribute->newInstance();
+                // A pull webhook is read in batches by a workflow step: the class only declares it.
+                if (!$webhook->pull && !$reflection->implementsInterface(InboundHandlerInterface::class)) {
+                    throw new \LogicException(\sprintf('%s declares a webhook with #[Webhook] but does not implement %s.', $reflection->getName(), InboundHandlerInterface::class));
+                }
                 $name = $webhook->nameFor($reflection->getName());
                 if (isset($sources[$name])) {
                     throw new \LogicException(\sprintf('The inbound source "%s" is declared twice: %s.', $name, isset($declared[$name]) ? 'on '.$declared[$name].' and on '.$reflection->getName() : 'under tollbooth.inbound.sources and on '.$reflection->getName().' (give #[Webhook] a name)'));
@@ -77,7 +78,9 @@ final class WebhookPass implements CompilerPassInterface
                 $sources[$name] = $source;
                 $paths[$name] = $path;
                 $declared[$name] = $reflection->getName();
-                $this->register($container, ReceptionHandling::class, 3, $id);
+                if (null !== $source['handler']) {
+                    $this->register($container, ReceptionHandling::class, 3, $id);
+                }
                 if (null !== $source['verify']['service']) {
                     $this->register($container, WebhookVerification::class, 0, $source['verify']['service']);
                 }

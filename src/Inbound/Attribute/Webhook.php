@@ -33,6 +33,7 @@ final readonly class Webhook
         public ?int $maxBodySize = null,
         public ?array $retention = null,
         public ?array $outcomes = null,
+        public bool $pull = false,
     ) {
     }
 
@@ -53,7 +54,8 @@ final readonly class Webhook
             'max_body_size' => $this->maxBodySize,
             'retention' => $this->retention,
             'outcomes' => $this->outcomes,
-            'handler' => $handler,
+            'pull' => $this->pull ?: null,
+            'handler' => $this->pull ? null : $handler,
         ], static fn (mixed $value): bool => null !== $value);
     }
 

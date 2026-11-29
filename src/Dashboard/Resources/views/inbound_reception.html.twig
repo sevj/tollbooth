@@ -27,7 +27,7 @@
 {% endif %}
 </div>
 </div>
-{% if replayed %}<div class="sy-notice" role="status"><span class="sy-dot {{ replayed == 'handled' ? 'ok' : 'bad' }}"></span>{{ 'dashboard.inbound.replayed'|trans({'%state%': ('dashboard.inbound.state.' ~ replayed)|trans}) }}</div>{% endif %}
+{% if replayed == 'received' %}<div class="sy-notice" role="status"><span class="sy-dot ok"></span>{{ 'dashboard.inbound.replayed_pull'|trans }}</div>{% elseif replayed %}<div class="sy-notice" role="status"><span class="sy-dot {{ replayed == 'handled' ? 'ok' : 'bad' }}"></span>{{ 'dashboard.inbound.replayed'|trans({'%state%': ('dashboard.inbound.state.' ~ replayed)|trans}) }}</div>{% endif %}
 {% if reception.error %}<div class="sy-notice bad" role="alert"><span class="sy-dot bad"></span><span class="sy-m">{{ reception.error }}</span></div>{% endif %}
 
 <section class="sy-panel" aria-labelledby="facts-title">

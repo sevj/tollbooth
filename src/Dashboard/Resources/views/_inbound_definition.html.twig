@@ -28,7 +28,7 @@
 <dt>{{ 'dashboard.inbound.cfg.after'|trans }}</dt><dd>{{ ('dashboard.inbound.after.' ~ source.afterAction)|trans({'%folder%': source.moveTo}) }}</dd>
 <dt>{{ 'dashboard.inbound.cfg.poll'|trans }}</dt><dd>{{ source.pollEvery }}{% if row.poll %} · {{ 'dashboard.inbound.last_poll'|trans({'%found%': row.poll.found, '%received%': row.poll.received}) }} {{ inbound.ago(row.poll.polledAt) }}{% endif %}</dd>
 {% endif %}
-<dt>{{ 'dashboard.inbound.cfg.handling'|trans }}</dt><dd class="sy-m">{% if source.workflow %}{{ sy_product('fluxx', 14) }} {{ source.workflow }}{% else %}{{ source.handler }}{% endif %}</dd>
+<dt>{{ 'dashboard.inbound.cfg.handling'|trans }}</dt><dd class="sy-m">{% if source.pull %}{{ sy_product('fluxx', 14) }} {{ 'dashboard.inbound.cfg.pull'|trans }}{% elseif source.workflow %}{{ sy_product('fluxx', 14) }} {{ source.workflow }}{% else %}{{ source.handler }}{% endif %}</dd>
 <dt>{{ 'dashboard.inbound.cfg.expect'|trans }}</dt><dd>{% if source.expectEvery %}{{ 'dashboard.inbound.cfg.every'|trans({'%span%': inbound.span(source.expectEvery)}) }}{% elseif source.expectSchedule %}<span class="sy-m">{{ source.expectSchedule }}</span> ({{ source.timezone }}){% else %}—{% endif %}</dd>
 <dt>{{ 'dashboard.inbound.cfg.retention'|trans }}</dt><dd>{{ 'dashboard.inbound.cfg.retention_days'|trans({'%content%': (source.contentRetention / 86400)|round(1), '%receptions%': (source.receptionRetention / 86400)|round(1)}) }}</dd>
 {% if source.credentialsExpireAt %}<dt>{{ 'dashboard.inbound.cfg.access'|trans }}</dt><dd>{{ source.credentialsExpireAt|date('Y-m-d') }}</dd>{% endif %}

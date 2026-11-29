@@ -9,6 +9,13 @@ of `README.md` for the definition of the public API.
 ## [Unreleased]
 
 ### Added
+- Pull sources: with `pull: true` (also on `#[Webhook]`), a source's receptions wait to be read in
+  batches by a workflow step instead of being handled one by one. With switchyard-contracts ^1.4,
+  `ReceptionFeed` implements `ReceptionFeedInterface` (tag `switchyard.reception_feed`): claim with a
+  lease, renew, open the content as a stream, fail one by one, finish or release. New state `claimed`
+  (columns `claimed_by` and `lease_until`: run `tollbooth:inbound:setup`). An ended lease gives the
+  receptions back; a replay puts a pull reception back in the queue; health warns when receptions wait
+  too long. See `docs/inbound.md`.
 - `#[Webhook]` (`Tollbooth\Inbound\Attribute\Webhook`) declares a webhook source on the class that handles
   it, as `#[Endpoint]` declares an API endpoint. Its arguments are the configuration keys of a webhook
   source (path, partner, verify, event id, expectation, body size, retention, outcomes), with the same

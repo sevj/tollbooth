@@ -196,6 +196,14 @@ final class TestKernel extends Kernel implements CompilerPassInterface
                             'handler' => RecordingHandler::class,
                             'retention' => ['content' => '1 day'],
                         ],
+                        // Read in batches by a workflow step instead of handled one by one.
+                        'events' => [
+                            'channel' => 'webhook',
+                            'partner' => 'bank',
+                            'path' => '/hooks/events',
+                            'event_id' => 'id',
+                            'pull' => true,
+                        ],
                         'warehouse' => [
                             'channel' => 'files',
                             'storage' => 'tollbooth.test_partner_storage',

@@ -7,6 +7,8 @@ namespace Tollbooth\Inbound;
 enum ReceptionState: string
 {
     case Received = 'received';
+    /** A pull source's reception taken by a consumer (a workflow run) until its lease ends. */
+    case Claimed = 'claimed';
     case Handled = 'handled';
     case Failed = 'failed';
     case Quarantined = 'quarantined';

@@ -55,6 +55,8 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
             'handled_at' => $reception->handledAt?->getTimestamp(),
             'duplicate_of' => $reception->duplicateOf,
             'started' => $reception->started,
+            'claimed_by' => $reception->claimedBy,
+            'lease_until' => $reception->leaseUntil?->getTimestamp(),
         ]);
     }
 
@@ -68,7 +70,102 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
             'content_path' => $reception->contentPath,
             'started' => $reception->started,
             'metadata' => json_encode($reception->metadata, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE),
+            'claimed_by' => $reception->claimedBy,
+            'lease_until' => $reception->leaseUntil?->getTimestamp(),
         ], ['id' => $reception->id]);
+    }
+
+    public function claim(string $source, string $consumer, int $limit, \DateTimeImmutable $leaseUntil, \DateTimeImmutable $now): array
+    {
+        $this->releaseExpired($now);
+        $ids = $this->connection->createQueryBuilder()
+            ->select('id')->from($this->receptions)
+            ->where('source = :source AND state = :received')
+            ->orderBy('received_at')->addOrderBy('id')
+            ->setMaxResults($limit)
+            ->setParameter('source', $source)
+            ->setParameter('received', ReceptionState::Received->value)
+            ->executeQuery()->fetchFirstColumn();
+        if ([] === $ids) {
+            return [];
+        }
+
+        // Two consumers may read the same ids: the state in the WHERE lets only one of them take each.
+        $this->connection->createQueryBuilder()
+            ->update($this->receptions)
+            ->set('state', ':claimed')->set('claimed_by', ':consumer')->set('lease_until', ':until')
+            ->where('id IN (:ids) AND state = :received')
+            ->setParameter('claimed', ReceptionState::Claimed->value)
+            ->setParameter('consumer', $consumer)
+            ->setParameter('until', $leaseUntil->getTimestamp(), ParameterType::INTEGER)
+            ->setParameter('ids', array_map(self::str(...), $ids), ArrayParameterType::STRING)
+            ->setParameter('received', ReceptionState::Received->value)
+            ->executeStatement();
+
+        return array_values(array_filter($this->held($consumer), static fn (Reception $reception): bool => \in_array($reception->id, $ids, true)));
+    }
+
+    public function held(string $consumer): array
+    {
+        return array_map(self::reception(...), $this->connection->createQueryBuilder()
+            ->select('*')->from($this->receptions)
+            ->where('claimed_by = :consumer AND state = :claimed')
+            ->orderBy('received_at')->addOrderBy('id')
+            ->setParameter('consumer', $consumer)
+            ->setParameter('claimed', ReceptionState::Claimed->value)
+            ->executeQuery()->fetchAllAssociative());
+    }
+
+    public function renew(string $consumer, \DateTimeImmutable $leaseUntil): int
+    {
+        return (int) $this->connection->createQueryBuilder()
+            ->update($this->receptions)
+            ->set('lease_until', ':until')
+            ->where('claimed_by = :consumer AND state = :claimed')
+            ->setParameter('until', $leaseUntil->getTimestamp(), ParameterType::INTEGER)
+            ->setParameter('consumer', $consumer)
+            ->setParameter('claimed', ReceptionState::Claimed->value)
+            ->executeStatement();
+    }
+
+    public function release(string $consumer): int
+    {
+        return (int) $this->connection->createQueryBuilder()
+            ->update($this->receptions)
+            ->set('state', ':received')->set('claimed_by', 'NULL')->set('lease_until', 'NULL')
+            ->where('claimed_by = :consumer AND state = :claimed')
+            ->setParameter('received', ReceptionState::Received->value)
+            ->setParameter('consumer', $consumer)
+            ->setParameter('claimed', ReceptionState::Claimed->value)
+            ->executeStatement();
+    }
+
+    public function releaseExpired(\DateTimeImmutable $now): int
+    {
+        return (int) $this->connection->createQueryBuilder()
+            ->update($this->receptions)
+            ->set('state', ':received')->set('claimed_by', 'NULL')->set('lease_until', 'NULL')
+            ->where('state = :claimed AND lease_until < :now')
+            ->setParameter('received', ReceptionState::Received->value)
+            ->setParameter('claimed', ReceptionState::Claimed->value)
+            ->setParameter('now', $now->getTimestamp(), ParameterType::INTEGER)
+            ->executeStatement();
+    }
+
+    public function waiting(string $source): array
+    {
+        $row = $this->connection->createQueryBuilder()
+            ->select('COUNT(*) AS total', 'MIN(received_at) AS oldest')->from($this->receptions)
+            ->where('source = :source AND state = :received')
+            ->setParameter('source', $source)
+            ->setParameter('received', ReceptionState::Received->value)
+            ->executeQuery()->fetchAssociative();
+        $oldest = \is_array($row) ? ($row['oldest'] ?? null) : null;
+
+        return [
+            'count' => \is_array($row) ? self::int($row['total'] ?? 0) : 0,
+            'oldest' => null === $oldest ? null : new \DateTimeImmutable('@'.self::int($oldest)),
+        ];
     }
 
     public function get(string $id): ?Reception
@@ -233,7 +330,9 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
     {
         $rows = $this->connection->createQueryBuilder()
             ->select('id', 'content_path')->from($this->receptions)
-            ->where('source = :source AND received_at < :before AND content_path IS NOT NULL')
+            // A reception under lease keeps its content: its consumer is reading it.
+            ->where('source = :source AND received_at < :before AND content_path IS NOT NULL AND state <> :claimed')
+            ->setParameter('claimed', ReceptionState::Claimed->value)
             ->setParameter('source', $source)
             ->setParameter('before', $before->getTimestamp(), ParameterType::INTEGER)
             ->setMaxResults($limit)
@@ -301,6 +400,8 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
         $receptions->addColumn('handled_at', Types::BIGINT, ['notnull' => false]);
         $receptions->addColumn('duplicate_of', Types::STRING, ['length' => 26, 'notnull' => false]);
         $receptions->addColumn('started', Types::STRING, ['length' => 190, 'notnull' => false]);
+        $receptions->addColumn('claimed_by', Types::STRING, ['length' => 190, 'notnull' => false]);
+        $receptions->addColumn('lease_until', Types::BIGINT, ['notnull' => false]);
         $receptions->setPrimaryKey(['id']);
         $receptions->addIndex(['source', 'received_at'], $this->receptions.'_by_source');
         $receptions->addIndex(['source', 'external_id'], $this->receptions.'_by_external');
@@ -391,6 +492,8 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
             null === $row['handled_at'] ? null : new \DateTimeImmutable('@'.self::int($row['handled_at'])),
             self::nullable($row['duplicate_of']),
             self::nullable($row['started'] ?? null),
+            self::nullable($row['claimed_by'] ?? null),
+            null === ($row['lease_until'] ?? null) ? null : new \DateTimeImmutable('@'.self::int($row['lease_until'])),
         );
     }
 

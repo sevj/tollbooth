@@ -29,6 +29,8 @@ final readonly class Pruner
         $now = $this->clock?->now() ?? new \DateTimeImmutable();
         $contents = 0;
         $receptions = 0;
+        // A consumer that died without finishing gives its receptions back once its lease is over.
+        $this->store->releaseExpired($now);
         foreach ($this->sources->all() as $source) {
             $before = $now->modify(\sprintf('-%d seconds', $source->contentRetention));
             do {

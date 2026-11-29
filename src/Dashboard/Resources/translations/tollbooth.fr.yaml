@@ -128,6 +128,7 @@ dashboard:
       note: Au bas de chaque étape, le code qu'elle renvoie quand elle arrête l'appel.
       note_traffic: Au bas de chaque étape, le code qu'elle renvoie quand elle arrête l'appel, et la part des appels des dernières %range% qui s'y sont arrêtés.
       size: '≤ %size%'
+      pull: lue par lots par un workflow
       any_address: toute adresse
       provider: vérificateur du fournisseur
       unsigned: non signé
@@ -189,6 +190,7 @@ dashboard:
       mailbox: boîte mail
     state:
       received: reçu
+      claimed: réservée par un run
       handled: traité
       failed: en échec
       quarantined: en quarantaine
@@ -208,6 +210,7 @@ dashboard:
       access_expired: 'L''accès donné par %partner% a expiré le %date%.'
       access_expires: '{1}L''accès donné par %partner% expire demain (%date%).|]1,Inf[L''accès donné par %partner% expire dans %count% jours (%date%).'
       rejected: '%count% envois refusés la dernière heure : %partner% a-t-il changé son secret ?'
+      waiting: '{1}1 réception en attente depuis %hours% h : le workflow qui les lit est-il planifié ?|]1,Inf[%count% réceptions en attente depuis %hours% h : le workflow qui les lit est-il planifié ?'
       to_replay: '{1}1 réception en échec ou en quarantaine ces dernières 24 h, à rejouer.|]1,Inf[%count% réceptions en échec ou en quarantaine ces dernières 24 h, à rejouer.'
       expect:
         none: '%count% reçus ces dernières 24 h.'
@@ -239,6 +242,7 @@ dashboard:
       whole_mail: le mail entier
       after: Ensuite
       poll: Relevé toutes les
+      pull: lue par lots par un step de workflow (pull)
       handling: Traité par
       expect: Attendu
       every: 'au moins un toutes les %span%'
@@ -274,6 +278,7 @@ dashboard:
     confirm_replay_text: 'Son original conservé repart vers le traitement de %source%.'
     confirm_replay_handled: 'Elle a déjà été traitée : %source% va la traiter une deuxième fois, ce qui peut dupliquer ce qu''elle a fait.'
     confirm_replay_ack: Je comprends qu'elle sera traitée deux fois
+    replayed_pull: "De retour dans la file : le prochain run du workflow qui lit cette source la reprendra."
     replayed: 'Rejouée : la réception est maintenant %state%.'
     reception: Réception
     external_id: Id chez le partenaire

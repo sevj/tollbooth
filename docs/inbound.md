@@ -211,6 +211,40 @@ per source (Symfony Lock when the host has it), and records each poll for the he
 `tollbooth:inbound:prune` one at 04:00, so Headway runs them; without Headway, run the commands from a
 crontab.
 
+## Pull sources
+
+By default each reception is handled as it arrives, by a handler or a workflow. With `pull: true`, a
+source's receptions wait instead, to be read in batches by a workflow step: events that come in numbers
+and need no immediate reaction, a folder of files read once an hour. Receiving does not change (the
+webhook still answers at once, the files and mails are still polled); only the handling does.
+
+```yaml
+tollbooth:
+  inbound:
+    sources:
+      supplier_orders:
+        channel: files
+        storage: app.supplier_storage
+        path: /orders
+        pull: true
+```
+
+A pull source has no `handler` nor `workflow` of its own; `#[Webhook(..., pull: true)]` declares one on
+any class. The receptions are offered through `Switchyard\Contracts\Inbound\ReceptionFeedInterface`
+(switchyard-contracts ^1.4), tagged `switchyard.reception_feed`, which Fluxx reads:
+
+1. a run **claims** up to N receptions of the source, oldest first, for a lease: they are `claimed` and
+   offered to no one else; it can **renew** the lease;
+2. it **opens** each content as a stream, and **fails** the ones it cannot use as it goes;
+3. at its end it **finishes**: what it still holds is `handled` (with the source's outcomes published),
+   or `failed` when the run failed. A cancelled run **releases** them untouched.
+
+A lease that ends without a finish (a worker killed mid-run) gives the receptions back: the next claim
+takes them again, and the pruner never drops the content of a claimed reception. Replaying a failed or
+handled pull reception puts it back in the queue of the next run. The source's health warns when its
+oldest waiting reception is older than three times `poll_every`, at least an hour: "12 receptions
+waiting for 3 h: is the workflow that reads them scheduled?".
+
 ## Deferred outcomes
 
 Some receptions answer a send of ours: an acknowledgement file next to the file we dropped, a provider's

@@ -6,11 +6,14 @@ namespace Tollbooth\Tests\Unit\Inbound;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\Argument\ServiceLocatorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 use Tollbooth\Inbound\Attribute\Webhook;
+use Tollbooth\Inbound\InboundConfiguration;
 use Tollbooth\Inbound\ReceptionHandling;
 use Tollbooth\Inbound\SourceRegistry;
 use Tollbooth\Inbound\Webhook\WebhookRouteProvider;
@@ -80,6 +83,36 @@ final class WebhookPassTest extends TestCase
     }
 
     #[Test]
+    public function aPullWebhookOnlyDeclaresItsSource(): void
+    {
+        $container = $this->container();
+        $container->register(PulledEvents::class, PulledEvents::class)->addTag(WebhookPass::TAG);
+
+        new WebhookPass()->process($container);
+
+        /** @var array<string, array<string, mixed>> $sources */
+        $sources = $container->getDefinition(SourceRegistry::class)->getArgument(0);
+        self::assertSame([true, null], [$sources['pulled_events']['pull'], $sources['pulled_events']['handler']]);
+        $locator = $container->getDefinition(ReceptionHandling::class)->getArgument(3);
+        self::assertInstanceOf(ServiceLocatorArgument::class, $locator);
+        self::assertArrayNotHasKey(PulledEvents::class, $locator->getValues());
+    }
+
+    #[Test]
+    public function aPullSourceHasNoHandlerNorWorkflowOfItsOwn(): void
+    {
+        $tree = InboundConfiguration::node()->getNode(true);
+        foreach ([['handler' => RecordingHandler::class], ['workflow' => 'import']] as $own) {
+            try {
+                new Processor()->process($tree, [['sources' => ['orders' => ['channel' => 'webhook', 'path' => '/hooks/orders', 'pull' => true] + $own]]]);
+                self::fail('pull with '.array_key_first($own));
+            } catch (InvalidConfigurationException $exception) {
+                self::assertStringContainsString('A pull source is read in batches by a workflow step', $exception->getMessage());
+            }
+        }
+    }
+
+    #[Test]
     public function inboundMustBeEnabled(): void
     {
         $container = new ContainerBuilder();
@@ -109,5 +142,10 @@ final class WebhookPassTest extends TestCase
 
 #[Webhook('/hooks/nothing')]
 final class NotAHandler
+{
+}
+
+#[Webhook('/hooks/pulled', pull: true)]
+final class PulledEvents
 {
 }

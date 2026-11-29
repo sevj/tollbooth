@@ -8,6 +8,7 @@ use Cron\CronExpression;
 use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
+use Switchyard\Contracts\Inbound\ReceptionFeedInterface;
 use Switchyard\Contracts\Outcome\DeferredOutcome;
 use Switchyard\Contracts\Schedule\RecurringTaskProviderInterface;
 use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
@@ -24,6 +25,7 @@ use Tollbooth\Inbound\Command\ReplayCommand;
 use Tollbooth\Inbound\Command\SetupCommand;
 use Tollbooth\Inbound\Doctrine\DoctrineReceptionStore;
 use Tollbooth\Inbound\Expectation\Expectations;
+use Tollbooth\Inbound\Feed\ReceptionFeed;
 use Tollbooth\Inbound\Files\FilePoller;
 use Tollbooth\Inbound\Health\InboundSourceCheck;
 use Tollbooth\Inbound\Mail\ImapConnector;
@@ -154,6 +156,13 @@ final class InboundServices
         if (interface_exists(SchedulableTargetProviderInterface::class)) {
             $services->set(SuiteWorkflowStarter::class)
                 ->args([tagged_iterator('switchyard.schedulable_target_provider')]);
+        }
+        // The pull sources, read in batches by a workflow step (switchyard-contracts ^1.4).
+        if (interface_exists(ReceptionFeedInterface::class)) {
+            $services->set(ReceptionFeed::class)
+                ->args([service(SourceRegistry::class), service(ReceptionStoreInterface::class), service(ContentStoreInterface::class), service(ReceptionHandling::class), service('clock')->nullOnInvalid()])
+                ->tag('switchyard.reception_feed')
+                ->public();
         }
         $services->set(Receptions::class)
             ->args([service(ReceptionStoreInterface::class), service(ContentStoreInterface::class)])

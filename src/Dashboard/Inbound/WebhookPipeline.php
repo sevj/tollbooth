@@ -41,7 +41,7 @@ final class WebhookPipeline
             new PipelineStep('dedup', null === $source->eventId ? [self::t('no_event_id')] : [self::t('event_id', ['%path%' => $source->eventId])], [200], $share(200), true, null === $source->eventId),
             new PipelineStep('store', [self::t('kept', ['%days%' => round($source->contentRetention / 86400, 1)])], [202], $share(202), true),
             new PipelineStep('handle', [
-                null !== $source->workflow ? self::t('workflow', ['%workflow%' => $source->workflow]) : ($short ?? '—'),
+                $source->pull ? self::t('pull') : (null !== $source->workflow ? self::t('workflow', ['%workflow%' => $source->workflow]) : ($short ?? '—')),
                 self::t('handled', ['%handled%' => $handled['handled'] ?? 0, '%failed%' => ($handled['failed'] ?? 0) + ($handled['quarantined'] ?? 0)]),
             ], []),
         ];

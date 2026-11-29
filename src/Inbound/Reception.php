@@ -30,7 +30,21 @@ final readonly class Reception
         public ?\DateTimeImmutable $handledAt = null,
         public ?string $duplicateOf = null,
         public ?string $started = null,
+        public ?string $claimedBy = null,
+        public ?\DateTimeImmutable $leaseUntil = null,
     ) {
+    }
+
+    /**
+     * Taken by a consumer of a pull source until $until.
+     */
+    public function claimed(string $by, \DateTimeImmutable $until): self
+    {
+        return new self(
+            $this->id, $this->source, $this->channel, ReceptionState::Claimed, $this->receivedAt, $this->externalId,
+            $this->fingerprint, $this->size, $this->contentType, $this->contentPath, $this->metadata, $this->verification,
+            $this->error, $this->attempts, $this->handledAt, $this->duplicateOf, $this->started, $by, $until,
+        );
     }
 
     public function withState(ReceptionState $state, ?string $error = null, ?\DateTimeImmutable $handledAt = null): self
@@ -53,6 +67,8 @@ final readonly class Reception
             $handledAt ?? $this->handledAt,
             $this->duplicateOf,
             $this->started,
+            ReceptionState::Claimed === $state ? $this->claimedBy : null,
+            ReceptionState::Claimed === $state ? $this->leaseUntil : null,
         );
     }
 }

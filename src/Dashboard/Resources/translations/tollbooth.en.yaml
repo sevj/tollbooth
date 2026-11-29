@@ -128,6 +128,7 @@ dashboard:
       note: At the bottom of each step, the status it answers with when it stops the call.
       note_traffic: At the bottom of each step, the status it answers with when it stops the call, and the share of the calls of the last %range% that ended there.
       size: '≤ %size%'
+      pull: read in batches by a workflow
       any_address: any address
       provider: provider verifier
       unsigned: not signed
@@ -189,6 +190,7 @@ dashboard:
       mailbox: mailbox
     state:
       received: received
+      claimed: claimed by a run
       handled: handled
       failed: failed
       quarantined: quarantined
@@ -208,6 +210,7 @@ dashboard:
       access_expired: 'The access %partner% gave us expired on %date%.'
       access_expires: '{1}The access %partner% gave us expires tomorrow (%date%).|]1,Inf[The access %partner% gave us expires in %count% days (%date%).'
       rejected: '%count% deliveries refused in the last hour: did %partner% change its secret?'
+      waiting: '{1}1 reception waiting for %hours% h: is the workflow that reads them scheduled?|]1,Inf[%count% receptions waiting for %hours% h: is the workflow that reads them scheduled?'
       to_replay: '{1}1 reception failed or quarantined in the last 24 h, to replay.|]1,Inf[%count% receptions failed or quarantined in the last 24 h, to replay.'
       expect:
         none: '%count% received in the last 24 h.'
@@ -239,6 +242,7 @@ dashboard:
       whole_mail: the whole mail
       after: Afterwards
       poll: Polled every
+      pull: read in batches by a workflow step (pull)
       handling: Handled by
       expect: Expected
       every: 'at least one every %span%'
@@ -274,6 +278,7 @@ dashboard:
     confirm_replay_text: 'Its kept original goes to the handler of %source% again.'
     confirm_replay_handled: 'It was already handled: %source% will handle it a second time, which may duplicate what it did.'
     confirm_replay_ack: I understand it will be handled twice
+    replayed_pull: 'Back in the queue: the next run of the workflow that reads this source takes it again.'
     replayed: 'Replayed: the reception is now %state%.'
     reception: Reception
     external_id: Partner's id
