@@ -115,8 +115,10 @@ use Tollbooth\Health\ExposureFindings;
 use Tollbooth\Health\HealthController;
 use Tollbooth\Health\HealthRouteProvider;
 use Tollbooth\Health\HealthRunner;
+use Tollbooth\Inbound\Attribute\Webhook;
 use Tollbooth\Inbound\InboundConfiguration;
 use Tollbooth\Inbound\InboundServices;
+use Tollbooth\Inbound\WebhookPass;
 use Tollbooth\Monitoring\AutoRollup;
 use Tollbooth\Monitoring\CallBreakdownInterface;
 use Tollbooth\Monitoring\CallIdListener;
@@ -613,11 +615,18 @@ final class TollboothBundle extends AbstractBundle
                 $definition->addTag('controller.service_arguments');
             },
         );
+        $builder->registerAttributeForAutoconfiguration(
+            Webhook::class,
+            static function (ChildDefinition $definition): void {
+                $definition->addTag(WebhookPass::TAG);
+            },
+        );
     }
 
     public function build(ContainerBuilder $container): void
     {
         $container->addCompilerPass(new EndpointPass());
+        $container->addCompilerPass(new WebhookPass());
         $container->addCompilerPass(new ApplicationNormalizersPass(array_map(self::serializerName(...), NameCase::cases())), PassConfig::TYPE_BEFORE_OPTIMIZATION, 1);
         $container->addCompilerPass(new ManageableKeyProviderPass());
     }

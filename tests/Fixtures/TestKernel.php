@@ -28,6 +28,7 @@ use Tollbooth\Tests\Fixtures\Inbound\FakeMailboxConnector;
 use Tollbooth\Tests\Fixtures\Inbound\FakeWorkflowTargets;
 use Tollbooth\Tests\Fixtures\Inbound\RecordingHandler;
 use Tollbooth\Tests\Fixtures\Inbound\RecordingOutcomes;
+use Tollbooth\Tests\Fixtures\Inbound\RefundEventsHandler;
 use Tollbooth\TollboothBundle;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
@@ -294,6 +295,8 @@ final class TestKernel extends Kernel implements CompilerPassInterface
         }
         if ('inbound' === $this->environment) {
             $services->set(RecordingHandler::class)->public();
+            $container->parameters()->set('tollbooth_test.refund_secret', 'refund-secret');
+            $services->set(RefundEventsHandler::class);
             $services->set(AckReader::class);
             $services->set(RecordingOutcomes::class)->tag('kernel.event_listener');
             $services->set(FakeWorkflowTargets::class)->tag('switchyard.schedulable_target_provider');

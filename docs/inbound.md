@@ -128,6 +128,47 @@ OpenAPI. In order:
 Headers are kept, except `Authorization`, `Cookie`, `Proxy-Authorization`, `X-Api-Key` and the signature
 header, which read `[redacted]`.
 
+### Declaring a webhook on its handler
+
+A webhook can also be declared where it is handled, as an API endpoint is with `#[Endpoint]`: put
+`#[Webhook]` on the handler class. It becomes a source exactly like one under `tollbooth.inbound.sources`,
+with the same defaults, checks, route, health check and screens.
+
+```php
+use Tollbooth\Inbound\Attribute\Webhook;
+use Tollbooth\Inbound\InboundHandlerInterface;
+use Tollbooth\Inbound\Reception;
+use Tollbooth\Inbound\ReceptionContent;
+
+#[Webhook(
+    '/hooks/payments',
+    partner: 'paybox',
+    verify: ['type' => 'hmac', 'header' => 'Pay-Signature', 'secret' => '%env(PAYMENTS_WEBHOOK_SECRET)%', 'scheme' => 'timestamped'],
+    eventId: 'id',
+    expect: '10 minutes',
+)]
+final readonly class PaymentEventsHandler implements InboundHandlerInterface
+{
+    public function handle(Reception $reception, ReceptionContent $content): void
+    {
+        // ...
+    }
+}
+```
+
+- The source is named after the class, in snake_case and without its `Handler` suffix
+  (`payment_events`), or `name:`.
+- The arguments are the keys of the configuration: `path`, `name`, `partner`, `verify` (a string or the
+  same map), `eventId` (`event_id`), `expect` (`'6 hours'` for `{every: 6 hours}`, or the same map),
+  `maxBodySize` (`max_body_size`), `retention`, `outcomes`.
+- Values may hold `%env()%` and `%parameter%` placeholders: keep secrets in environment variables.
+- The class must implement `InboundHandlerInterface` and be an autoconfigured service (the default
+  `config/services.yaml` of a Flex application is enough), and `tollbooth.inbound` must be enabled.
+- A name or a path already taken by another source fails the build.
+
+Files and mailbox sources stay in the configuration: a storage, credentials and a polling rhythm belong
+to each environment, not to the code.
+
 ## Files
 
 A files source reads `path` in its `storage` (non recursive unless `recursive: true`) and keeps the files

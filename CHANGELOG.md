@@ -8,6 +8,13 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Added
+- `#[Webhook]` (`Tollbooth\Inbound\Attribute\Webhook`) declares a webhook source on the class that handles
+  it, as `#[Endpoint]` declares an API endpoint. Its arguments are the configuration keys of a webhook
+  source (path, partner, verify, event id, expectation, body size, retention, outcomes), with the same
+  defaults and checks and `%env()%` placeholders. The source is named after the class unless `name:` is
+  given. A name or a path taken twice fails the build. See `docs/inbound.md`.
+
 ### Changed
 - The requests screen shows the suite's live indicator (switchyard-ui `sy_live()`, needs switchyard-ui
   1.4: raise the constraint at release) instead of its "Live tail" button: new requests come every 5 s,

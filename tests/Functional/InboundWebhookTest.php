@@ -9,14 +9,17 @@ use Switchyard\Contracts\Signal\SignalEvent;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
+use Tollbooth\Inbound\Channel;
 use Tollbooth\Inbound\Pruner;
 use Tollbooth\Inbound\ReceptionHandling;
 use Tollbooth\Inbound\ReceptionQuery;
 use Tollbooth\Inbound\Receptions;
 use Tollbooth\Inbound\ReceptionState;
 use Tollbooth\Inbound\ReceptionStoreInterface;
+use Tollbooth\Inbound\SourceRegistry;
 use Tollbooth\Tests\Fixtures\Inbound\FakeWorkflowTargets;
 use Tollbooth\Tests\Fixtures\Inbound\RecordingHandler;
+use Tollbooth\Tests\Fixtures\Inbound\RefundEventsHandler;
 use Tollbooth\Tests\Fixtures\TestKernel;
 
 final class InboundWebhookTest extends FunctionalTestCase
@@ -209,6 +212,36 @@ final class InboundWebhookTest extends FunctionalTestCase
         self::assertSame(['contents' => 1, 'receptions' => 0], $pruner->prune());
         self::assertNull($this->store()->get($payment)?->contentPath);
         self::assertNotNull($this->store()->get($carrier)?->contentPath);
+    }
+
+    #[Test]
+    public function aWebhookDeclaredOnItsHandlerIsASourceLikeTheConfiguredOnes(): void
+    {
+        RefundEventsHandler::$handled = [];
+        $sources = self::getContainer()->get(SourceRegistry::class);
+        self::assertInstanceOf(SourceRegistry::class, $sources);
+        $source = $sources->get('refund_events');
+        self::assertSame(Channel::Webhook, $source->channel);
+        self::assertSame('bank', $source->partner);
+        self::assertSame('/hooks/refunds', $source->path);
+        self::assertSame(7200, $source->expectEvery);
+
+        $body = '{"id":"rf_1","amount":12}';
+        $sign = static fn (string $secret): array => ['HTTP_X_REFUND_SIGNATURE' => hash_hmac('sha256', $body, $secret), 'CONTENT_TYPE' => 'application/json'];
+        $this->client->request('POST', '/hooks/refunds', server: $sign('wrong'), content: $body);
+        self::assertSame(401, $this->client->getResponse()->getStatusCode());
+        self::assertSame([], RefundEventsHandler::$handled);
+
+        $this->client->request('POST', '/hooks/refunds', server: $sign('refund-secret'), content: $body);
+        self::assertSame(202, $this->client->getResponse()->getStatusCode());
+        $this->client->request('POST', '/hooks/refunds', server: $sign('refund-secret'), content: $body);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode(), 'The event id deduplicates it.');
+
+        self::assertSame([['source' => 'refund_events', 'content' => $body]], RefundEventsHandler::$handled);
+        $handled = $this->store()->find(new ReceptionQuery('refund_events', [ReceptionState::Handled]));
+        self::assertCount(1, $handled);
+        self::assertSame('rf_1', $handled[0]->externalId);
+        self::assertSame('hmac ok', $handled[0]->verification);
     }
 
     private function carrier(string $body): void
