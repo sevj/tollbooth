@@ -1,0 +1,13 @@
+{% trans_default_domain 'tollbooth' %}
+{# The steps a call goes through, an endpoint's or a webhook's: steps (list of PipelineStep), prefix of their translation keys. #}
+<div class="steps">
+{% for step in steps %}
+{% if not loop.first %}<div class="chev" aria-hidden="true">›</div>{% endif %}
+<div class="st{% if step.key == 'rate_limit' %} limit{% endif %}{% if step.key in ['handler', 'handle'] %} handler{% endif %}{% if step.off %} off{% endif %}">
+<span class="k">{{ '%02d'|format(loop.index) }}</span>
+<span class="t">{{ (prefix ~ 'step.' ~ step.key)|trans }}</span>
+<span class="c">{% for value in step.lines %}{% if value is iterable %}{{ (prefix ~ 'pipeline.' ~ value.key)|trans(value.parameters) }}{% else %}{{ value }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</span>
+{% if step.codes is not empty %}<span class="f"><span class="fc"><small>{{ (step.success ? 'dashboard.endpoint.pipeline.answers' : 'dashboard.endpoint.pipeline.refuses')|trans }}</small><span class="{{ step.success ? 'ok' : (step.key == 'rate_limit' ? 'warn' : 'bad') }}">{{ step.codes|join(' · ') }}</span></span>{% if step.share is not null %}<span class="fs"><span class="{{ step.success ? 'ok' : (step.share > 0.01 ? 'bad' : 'sy-mu') }}">{{ step.share|sy_percent(1) }}</span><small>{{ 'dashboard.endpoint.pipeline.of_calls'|trans }}</small></span>{% endif %}</span>{% endif %}
+</div>
+{% endfor %}
+</div>

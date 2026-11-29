@@ -1,0 +1,103 @@
+{% extends '@TollboothDashboard/layout.html.twig' %}
+{% trans_default_domain 'tollbooth' %}
+{% import '@TollboothDashboard/_inbound.html.twig' as inbound %}
+
+{# A webhook source, drawn as an endpoint: its call, its figures, its pipeline, then definition, statistics and receptions. #}
+{% set source = row.source %}
+
+{% block title %}{{ source.name }} · {{ 'dashboard.inbound.title'|trans }}{% endblock %}
+
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_inbound') }}">{{ 'dashboard.inbound.crumb'|trans }}</a> <span class="slash">/</span> <span class="here">{{ source.name }}</span>{% endblock %}
+
+{% block toolbar %}
+{% if traffic %}
+<div class="sy-segs" role="group" aria-label="{{ 'dashboard.range.label'|trans }}">
+{% for option in ranges %}
+<a class="sy-seg{% if option == range %} sel{% endif %}" href="{{ path('tollbooth_dashboard_inbound_source', {source: source.name, range: option.value}) }}" data-keep-hash{% if option == range %} aria-current="true"{% endif %}>{{ option.value }}</a>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block body %}
+<div class="sy-head" style="align-items: flex-start">
+<div style="min-width: 0">
+<h1 class="ep-title"><span class="ep-method POST">POST</span>{{ source.path }}</h1>
+<div class="ep-meta">
+<span class="name">{{ source.name }}</span>
+<span>{{ inbound.health(row.health.status.value) }} {{ ('dashboard.inbound.health.' ~ row.health.status.value)|trans }}</span>
+<span>{{ 'dashboard.inbound.partner'|trans({'%partner%': source.partner}) }}</span>
+<span>{% if source.workflow %}{{ sy_product('fluxx', 14) }} {{ source.workflow }}{% else %}{{ source.handler }}{% endif %}</span>
+</div>
+</div>
+<div class="sy-actions">
+<a class="sy-btn" href="{{ path('tollbooth_dashboard_inbound_receptions', {source: source.name}) }}">{{ 'dashboard.inbound.all_receptions'|trans }}</a>
+</div>
+</div>
+
+{% if traffic %}
+{% include '@TollboothDashboard/_traffic_kpis.html.twig' with {traffic: traffic, range: range, webhook: true} only %}
+{% elseif not monitored %}
+<div class="sy-notice" role="status"><span class="sy-dot"></span>{{ 'dashboard.inbound.no_monitoring'|trans }}</div>
+{% endif %}
+
+<section class="sy-panel" aria-labelledby="pipeline-title">
+<div class="sy-ph"><h2 id="pipeline-title">{{ 'dashboard.inbound.pipeline.title'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.pipeline.subtitle'|trans }}</span></div>
+{% include '@TollboothDashboard/_pipeline.html.twig' with {steps: steps, prefix: 'dashboard.inbound.'} only %}
+<p class="steps-note">{{ (traffic ? 'dashboard.inbound.pipeline.note_traffic' : 'dashboard.inbound.pipeline.note')|trans({'%range%': range.value}) }}</p>
+</section>
+
+<div class="sy-tabs sy-page-tabs" data-tabs data-tabs-hash>
+<div role="tablist" aria-label="{{ 'dashboard.inbound.tabs.label'|trans }}" style="display: flex">
+<button type="button" role="tab" id="tab-definition" aria-controls="pane-definition" aria-selected="true" data-hash="definition">{{ 'dashboard.endpoint.tabs.definition'|trans }}</button>
+{% if traffic %}<button type="button" role="tab" id="tab-stats" aria-controls="pane-stats" aria-selected="false" data-hash="stats">{{ 'dashboard.endpoint.tabs.stats'|trans({'%range%': range.value}) }}</button>{% endif %}
+<button type="button" role="tab" id="tab-receptions" aria-controls="pane-receptions" aria-selected="false" data-hash="receptions">{{ 'dashboard.inbound.tabs.receptions'|trans }}</button>
+</div>
+</div>
+
+<div role="tabpanel" id="pane-definition" aria-labelledby="tab-definition">
+{% include '@TollboothDashboard/_inbound_definition.html.twig' with {row: row} only %}
+</div>
+
+{% if traffic %}
+<div role="tabpanel" id="pane-stats" aria-labelledby="tab-stats" hidden>
+<div class="sy-cols">
+{% include '@TollboothDashboard/_traffic_panels.html.twig' with {traffic: traffic, range: range, webhook: true} only %}
+</div>
+<section class="sy-panel" aria-labelledby="calls-title">
+<div class="sy-ph"><h2 id="calls-title">{{ 'dashboard.inbound.calls.title'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.calls.latest'|trans({'%count%': calls|length}) }}</span></div>
+{% if calls is empty %}
+<div class="sy-empty">{{ 'dashboard.endpoint.no_calls'|trans }}</div>
+{% else %}
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: 170px 80px 90px minmax(120px, 1fr) minmax(180px, 2fr); --min: 720px">
+<div class="sy-tr head" role="row">
+<span role="columnheader">{{ 'dashboard.inbound.calls.col.at'|trans }}</span>
+<span role="columnheader">{{ 'dashboard.inbound.calls.col.status'|trans }}</span>
+<span role="columnheader" class="r">{{ 'dashboard.inbound.calls.col.duration'|trans }}</span>
+<span role="columnheader">{{ 'dashboard.inbound.calls.col.ip'|trans }}</span>
+<span role="columnheader">{{ 'dashboard.inbound.calls.col.refusal'|trans }}</span>
+</div>
+{% for call in calls %}
+<div class="sy-tr{% if call.status >= 400 %} bad{% endif %}" role="row">
+<span role="cell" class="sy-m"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.at'|trans }}</span>{{ (call.occurredAt // 1000)|date('Y-m-d H:i:s', 'UTC') }}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.status'|trans }}</span><span class="code-tag {{ call.status >= 400 ? 'bad' : 'ok' }}">{{ call.status }}</span></span>
+<span role="cell" class="r sy-m"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.duration'|trans }}</span>{{ call.duration|round(1) }}<small>ms</small></span>
+<span role="cell" class="sy-m"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.ip'|trans }}</span>{{ call.ip ?? '—' }}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.refusal'|trans }}</span>{{ call.error ?? '' }}</span>
+</div>
+{% endfor %}
+</div>
+</div>
+{% endif %}
+</section>
+</div>
+{% endif %}
+
+<div role="tabpanel" id="pane-receptions" aria-labelledby="tab-receptions" hidden>
+<section class="sy-panel" aria-labelledby="recent-title">
+<div class="sy-ph"><h2 id="recent-title">{{ 'dashboard.inbound.recent'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.last_day'|trans({'%count%': row.received}) }}</span></div>
+{% include '@TollboothDashboard/_inbound_receptions.html.twig' %}
+</section>
+</div>
+{% endblock %}

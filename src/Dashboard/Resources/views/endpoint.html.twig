@@ -19,7 +19,6 @@
 {% endif %}
 {% endblock %}
 
-{% macro line(value) %}{% if value is iterable %}{{ ('dashboard.endpoint.pipeline.' ~ value.key)|trans(value.parameters, 'tollbooth') }}{% else %}{{ value }}{% endif %}{% endmacro %}
 
 {% block body %}
 <div class="sy-head" style="align-items: flex-start">
@@ -51,17 +50,7 @@
 
 <section class="sy-panel" aria-labelledby="pipeline-title">
 <div class="sy-ph"><h2 id="pipeline-title">{{ 'dashboard.endpoint.pipeline.title'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.endpoint.pipeline.subtitle'|trans }}</span></div>
-<div class="steps">
-{% for step in page.steps %}
-{% if not loop.first %}<div class="chev" aria-hidden="true">›</div>{% endif %}
-<div class="st{% if step.key == 'rate_limit' %} limit{% endif %}{% if step.key == 'handler' %} handler{% endif %}{% if step.off %} off{% endif %}">
-<span class="k">{{ '%02d'|format(loop.index) }}</span>
-<span class="t">{{ ('dashboard.endpoint.step.' ~ step.key)|trans }}</span>
-<span class="c">{% for value in step.lines %}{{ _self.line(value) }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span>
-<span class="f"><span class="fc"><small>{{ (step.success ? 'dashboard.endpoint.pipeline.answers' : 'dashboard.endpoint.pipeline.refuses')|trans }}</small><span class="{{ step.success ? 'ok' : (step.key == 'rate_limit' ? 'warn' : 'bad') }}">{{ step.codes|join(' · ') }}</span></span>{% if step.share is not null %}<span class="fs"><span class="{{ step.success ? 'ok' : (step.share > 0.01 ? 'bad' : 'sy-mu') }}">{{ step.share|sy_percent(1) }}</span><small>{{ 'dashboard.endpoint.pipeline.of_calls'|trans }}</small></span>{% endif %}</span>
-</div>
-{% endfor %}
-</div>
+{% include '@TollboothDashboard/_pipeline.html.twig' with {steps: page.steps, prefix: 'dashboard.endpoint.'} only %}
 <p class="steps-note">{{ (stats ? 'dashboard.endpoint.pipeline.note_traffic' : 'dashboard.endpoint.pipeline.note')|trans({'%range%': range.value}) }}</p>
 {% if page.time %}
 {% set time = page.time %}

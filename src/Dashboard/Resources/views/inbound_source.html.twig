@@ -8,16 +8,6 @@
 
 {% block crumbs %}<a href="{{ path('tollbooth_dashboard_inbound') }}">{{ 'dashboard.inbound.crumb'|trans }}</a> <span class="slash">/</span> <span class="here">{{ source.name }}</span>{% endblock %}
 
-{% block toolbar %}
-{% if traffic %}
-<div class="sy-segs" role="group" aria-label="{{ 'dashboard.range.label'|trans }}">
-{% for option in ranges %}
-<a class="sy-seg{% if option == range %} sel{% endif %}" href="{{ path('tollbooth_dashboard_inbound_source', {source: source.name, range: option.value}) }}" data-keep-hash{% if option == range %} aria-current="true"{% endif %}>{{ option.value }}</a>
-{% endfor %}
-</div>
-{% endif %}
-{% endblock %}
-
 {% block body %}
 <div class="sy-head">
 <div>
@@ -33,90 +23,10 @@
 </div>
 {% if polled is not null %}<div class="sy-notice" role="status"><span class="sy-dot {{ polled == 'failed' ? 'bad' : 'ok' }}"></span>{{ ('dashboard.inbound.polled.' ~ (polled in ['failed', 'skipped'] ? polled : 'done'))|trans({'%count%': polled}) }}</div>{% endif %}
 
-{% if traffic %}
-{% include '@TollboothDashboard/_traffic_kpis.html.twig' with {traffic: traffic, range: range, webhook: true} only %}
-<div class="sy-tabs sy-page-tabs" data-tabs data-tabs-hash>
-<div role="tablist" aria-label="{{ 'dashboard.inbound.tabs.label'|trans }}" style="display: flex">
-<button type="button" role="tab" id="tab-overview" aria-controls="pane-overview" aria-selected="true" data-hash="overview">{{ 'dashboard.inbound.tabs.overview'|trans }}</button>
-<button type="button" role="tab" id="tab-stats" aria-controls="pane-stats" aria-selected="false" data-hash="stats">{{ 'dashboard.endpoint.tabs.stats'|trans({'%range%': range.value}) }}</button>
-</div>
-</div>
-{% elseif source.channel.value == 'webhook' and not monitored %}
-<div class="sy-notice" role="status"><span class="sy-dot"></span>{{ 'dashboard.inbound.no_monitoring'|trans }}</div>
-{% endif %}
-
-<div{% if traffic %} role="tabpanel" id="pane-overview" aria-labelledby="tab-overview"{% endif %}>
-<section class="sy-panel" aria-labelledby="health-title">
-<div class="sy-ph"><h2 id="health-title">{{ 'dashboard.inbound.health_title'|trans }}</h2></div>
-<div class="inbound-pad">{{ inbound.findings(row.findings) }}</div>
-</section>
-
-<section class="sy-panel" aria-labelledby="config-title">
-<div class="sy-ph"><h2 id="config-title">{{ 'dashboard.inbound.configuration'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.no_secret'|trans }}</span></div>
-<dl class="sy-kv inbound-pad">
-{% if source.channel.value == 'webhook' %}
-<dt>{{ 'dashboard.inbound.cfg.path'|trans }}</dt><dd class="sy-m">{{ source.path }}</dd>
-<dt>{{ 'dashboard.inbound.cfg.verify'|trans }}</dt><dd>{{ source.verify.type }}{% if source.verify.type == 'hmac' %} · {{ source.verify.algorithm }} · {{ source.verify.scheme }} · <span class="sy-m">{{ source.verify.header }}</span>{% endif %}{% if source.verify.allowed_ips is not empty %} · {{ source.verify.allowed_ips|join(', ') }}{% endif %}</dd>
-<dt>{{ 'dashboard.inbound.cfg.event_id'|trans }}</dt><dd class="sy-m">{{ source.eventId ?? '—' }}</dd>
-{% elseif source.channel.value == 'files' %}
-<dt>{{ 'dashboard.inbound.cfg.storage'|trans }}</dt><dd class="sy-m">{{ source.storage }} · {{ source.path ?? '/' }}{% if source.recursive %} (+){% endif %}</dd>
-<dt>{{ 'dashboard.inbound.cfg.pattern'|trans }}</dt><dd class="sy-m">{{ source.pattern }}</dd>
-<dt>{{ 'dashboard.inbound.cfg.stable_for'|trans }}</dt><dd>{{ inbound.span(source.stableFor) }}</dd>
-{% else %}
-<dt>{{ 'dashboard.inbound.cfg.folder'|trans }}</dt><dd class="sy-m">{{ source.folder }}</dd>
-<dt>{{ 'dashboard.inbound.cfg.from'|trans }}</dt><dd class="sy-m">{{ source.fromPatterns is empty ? '*' : source.fromPatterns|join(', ') }}</dd>
-<dt>{{ 'dashboard.inbound.cfg.subject'|trans }}</dt><dd class="sy-m">{{ source.subjectPattern ?? '—' }}</dd>
-<dt>{{ 'dashboard.inbound.cfg.attachments'|trans }}</dt><dd class="sy-m">{{ source.attachmentPattern ?? 'dashboard.inbound.cfg.whole_mail'|trans }}</dd>
-{% endif %}
-{% if source.polled %}
-<dt>{{ 'dashboard.inbound.cfg.after'|trans }}</dt><dd>{{ ('dashboard.inbound.after.' ~ source.afterAction)|trans({'%folder%': source.moveTo}) }}</dd>
-<dt>{{ 'dashboard.inbound.cfg.poll'|trans }}</dt><dd>{{ source.pollEvery }}{% if row.poll %} · {{ 'dashboard.inbound.last_poll'|trans({'%found%': row.poll.found, '%received%': row.poll.received}) }} {{ inbound.ago(row.poll.polledAt) }}{% endif %}</dd>
-{% endif %}
-<dt>{{ 'dashboard.inbound.cfg.handling'|trans }}</dt><dd class="sy-m">{% if source.workflow %}{{ sy_product('fluxx', 14) }} {{ source.workflow }}{% else %}{{ source.handler }}{% endif %}</dd>
-<dt>{{ 'dashboard.inbound.cfg.expect'|trans }}</dt><dd>{% if source.expectEvery %}{{ 'dashboard.inbound.cfg.every'|trans({'%span%': inbound.span(source.expectEvery)}) }}{% elseif source.expectSchedule %}<span class="sy-m">{{ source.expectSchedule }}</span> ({{ source.timezone }}){% else %}—{% endif %}</dd>
-<dt>{{ 'dashboard.inbound.cfg.retention'|trans }}</dt><dd>{{ 'dashboard.inbound.cfg.retention_days'|trans({'%content%': (source.contentRetention / 86400)|round(1), '%receptions%': (source.receptionRetention / 86400)|round(1)}) }}</dd>
-{% if source.credentialsExpireAt %}<dt>{{ 'dashboard.inbound.cfg.access'|trans }}</dt><dd>{{ source.credentialsExpireAt|date('Y-m-d') }}</dd>{% endif %}
-</dl>
-</section>
+{% include '@TollboothDashboard/_inbound_definition.html.twig' with {row: row} only %}
 
 <section class="sy-panel" aria-labelledby="recent-title">
 <div class="sy-ph"><h2 id="recent-title">{{ 'dashboard.inbound.recent'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.last_day'|trans({'%count%': row.received}) }}</span></div>
 {% include '@TollboothDashboard/_inbound_receptions.html.twig' %}
 </section>
-</div>
-
-{% if traffic %}
-<div role="tabpanel" id="pane-stats" aria-labelledby="tab-stats" hidden>
-<div class="sy-cols">
-{% include '@TollboothDashboard/_traffic_panels.html.twig' with {traffic: traffic, range: range, webhook: true} only %}
-</div>
-<section class="sy-panel" aria-labelledby="calls-title">
-<div class="sy-ph"><h2 id="calls-title">{{ 'dashboard.inbound.calls.title'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.calls.latest'|trans({'%count%': calls|length}) }}</span></div>
-{% if calls is empty %}
-<div class="sy-empty">{{ 'dashboard.endpoint.no_calls'|trans }}</div>
-{% else %}
-<div class="sy-table-wrap">
-<div class="sy-table" role="table" style="--cols: 170px 80px 90px minmax(120px, 1fr) minmax(180px, 2fr); --min: 720px">
-<div class="sy-tr head" role="row">
-<span role="columnheader">{{ 'dashboard.inbound.calls.col.at'|trans }}</span>
-<span role="columnheader">{{ 'dashboard.inbound.calls.col.status'|trans }}</span>
-<span role="columnheader" class="r">{{ 'dashboard.inbound.calls.col.duration'|trans }}</span>
-<span role="columnheader">{{ 'dashboard.inbound.calls.col.ip'|trans }}</span>
-<span role="columnheader">{{ 'dashboard.inbound.calls.col.refusal'|trans }}</span>
-</div>
-{% for call in calls %}
-<div class="sy-tr{% if call.status >= 400 %} bad{% endif %}" role="row">
-<span role="cell" class="sy-m"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.at'|trans }}</span>{{ (call.occurredAt // 1000)|date('Y-m-d H:i:s', 'UTC') }}</span>
-<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.status'|trans }}</span><span class="code-tag {{ call.status >= 400 ? 'bad' : 'ok' }}">{{ call.status }}</span></span>
-<span role="cell" class="r sy-m"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.duration'|trans }}</span>{{ call.duration|round(1) }}<small>ms</small></span>
-<span role="cell" class="sy-m"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.ip'|trans }}</span>{{ call.ip ?? '—' }}</span>
-<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.refusal'|trans }}</span>{{ call.error ?? '' }}</span>
-</div>
-{% endfor %}
-</div>
-</div>
-{% endif %}
-</section>
-</div>
-{% endif %}
 {% endblock %}

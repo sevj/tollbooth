@@ -115,12 +115,33 @@ dashboard:
       slow: p95 %p95%, up %increase% against the last 7 days
       open: Open endpoint
   inbound:
+    step:
+      size: Size
+      ip: Address
+      signature: Signature
+      dedup: Duplicates
+      store: Kept
+      handle: Handling
+    pipeline:
+      title: Webhook pipeline
+      subtitle: every call goes through these checks, then is handled after the answer
+      note: At the bottom of each step, the status it answers with when it stops the call.
+      note_traffic: At the bottom of each step, the status it answers with when it stops the call, and the share of the calls of the last %range% that ended there.
+      size: '≤ %size%'
+      any_address: any address
+      provider: provider verifier
+      unsigned: not signed
+      no_event_id: no event id
+      event_id: 'event id: %path%'
+      kept: 'content kept %days% d'
+      workflow: 'workflow %workflow%'
+      handled: '24 h: %handled% handled · %failed% to replay'
     no_monitoring: The calls of this webhook are counted once tollbooth.monitoring is enabled.
     kpi:
       refused: Refused
     tabs:
       label: Webhook views
-      overview: Overview
+      receptions: Receptions
     calls:
       title: Latest calls
       latest: '{0}none|{1}the last one|]1,Inf[the last %count%'

@@ -17,6 +17,7 @@ use Tollbooth\Dashboard\Access\DashboardAccess;
 use Tollbooth\Dashboard\DashboardRouteProvider as Routes;
 use Tollbooth\Dashboard\Inbound\ContentPreview;
 use Tollbooth\Dashboard\Inbound\InboundBoard;
+use Tollbooth\Dashboard\Inbound\WebhookPipeline;
 use Tollbooth\Dashboard\Requests\StartedObjects;
 use Tollbooth\Dashboard\Shell;
 use Tollbooth\Dashboard\Traffic\Range;
@@ -78,19 +79,28 @@ final readonly class InboundController
     public function source(Request $request, string $source): Response
     {
         $row = $this->board->source($source) ?? throw new NotFoundHttpException(\sprintf('No inbound source "%s".', $source));
-        $range = Range::fromQuery($request->query->get('range'));
-        $webhook = Channel::Webhook === $row['source']->channel;
+        $receptions = $this->store->find(new ReceptionQuery($source, limit: 30));
+        if (Channel::Webhook !== $row['source']->channel) {
+            return $this->render('inbound_source.html.twig', [
+                'row' => $row,
+                'receptions' => $receptions,
+                'polled' => $request->query->get('polled'),
+            ]);
+        }
 
-        return $this->render('inbound_source.html.twig', [
+        // A webhook is drawn as an endpoint is: its calls come from the monitoring, its pipeline from its checks.
+        $range = Range::fromQuery($request->query->get('range'));
+        $traffic = $this->traffic($source, $range);
+
+        return $this->render('inbound_webhook.html.twig', [
             'row' => $row,
-            'receptions' => $this->store->find(new ReceptionQuery($source, limit: 30)),
-            'polled' => $request->query->get('polled'),
+            'receptions' => $receptions,
             'range' => $range,
             'ranges' => Range::cases(),
-            // The calls a webhook received, read from the monitoring as an endpoint's are.
-            'monitored' => $webhook && null !== $this->traffic,
-            'traffic' => $webhook ? $this->traffic($source, $range) : null,
-            'calls' => $webhook && null !== $this->traffic ? $this->traffic->recent($this->window($range), CallRecord::WEBHOOKS, $source, 20) : [],
+            'monitored' => null !== $this->traffic,
+            'traffic' => $traffic,
+            'steps' => WebhookPipeline::steps($row['source'], $traffic->statuses ?? [], $row['counts']),
+            'calls' => null === $this->traffic ? [] : $this->traffic->recent($this->window($range), CallRecord::WEBHOOKS, $source, 20),
         ]);
     }
 
