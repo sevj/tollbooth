@@ -50,7 +50,7 @@
 <div class="sy-split">
 <section class="sy-panel" aria-label="{{ 'dashboard.requests.list'|trans }}">
 <div class="sy-table-wrap">
-<div class="sy-table" role="table" style="--cols: 96px 52px minmax(0, 1fr) 56px 56px minmax(80px, 120px); --min: 520px">
+<div class="sy-table" role="table" style="--cols: 118px 52px minmax(0, 1fr) 56px 56px minmax(80px, 130px); --min: 520px">
 <div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.requests.col.time'|trans }}</span><span role="columnheader">{{ 'dashboard.requests.col.method'|trans }}</span><span role="columnheader">{{ 'dashboard.requests.col.path'|trans }}</span><span role="columnheader">{{ 'dashboard.requests.col.status'|trans }}</span><span role="columnheader" class="r">ms</span><span role="columnheader">{{ 'dashboard.requests.col.consumer'|trans }}</span></div>
 <div class="tb-rows" role="rowgroup" data-rows>
 {% include '@TollboothDashboard/_request_rows.html.twig' with {rows: rows, filter: filter, group: group, names: names, prefix: prefix, selected: detail ? detail.call.id : null} only %}
