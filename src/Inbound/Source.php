@@ -8,7 +8,7 @@ namespace Tollbooth\Inbound;
  * @internal
  *
  * @phpstan-type VerifyConfig array{type: string, header: ?string, secret: ?string, algorithm: string, encoding: string, prefix: string, scheme: string, tolerance: int, service: ?string, allowed_ips: list<string>}
- * @phpstan-type SourceConfig array{channel: string, partner: ?string, path: ?string, verify: VerifyConfig, event_id: ?string, max_body_size: int, handler: ?string, workflow: ?string, retention: array{content: ?string, receptions: ?string}}
+ * @phpstan-type SourceConfig array{channel: string, partner: ?string, path: ?string, storage: ?string, pattern: string, recursive: bool, stable_for: string, after: array{action: string, move_to: ?string}, poll_every: string, verify: VerifyConfig, event_id: ?string, max_body_size: int, handler: ?string, workflow: ?string, retention: array{content: ?string, receptions: ?string}}
  */
 final readonly class Source
 {
@@ -27,6 +27,13 @@ final readonly class Source
         public ?string $workflow,
         public int $contentRetention,
         public int $receptionRetention,
+        public ?string $storage = null,
+        public string $pattern = '*',
+        public bool $recursive = false,
+        public int $stableFor = 60,
+        public string $afterAction = 'leave',
+        public ?string $moveTo = null,
+        public string $pollEvery = '5 minutes',
     ) {
     }
 
@@ -45,8 +52,20 @@ final readonly class Source
             $config['max_body_size'],
             $config['handler'],
             $config['workflow'],
-            null === $config['retention']['content'] ? $contentRetention : Retention::seconds($config['retention']['content']),
-            null === $config['retention']['receptions'] ? $receptionRetention : Retention::seconds($config['retention']['receptions']),
+            null === $config['retention']['content'] ? $contentRetention : Duration::seconds($config['retention']['content']),
+            null === $config['retention']['receptions'] ? $receptionRetention : Duration::seconds($config['retention']['receptions']),
+            $config['storage'],
+            $config['pattern'],
+            $config['recursive'],
+            Duration::seconds($config['stable_for']),
+            $config['after']['action'],
+            $config['after']['move_to'],
+            $config['poll_every'],
         );
+    }
+
+    public function isPolled(): bool
+    {
+        return Channel::Webhook !== $this->channel;
     }
 }

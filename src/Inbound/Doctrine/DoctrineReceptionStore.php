@@ -11,6 +11,7 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Types\Types;
 use Tollbooth\Inbound\Attempt;
 use Tollbooth\Inbound\Channel;
+use Tollbooth\Inbound\PollState;
 use Tollbooth\Inbound\Reception;
 use Tollbooth\Inbound\ReceptionQuery;
 use Tollbooth\Inbound\ReceptionState;
@@ -23,6 +24,7 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
 {
     private string $receptions;
     private string $attempts;
+    private string $states;
 
     public function __construct(
         private Connection $connection,
@@ -30,6 +32,7 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
     ) {
         $this->receptions = $tablePrefix.'inbound_reception';
         $this->attempts = $tablePrefix.'inbound_attempt';
+        $this->states = $tablePrefix.'inbound_source_state';
     }
 
     public function add(Reception $reception): void
@@ -92,6 +95,55 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
         $id = $builder->setParameter('fingerprint', $fingerprint)->executeQuery()->fetchOne();
 
         return false === $id ? null : self::str($id);
+    }
+
+    public function knows(string $source, string $externalId): bool
+    {
+        return false !== $this->connection->createQueryBuilder()
+            ->select('1')->from($this->receptions)
+            ->where('source = :source AND external_id = :external AND state <> :rejected')
+            ->setParameter('source', $source)
+            ->setParameter('external', $externalId)
+            ->setParameter('rejected', ReceptionState::Rejected->value)
+            ->setMaxResults(1)
+            ->executeQuery()->fetchOne();
+    }
+
+    public function recordPoll(PollState $state): void
+    {
+        $previous = $this->pollState($state->source);
+        $row = [
+            'polled_at' => $state->polledAt->getTimestamp(),
+            'found' => $state->found,
+            'received' => $state->received,
+            'error' => null === $state->error ? null : mb_substr($state->error, 0, 1000),
+            'last_success_at' => null === $state->error ? $state->polledAt->getTimestamp() : $previous?->lastSuccessAt?->getTimestamp(),
+        ];
+        if (null === $previous) {
+            $this->connection->insert($this->states, ['source' => $state->source] + $row);
+
+            return;
+        }
+        $this->connection->update($this->states, $row, ['source' => $state->source]);
+    }
+
+    public function pollState(string $source): ?PollState
+    {
+        $row = $this->connection->createQueryBuilder()
+            ->select('*')->from($this->states)->where('source = :source')->setParameter('source', $source)
+            ->executeQuery()->fetchAssociative();
+        if (false === $row) {
+            return null;
+        }
+
+        return new PollState(
+            $source,
+            new \DateTimeImmutable('@'.self::int($row['polled_at'])),
+            self::int($row['found']),
+            self::int($row['received']),
+            self::nullable($row['error']),
+            null === $row['last_success_at'] ? null : new \DateTimeImmutable('@'.self::int($row['last_success_at'])),
+        );
     }
 
     public function recordAttempt(Attempt $attempt): void
@@ -262,6 +314,15 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
         $attempts->addColumn('operator', Types::STRING, ['length' => 190, 'notnull' => false]);
         $attempts->setPrimaryKey(['id']);
         $attempts->addIndex(['reception_id'], $this->attempts.'_by_reception');
+
+        $states = $schema->createTable($this->states);
+        $states->addColumn('source', Types::STRING, ['length' => 64]);
+        $states->addColumn('polled_at', Types::BIGINT);
+        $states->addColumn('found', Types::INTEGER);
+        $states->addColumn('received', Types::INTEGER);
+        $states->addColumn('error', Types::TEXT, ['notnull' => false]);
+        $states->addColumn('last_success_at', Types::BIGINT, ['notnull' => false]);
+        $states->setPrimaryKey(['source']);
 
         return $schema;
     }

@@ -6,6 +6,8 @@ namespace Tollbooth\Tests\Fixtures;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use League\Flysystem\Filesystem;
+use League\Flysystem\Local\LocalFilesystemAdapter;
 use Psr\Log\NullLogger;
 use Switchyard\Kit\SwitchyardKitBundle;
 use Switchyard\Ui\SwitchyardUiBundle;
@@ -21,6 +23,7 @@ use Tollbooth\Tests\Fixtures\Correlation\FakeWorkflows;
 use Tollbooth\Tests\Fixtures\Inbound\RecordingHandler;
 use Tollbooth\TollboothBundle;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
 final class TestKernel extends Kernel
@@ -182,6 +185,21 @@ final class TestKernel extends Kernel
                             'handler' => RecordingHandler::class,
                             'retention' => ['content' => '1 day'],
                         ],
+                        'warehouse' => [
+                            'channel' => 'files',
+                            'storage' => 'tollbooth.test_partner_storage',
+                            'path' => '/out',
+                            'pattern' => 'orders_*.csv',
+                            'after' => ['move_to' => '/archive'],
+                            'handler' => RecordingHandler::class,
+                        ],
+                        'catalog' => [
+                            'channel' => 'files',
+                            'storage' => 'tollbooth.test_partner_storage',
+                            'path' => '/catalog',
+                            'stable_for' => '5 minutes',
+                            'handler' => RecordingHandler::class,
+                        ],
                     ],
                 ],
             ],
@@ -225,6 +243,9 @@ final class TestKernel extends Kernel
         }
         if ('inbound' === $this->environment) {
             $services->set(RecordingHandler::class)->public();
+            $services->set('tollbooth.test_partner_storage', Filesystem::class)
+                ->args([inline_service(LocalFilesystemAdapter::class)->args([self::partnerDirectory()])])
+                ->public();
             $services->set('clock', MockClock::class)->args([self::NOW, 'UTC'])->public();
             $services->set('tollbooth.test_connection', Connection::class)
                 ->factory([DriverManager::class, 'getConnection'])
@@ -244,6 +265,11 @@ final class TestKernel extends Kernel
                 ->args([['driver' => 'pdo_sqlite', 'path' => self::monitoringDatabase()]])
                 ->public();
         }
+    }
+
+    public static function partnerDirectory(): string
+    {
+        return sys_get_temp_dir().'/tollbooth-tests/partner';
     }
 
     public static function inboundDirectory(): string

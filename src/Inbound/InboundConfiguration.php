@@ -55,6 +55,14 @@ final class InboundConfiguration
                             ->thenInvalid('A webhook source needs a path: %s')
                         ->end()
                         ->validate()
+                            ->ifTrue(static fn (array $source): bool => 'files' === $source['channel'] && null === $source['storage'])
+                            ->thenInvalid('A files source needs a storage (a Flysystem FilesystemOperator service id): %s')
+                        ->end()
+                        ->validate()
+                            ->ifTrue(static fn (array $source): bool => 'move' === self::after($source, 'action') && null === self::after($source, 'move_to'))
+                            ->thenInvalid('"after: move" needs a move_to folder: %s')
+                        ->end()
+                        ->validate()
                             ->ifTrue(static fn (array $source): bool => null === $source['handler'] && null === $source['workflow'])
                             ->thenInvalid('An inbound source needs a handler (a service implementing Tollbooth\Inbound\InboundHandlerInterface) or a workflow: %s')
                         ->end()
@@ -73,7 +81,21 @@ final class InboundConfiguration
                                 ->info('The partner key, the same in every Switchyard product. Defaults to the source name.')
                                 ->validate()->ifTrue(static fn (mixed $key): bool => \is_string($key) && 1 !== preg_match('/^[a-z][a-z0-9_-]*$/', $key))->thenInvalid('Partner keys are lower-case slugs ([a-z][a-z0-9_-]*): %s')->end()
                             ->end()
-                            ->scalarNode('path')->defaultNull()->info('Webhook path, outside the API groups: /hooks/stripe.')->end()
+                            ->scalarNode('path')->defaultNull()->info('Webhook path, outside the API groups (/hooks/stripe), or the folder a files source reads (/out).')->end()
+                            ->scalarNode('storage')->defaultNull()->info('Files: the Flysystem storage (FilesystemOperator service id) holding the partner\'s files: an SFTP server, a bucket, a local folder.')->end()
+                            ->scalarNode('pattern')->defaultValue('*')->info('Files: shell pattern on the file name: "orders_*.csv".')->end()
+                            ->booleanNode('recursive')->defaultFalse()->end()
+                            ->scalarNode('stable_for')->defaultValue('60 seconds')->info('Files: skip files changed more recently, still being written.')->end()
+                            ->arrayNode('after')
+                                ->addDefaultsIfNotSet()
+                                ->beforeNormalization()->ifString()->then(static fn (string $action): array => ['action' => $action])->end()
+                                ->beforeNormalization()->ifTrue(static fn (mixed $after): bool => \is_array($after) && isset($after['move_to']) && !isset($after['action']))->then(static fn (array $after): array => ['action' => 'move'] + $after)->end()
+                                ->children()
+                                    ->enumNode('action')->values(['move', 'delete', 'leave'])->defaultValue('leave')->info('What to do with a file once kept: move it, delete it, or leave it (then known by its path, size and date).')->end()
+                                    ->scalarNode('move_to')->defaultNull()->end()
+                                ->end()
+                            ->end()
+                            ->scalarNode('poll_every')->defaultValue('5 minutes')->info('Files and mailboxes: how often Headway runs tollbooth:inbound:poll for this source.')->end()
                             ->arrayNode('verify')
                                 ->addDefaultsIfNotSet()
                                 ->beforeNormalization()->ifString()->then(static fn (string $type): array => ['type' => $type])->end()
@@ -115,5 +137,13 @@ final class InboundConfiguration
     private static function verify(array $source, string $key): mixed
     {
         return \is_array($source['verify'] ?? null) ? ($source['verify'][$key] ?? null) : null;
+    }
+
+    /**
+     * @param array<mixed> $source
+     */
+    private static function after(array $source, string $key): mixed
+    {
+        return \is_array($source['after'] ?? null) ? ($source['after'][$key] ?? null) : null;
     }
 }

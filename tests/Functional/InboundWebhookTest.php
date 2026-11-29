@@ -75,7 +75,9 @@ final class InboundWebhookTest extends FunctionalTestCase
 
         self::assertSame([], RecordingHandler::$handled);
         $rejected = $this->store()->find(new ReceptionQuery('carrier', [ReceptionState::Rejected]));
-        self::assertSame(['signature missing', 'signature mismatch'], array_map(static fn ($reception): ?string => $reception->verification, $rejected));
+        $reasons = array_map(static fn ($reception): ?string => $reception->verification, $rejected);
+        sort($reasons);
+        self::assertSame(['signature mismatch', 'signature missing'], $reasons);
         self::assertNull($rejected[0]->contentPath);
     }
 

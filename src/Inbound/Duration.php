@@ -7,7 +7,7 @@ namespace Tollbooth\Inbound;
 /**
  * @internal
  */
-final class Retention
+final class Duration
 {
     public static function seconds(string $duration): int
     {

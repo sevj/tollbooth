@@ -20,6 +20,12 @@ interface ReceptionStoreInterface
      */
     public function original(string $source, ?string $externalId, string $fingerprint): ?string;
 
+    public function knows(string $source, string $externalId): bool;
+
+    public function recordPoll(PollState $state): void;
+
+    public function pollState(string $source): ?PollState;
+
     public function recordAttempt(Attempt $attempt): void;
 
     /**

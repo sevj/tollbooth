@@ -23,6 +23,17 @@ of `README.md` for the definition of the public API.
   on Messenger when the host routes `Tollbooth\Inbound\Messenger\HandleReception` to a transport, right
   away otherwise. Throwing `UnreadableReception` quarantines the reception; any other exception marks it
   failed. Every attempt is recorded.
+- Files sources (`channel: files`): Tollbooth reads a partner's files from any Flysystem storage you
+  declare (an SFTP server, an S3 bucket, a local folder), in `path`, matching `pattern`. A file changed
+  less than `stable_for` ago is still being written and waits for the next poll. Each file is streamed
+  into the inbound storage, never loaded in memory, then moved (`after: { move_to: /archive }`),
+  deleted, or left in place, where it is known by its path, size and date and read again only when it
+  changes. The same content sent again under another name is a duplicate. One poll at a time per source
+  (Symfony Lock).
+- `tollbooth:inbound:poll [source] [--limit=100]` reads the polled sources and records each poll
+  (found, received, error) for the health checks. With switchyard-contracts installed, each polled
+  source is a recurring task on its own `poll_every` (5 minutes by default), and the nightly prune too,
+  so Headway runs them and shows their history.
 - Commands: `tollbooth:inbound:setup` creates the tables (`--dump-sql` for a migration),
   `tollbooth:inbound:replay <id>` handles a failed, quarantined or handled reception again from its kept
   original, `tollbooth:inbound:prune` deletes contents and receptions past their retention

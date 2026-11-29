@@ -21,8 +21,8 @@ final readonly class SourceRegistry
      */
     public function __construct(array $sources, string $contentRetention, string $receptionRetention)
     {
-        $content = Retention::seconds($contentRetention);
-        $receptions = Retention::seconds($receptionRetention);
+        $content = Duration::seconds($contentRetention);
+        $receptions = Duration::seconds($receptionRetention);
         $built = [];
         foreach ($sources as $name => $config) {
             $built[$name] = Source::fromConfig($name, $config, $content, $receptions);

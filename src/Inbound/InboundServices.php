@@ -7,18 +7,22 @@ namespace Tollbooth\Inbound;
 use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
+use Switchyard\Contracts\Schedule\RecurringTaskProviderInterface;
 use Symfony\Component\Console\Application;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Tollbooth\Core\Routing\RouteProviderInterface;
+use Tollbooth\Inbound\Command\PollCommand;
 use Tollbooth\Inbound\Command\PruneCommand;
 use Tollbooth\Inbound\Command\ReplayCommand;
 use Tollbooth\Inbound\Command\SetupCommand;
 use Tollbooth\Inbound\Doctrine\DoctrineReceptionStore;
+use Tollbooth\Inbound\Files\FilePoller;
 use Tollbooth\Inbound\Messenger\HandleReceptionHandler;
 use Tollbooth\Inbound\Storage\ContentStoreInterface;
 use Tollbooth\Inbound\Storage\FlysystemContentStore;
+use Tollbooth\Inbound\Suite\InboundRecurringTasks;
 use Tollbooth\Inbound\Webhook\WebhookController;
 use Tollbooth\Inbound\Webhook\WebhookRouteProvider;
 use Tollbooth\Inbound\Webhook\WebhookVerification;
@@ -54,7 +58,11 @@ final class InboundServices
         $handlers = [];
         $verifiers = [];
         $webhooks = [];
+        $storages = [];
         foreach ($config['sources'] as $name => $source) {
+            if (null !== $source['storage']) {
+                $storages[$source['storage']] = service($source['storage']);
+            }
             if (null !== $source['handler']) {
                 $handlers[$source['handler']] = service($source['handler']);
             }
@@ -119,10 +127,28 @@ final class InboundServices
             ->args([$webhooks])
             ->tag(RouteProviderInterface::TAG);
 
+        $services->set(FilePoller::class)
+            ->args([service_locator($storages), service(Receiver::class), service(ReceptionStoreInterface::class), service('clock')->nullOnInvalid()]);
+        $services->set(Polling::class)
+            ->args([
+                service(SourceRegistry::class),
+                [Channel::Files->value => service(FilePoller::class)],
+                service(ReceptionStoreInterface::class),
+                service('lock.factory')->nullOnInvalid(),
+                service('clock')->nullOnInvalid(),
+            ]);
+
+        if (interface_exists(RecurringTaskProviderInterface::class)) {
+            $services->set(InboundRecurringTasks::class)
+                ->args([service(SourceRegistry::class)])
+                ->tag('switchyard.recurring_task_provider');
+        }
+
         if (class_exists(Application::class)) {
             $services->set(SetupCommand::class)->args([service(ReceptionStoreInterface::class)])->tag('console.command');
             $services->set(ReplayCommand::class)->args([service(ReceptionHandling::class)])->tag('console.command');
             $services->set(PruneCommand::class)->args([service(Pruner::class)])->tag('console.command');
+            $services->set(PollCommand::class)->args([service(Polling::class)])->tag('console.command');
         }
     }
 }

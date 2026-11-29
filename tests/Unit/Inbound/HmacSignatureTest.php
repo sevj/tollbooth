@@ -6,7 +6,7 @@ namespace Tollbooth\Tests\Unit\Inbound;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Tollbooth\Inbound\Retention;
+use Tollbooth\Inbound\Duration;
 use Tollbooth\Inbound\Webhook\HmacSignature;
 
 final class HmacSignatureTest extends TestCase
@@ -39,11 +39,11 @@ final class HmacSignatureTest extends TestCase
     #[Test]
     public function retentionsAreReadInPlainWords(): void
     {
-        self::assertSame(30 * 86400, Retention::seconds('30 days'));
-        self::assertSame(12 * 3600, Retention::seconds('12 hours'));
-        self::assertSame(604800, Retention::seconds('1 week'));
+        self::assertSame(30 * 86400, Duration::seconds('30 days'));
+        self::assertSame(12 * 3600, Duration::seconds('12 hours'));
+        self::assertSame(604800, Duration::seconds('1 week'));
 
         $this->expectException(\InvalidArgumentException::class);
-        Retention::seconds('a month');
+        Duration::seconds('a month');
     }
 }
