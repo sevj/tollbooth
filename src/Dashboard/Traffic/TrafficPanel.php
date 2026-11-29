@@ -52,7 +52,7 @@ final readonly class TrafficPanel
         if ([] !== $other) {
             ksort($other);
             $calls = array_sum($other);
-            $slices[] = ['label' => implode(' · ', array_keys($other)), 'codes' => array_keys($other), 'calls' => $calls, 'share' => $calls / $total, 'tone' => 'other'];
+            $slices[] = ['label' => implode(' · ', array_keys($other)), 'codes' => array_keys($other), 'calls' => $calls, 'share' => $calls / $total, 'tone' => 'off'];
         }
 
         return $slices;
@@ -61,7 +61,7 @@ final readonly class TrafficPanel
     public static function tone(int $status): string
     {
         return match (true) {
-            429 === $status => 'warn',
+            429 === $status => 'warning',
             $status >= 400 => 'bad',
             default => 'ok',
         };

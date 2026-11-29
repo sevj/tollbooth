@@ -25,9 +25,9 @@
 {% set key = consumer.key %}
 <form method="post" action="{{ path('tollbooth_dashboard_key_rotate', {consumer: key.id}) }}" data-confirm="{{ 'dashboard.keys.confirm_rotate'|trans({'%name%': key.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('rotate', key.id) }}"><button class="sy-btn" type="submit">{{ 'dashboard.keys.rotate'|trans }}</button></form>
 {% if plans is not empty %}
-<details class="chip">
+<details class="tb-menu end" data-menu>
 <summary class="sy-btn">{{ 'dashboard.keys.change_plan'|trans }}</summary>
-<ul>{% for plan in plans %}<li><form method="post" action="{{ path('tollbooth_dashboard_key_plan', {consumer: key.id}) }}"><input type="hidden" name="_token" value="{{ sy_token('plan', key.id) }}"><input type="hidden" name="plan" value="{{ plan }}"><button type="submit" class="menu-item"{% if plan == consumer.plan %} aria-current="true"{% endif %}>{{ plan }}</button></form></li>{% endfor %}</ul>
+<div class="sy-menu">{% for plan in plans %}<form method="post" action="{{ path('tollbooth_dashboard_key_plan', {consumer: key.id}) }}"><input type="hidden" name="_token" value="{{ sy_token('plan', key.id) }}"><input type="hidden" name="plan" value="{{ plan }}"><button type="submit"{% if plan == consumer.plan %} aria-current="true"{% endif %}>{{ plan }}</button></form>{% endfor %}</div>
 </details>
 {% endif %}
 <form method="post" action="{{ path('tollbooth_dashboard_key_revoke', {consumer: key.id}) }}" data-confirm="{{ 'dashboard.keys.confirm_revoke'|trans({'%name%': key.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('revoke', key.id) }}"><button class="sy-btn dng" type="submit">{{ 'dashboard.keys.revoke'|trans }}</button></form>

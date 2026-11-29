@@ -61,9 +61,9 @@
 <div class="sy-empty">{{ 'dashboard.consumers.no_traffic'|trans }}</div>
 {% else %}
 {% set top = (consumers|first).calls %}
-<div class="bars">
+<div class="tb-ranking">
 {% for consumer in consumers %}
-<div><div class="line"><a href="{{ path('tollbooth_dashboard_consumer', {consumer: consumer.id}) }}">{{ consumer.name }}</a><span class="sy-mu">{{ consumer.calls|sy_number }}</span></div><div class="track"><div class="fill" style="width: {{ (consumer.calls / max(top, 1) * 100)|round(1) }}%"></div></div></div>
+<div><div class="line"><a href="{{ path('tollbooth_dashboard_consumer', {consumer: consumer.id}) }}">{{ consumer.name }}</a><span class="sy-mu">{{ consumer.calls|sy_number }}</span></div><span class="sy-bar-track"><span style="width: {{ (consumer.calls / max(top, 1) * 100)|round(1) }}%"></span></span></div>
 {% endfor %}
 </div>
 {% endif %}

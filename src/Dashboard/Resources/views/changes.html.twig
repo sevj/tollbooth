@@ -8,12 +8,12 @@
 {% block crumbs %}<a href="{{ path('tollbooth_dashboard_apis') }}">{{ 'dashboard.apis.crumb'|trans }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.changes.crumb'|trans }}</span>{% endblock %}
 
 {% macro version_menu(name, current, versions, other, group, allow_current) %}
-<details class="chip">
-<summary class="sy-btn"><span class="sy-m" style="font-size: 12px">{{ current == 'current' ? 'dashboard.changes.current'|trans({}, 'tollbooth') : current }}</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="stroke: var(--sy-muted)" stroke-width="1.5" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"></path></svg></summary>
-<ul>
-{% if allow_current %}<li><a href="{{ path('tollbooth_dashboard_changes', {group: group}|merge(other)) }}"{% if current == 'current' %} aria-current="true"{% endif %}>{{ 'dashboard.changes.current'|trans({}, 'tollbooth') }}</a></li>{% endif %}
-{% for version in versions %}<li><a href="{{ path('tollbooth_dashboard_changes', {group: group}|merge(other)|merge({(name): version})) }}"{% if current == version %} aria-current="true"{% endif %}>{{ version }}</a></li>{% endfor %}
-</ul>
+<details class="tb-menu" data-menu>
+<summary class="sy-flt on"><b>{{ current == 'current' ? 'dashboard.changes.current'|trans({}, 'tollbooth') : current }}</b><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"></path></svg></summary>
+<div class="sy-menu">
+{% if allow_current %}<a href="{{ path('tollbooth_dashboard_changes', {group: group}|merge(other)) }}"{% if current == 'current' %} aria-current="true"{% endif %}>{{ 'dashboard.changes.current'|trans({}, 'tollbooth') }}</a>{% endif %}
+{% for version in versions %}<a href="{{ path('tollbooth_dashboard_changes', {group: group}|merge(other)|merge({(name): version})) }}"{% if current == version %} aria-current="true"{% endif %}>{{ version }}</a>{% endfor %}
+</div>
 </details>
 {% endmacro %}
 
@@ -24,7 +24,7 @@
 <div class="sub"><span class="sy-m">{{ shell.mount }}</span></div>
 </div>
 {% if comparison %}
-<div class="sy-actions" style="align-items: center">
+<div class="sy-actions tb-center">
 {{ _self.version_menu('base', comparison.base, versions, comparison.target == 'current' ? {} : {target: comparison.target}, group, false) }}
 <span class="sy-m sy-mu">→</span>
 {{ _self.version_menu('target', comparison.target, versions, {base: comparison.base}, group, true) }}

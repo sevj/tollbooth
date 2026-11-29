@@ -4,7 +4,7 @@
 <div class="sy-col" style="flex: 1 1 440px">
 {% set chart = traffic.latencyChart %}
 <section class="sy-panel" aria-labelledby="latency-title">
-<div class="sy-ph"><h2 id="latency-title">{{ 'dashboard.endpoint.latency'|trans }}</h2><span class="key"><span style="color: var(--sy-neutral)"><i style="background: var(--sy-neutral)"></i>p50</span><span style="color: var(--sy-accent)"><i style="background: var(--sy-accent)"></i>p95</span></span></div>
+<div class="sy-ph"><h2 id="latency-title">{{ 'dashboard.endpoint.latency'|trans }}</h2><span class="sy-legend"><span><i class="line" style="--tone: var(--sy-neutral)"></i>p50</span><span><i class="line" style="--tone: var(--sy-accent)"></i>p95</span></span></div>
 <div class="chart">
 <div class="axis"><span>{{ chart.max }}</span><span>{{ (chart.max * 2 / 3)|round }}</span><span>{{ (chart.max / 3)|round }}</span><span>0</span></div>
 <div style="flex: 1; min-width: 0">
@@ -24,12 +24,12 @@
 {% if slices is empty %}
 <div class="sy-empty">{{ 'dashboard.endpoint.no_calls'|trans }}</div>
 {% else %}
-<div style="padding: 18px 20px">
-<div class="split" role="img" aria-label="{% for slice in slices %}{{ slice.label }} {{ slice.share|sy_percent(1) }}{% if not loop.last %}, {% endif %}{% endfor %}">
+<div class="sy-pad">
+<div class="sy-progress tb-split" role="img" aria-label="{% for slice in slices %}{{ slice.label }} {{ slice.share|sy_percent(1) }}{% if not loop.last %}, {% endif %}{% endfor %}">
 {% for slice in slices %}<div class="{{ slice.tone }}" style="flex: {{ slice.calls }}"></div>{% endfor %}
 </div>
-<div class="split-legend">
-{% for slice in slices %}<i class="{{ slice.tone }}"></i><span>{{ slice.label }}{% if slice.codes|length == 1 %} {{ tb_status_text(slice.codes[0]) }}{% endif %}</span><span class="sy-mu">{{ slice.calls|sy_number }}</span>{% endfor %}
+<div class="tb-split-legend">
+{% for slice in slices %}<span class="sy-dot {{ slice.tone }}"></span><span>{{ slice.label }}{% if slice.codes|length == 1 %} {{ tb_status_text(slice.codes[0]) }}{% endif %}</span><span class="sy-mu">{{ slice.calls|sy_number }}</span>{% endfor %}
 </div>
 </div>
 {% endif %}
@@ -44,9 +44,9 @@
 <div class="sy-empty">{{ 'dashboard.endpoint.no_calls'|trans }}</div>
 {% else %}
 {% set top = traffic.consumers|first.calls %}
-<div class="bars">
+<div class="tb-ranking">
 {% for consumer in traffic.consumers %}
-<div><div class="line"><a href="{{ path('tollbooth_dashboard_consumer', {consumer: consumer.key}) }}">{{ consumer.label }}</a><span class="sy-mu">{{ consumer.calls|sy_number }}</span></div><div class="track"><div class="fill" style="width: {{ (consumer.calls / max(top, 1) * 100)|round(1) }}%"></div></div></div>
+<div><div class="line"><a href="{{ path('tollbooth_dashboard_consumer', {consumer: consumer.key}) }}">{{ consumer.label }}</a><span class="sy-mu">{{ consumer.calls|sy_number }}</span></div><span class="sy-bar-track"><span style="width: {{ (consumer.calls / max(top, 1) * 100)|round(1) }}%"></span></span></div>
 {% endfor %}
 </div>
 {% endif %}

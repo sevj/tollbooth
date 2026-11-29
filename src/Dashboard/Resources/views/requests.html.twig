@@ -11,11 +11,11 @@
 
 {% macro chip(key, label, options, filter, group) %}
 {% set current = filter.get(key) %}
-<details class="chip">
+<details class="tb-menu" data-menu>
 <summary class="sy-flt{% if current %} on{% endif %}">{{ label }} <b>{{ current ?? 'dashboard.requests.any'|trans({}, 'tollbooth') }}</b>{% if current %} <a class="sy-mu x" href="{{ path('tollbooth_dashboard_requests', {group: group, q: filter.with(key, null)}) }}" aria-label="{{ 'dashboard.requests.clear'|trans({'%filter%': label}, 'tollbooth') }}">×</a>{% endif %}</summary>
-<ul>
-{% for value, text in options %}<li><a href="{{ path('tollbooth_dashboard_requests', {group: group, q: filter.with(key, value ~ '')}) }}"{% if current == value ~ '' %} aria-current="true"{% endif %}>{{ text }}</a></li>{% endfor %}
-</ul>
+{% if options is not empty %}<div class="sy-menu">
+{% for value, text in options %}<a href="{{ path('tollbooth_dashboard_requests', {group: group, q: filter.with(key, value ~ '')}) }}"{% if current == value ~ '' %} aria-current="true"{% endif %}>{{ text }}</a>{% endfor %}
+</div>{% endif %}
 </details>
 {% endmacro %}
 
@@ -41,9 +41,9 @@
 {{ _self.chip('duration', 'duration', {'>100': '> 100 ms', '>500': '> 500 ms', '>1000': '> 1 s'}, filter, group) }}
 {% set last_options = {} %}
 {% for key, seconds in constant('Tollbooth\\Dashboard\\Requests\\RequestFilter::LAST') %}{% set last_options = last_options|merge({(key): ('dashboard.requests.last.' ~ key)|trans}) %}{% endfor %}
-<details class="chip">
+<details class="tb-menu" data-menu>
 <summary class="sy-flt">{{ 'dashboard.requests.last.label'|trans }} <b>{{ ('dashboard.requests.last.' ~ filter.last)|trans }}</b></summary>
-<ul>{% for value, text in last_options %}<li><a href="{{ path('tollbooth_dashboard_requests', {group: group, q: filter.with('last', value)}) }}"{% if filter.last == value %} aria-current="true"{% endif %}>{{ text }}</a></li>{% endfor %}</ul>
+<div class="sy-menu">{% for value, text in last_options %}<a href="{{ path('tollbooth_dashboard_requests', {group: group, q: filter.with('last', value)}) }}"{% if filter.last == value %} aria-current="true"{% endif %}>{{ text }}</a>{% endfor %}</div>
 </details>
 </form>
 
@@ -107,8 +107,8 @@
 <div class="cd-sub"><span>{{ 'dashboard.requests.limiters'|trans }}</span></div>
 {% for limiter in detail.limiters %}
 <div class="lim">
-<div class="lim-line"><span>{{ limiter.name }} <span class="sy-mu">· {{ limiter.limit|sy_number }} / {{ limiter.window }} s</span></span><span{% if limiter.exhausted %} class="warn"{% endif %}>{{ 'dashboard.requests.left'|trans({'%count%': limiter.remaining|sy_number, '%time%': limiter.resetsAt|date('H:i:s', 'UTC')}) }}</span></div>
-<div class="lim-track{% if limiter.exhausted %} full{% endif %}"><div style="width: {{ (limiter.used * 100)|round(1) }}%"></div></div>
+<div class="lim-line"><span>{{ limiter.name }} <span class="sy-mu">· {{ limiter.limit|sy_number }} / {{ limiter.window }} s</span></span><span{% if limiter.exhausted %} class="sy-text-warn"{% endif %}>{{ 'dashboard.requests.left'|trans({'%count%': limiter.remaining|sy_number, '%time%': limiter.resetsAt|date('H:i:s', 'UTC')}) }}</span></div>
+<span class="sy-bar-track{% if limiter.exhausted %} full{% endif %}"><span style="width: {{ limiter.exhausted ? 100 : (limiter.used * 100)|round(1) }}%"></span></span>
 </div>
 {% endfor %}
 </div>

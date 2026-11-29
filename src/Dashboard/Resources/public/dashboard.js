@@ -1,11 +1,5 @@
 // Tollbooth dashboard: what only Tollbooth's screens do. Shared behaviour (filter, tabs, copy,
-// confirmations, theme) comes from switchyard-ui's switchyard.js.
-
-for (const menu of document.querySelectorAll('details.groups, details.chip')) {
-  document.addEventListener('click', (event) => {
-    if (menu.open && !menu.contains(event.target)) menu.open = false;
-  });
-}
+// confirmations, menus, theme) comes from switchyard-ui's switchyard.js.
 
 // New requests on top of the list, asked for by the suite's live indicator (sy_live) at each refresh.
 // A page of older requests (?before=) opens paused: it is history.

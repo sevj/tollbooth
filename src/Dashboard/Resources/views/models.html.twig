@@ -47,8 +47,8 @@
 <div class="sy-ph"><h2 id="model-title" class="sy-m" style="font-size: 13px">{{ model.name }} <span class="sy-mu" style="font-weight: 400">{{ ('dashboard.models.kind_one.' ~ model.kind)|trans }}{% if model.references|length > 0 %} → {{ 'dashboard.models.linked'|trans({'%count%': model.references|length}) }}{% endif %}{% if model.uses > 0 %} · {{ 'dashboard.models.used_in'|trans({'%count%': model.uses}) }}{% endif %}</span></h2>
 {% if view == 'diagram' %}
 <div class="sy-legend">
-<span class="legend-line sy-mu"><i></i>{{ 'dashboard.models.legend.direct'|trans }}</span>
-<span class="legend-line sy-mu"><i class="nested"></i>{{ 'dashboard.models.legend.nested'|trans }}</span>
+<span class="sy-mu"><i class="line" style="--tone: var(--sy-accent)"></i>{{ 'dashboard.models.legend.direct'|trans }}</span>
+<span class="sy-mu"><i class="dash"></i>{{ 'dashboard.models.legend.nested'|trans }}</span>
 <span class="sy-mu"><span style="color: var(--sy-violet)">?</span> {{ 'dashboard.models.legend.nullable'|trans }}</span>
 <span class="sy-mu">N× {{ 'dashboard.models.legend.uses'|trans }}</span>
 </div>
