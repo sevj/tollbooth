@@ -38,7 +38,7 @@
 {% else %}
 <div class="sy-stats">
 {% for kind in kinds %}
-<div class="sy-stat"><div class="sy-th">{{ ('dashboard.changes.kind.' ~ kind.value)|trans }}</div><div class="v kc-{{ kind.value }}">{{ report.count(kind) }}</div></div>
+<div class="sy-stat"><div class="sy-th">{{ ('dashboard.changes.kind.' ~ kind.value)|trans }}</div><div class="v tb-kc-{{ kind.value }}">{{ report.count(kind) }}</div></div>
 {% endfor %}
 <div class="sy-stat"><div class="sy-th">{{ 'dashboard.changes.next'|trans }}</div><div class="v">{{ comparison.target == 'current' ? (next ?? '—') : comparison.target }}</div></div>
 </div>
@@ -53,7 +53,7 @@
 <div class="sy-table" role="table" style="--cols: minmax(200px, 1.1fr) minmax(180px, 1.3fr) minmax(160px, 1fr); --min: 640px">
 <div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.changes.col.element'|trans }}</span><span role="columnheader">{{ 'dashboard.changes.col.change'|trans }}</span><span role="columnheader">{{ 'dashboard.changes.col.impact'|trans }}</span></div>
 {% for kind, items in changes %}
-<div class="sy-group kc-{{ kind }}" role="row"><span class="tb-sq" aria-hidden="true"></span><span role="rowheader">{{ ('dashboard.changes.kind.' ~ kind)|trans|upper }}</span><span class="n">{{ items|length }}</span></div>
+<div class="sy-group tb-kc-{{ kind }}" role="row"><span class="tb-sq" aria-hidden="true"></span><span role="rowheader">{{ ('dashboard.changes.kind.' ~ kind)|trans|upper }}</span><span class="n">{{ items|length }}</span></div>
 {% for item in items %}
 {% set change = item.change %}
 <div class="sy-tr" role="row">

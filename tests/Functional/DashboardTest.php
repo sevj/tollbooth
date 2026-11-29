@@ -138,7 +138,7 @@ final class DashboardTest extends FunctionalTestCase
         self::assertStringContainsString('sunset on <span class="v">2027-03-01</span>', $html);
         self::assertStringContainsString('by <span class="v"><a href="/switchyard/tollbooth/consumers/acme">Acme ERP</a></span>', $html);
         self::assertStringContainsString('mostly <span class="v">422 · name: This value should not be blank.</span>', $html);
-        self::assertStringContainsString('class="row failing"', $html);
+        self::assertStringContainsString('class="tb-row failing"', $html);
         self::assertStringContainsString('<span class="e bad">96.2%</span>', $html);
         self::assertStringContainsString('<span class="n">calls</span><span class="e">errors</span>', $html);
     }
@@ -299,7 +299,7 @@ final class DashboardTest extends FunctionalTestCase
         $client->request('GET', '/switchyard/tollbooth/consumers/acme', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('<h1 class="ep-title">Acme ERP</h1>', $html);
+        self::assertStringContainsString('<h1 class="tb-title">Acme ERP</h1>', $html);
         self::assertStringContainsString('<div class="sy-stat"><div class="sy-th">Calls 24h</div><div class="v">4</div></div>', $html);
         self::assertStringContainsString('/things/{id}</a></span><span role="cell" class="r"><span class="sy-cell-label">calls 24h</span>3</span>', $html);
 
@@ -328,7 +328,7 @@ final class DashboardTest extends FunctionalTestCase
         $client->request('GET', '/switchyard/tollbooth/apis/default/changes', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('<div class="sy-stat"><div class="sy-th">breaking</div><div class="v kc-breaking">1</div></div>', $html);
+        self::assertStringContainsString('<div class="sy-stat"><div class="sy-th">breaking</div><div class="v tb-kc-breaking">1</div></div>', $html);
         self::assertStringContainsString('<span>GET /gone</span>', $html);
         self::assertStringContainsString('## 2.0.0 (unreleased)', $html);
         self::assertStringContainsString('<span class="count bad">1</span>', $html);

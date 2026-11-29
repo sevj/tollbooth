@@ -24,8 +24,8 @@
 {% block body %}
 <div class="sy-head">
 <div>
-<h1 class="ep-title">{{ http.method(ep.method, true) }}{{ ep.path }}</h1>
-<div class="ep-meta">
+<h1 class="tb-title">{{ http.method(ep.method, true) }}{{ ep.path }}</h1>
+<div class="tb-meta">
 <span class="name">{{ ep.name }}</span>
 <span>{{ ep.class }}</span>
 <span>{{ 'dashboard.endpoint.resource'|trans({'%resource%': page.resource}) }}</span>

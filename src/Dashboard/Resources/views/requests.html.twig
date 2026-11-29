@@ -66,15 +66,15 @@
 {% if detail %}
 {% set call = detail.call %}
 {% set ep = detail.endpoint %}
-<div class="cd-head">
-<div class="cd-title">
+<div class="tb-cd-head">
+<div class="tb-cd-title">
 {{ http.status(call.status, true) }}
 <span class="sy-m">{{ http.method(call.method) }} {{ call.path }}</span>
 <button class="sy-btn sm" type="button" data-copy="{{ curl }}"><span data-copy-label data-done="{{ 'dashboard.endpoint.copied'|trans }}">{{ 'dashboard.requests.copy_curl'|trans }}</span></button>
 </div>
 {% if call.error %}<div class="sy-m sy-mu cd-error">{{ call.error }}</div>{% endif %}
 </div>
-<div class="cd-block">
+<div class="tb-cd-block">
 <div class="sy-kv">
 <span>{{ 'dashboard.requests.kv.id'|trans }}</span><span>{{ call.id }}</span>
 <span>{{ 'dashboard.requests.kv.received'|trans }}</span><span>{{ (call.occurredAt // 1000)|date('Y-m-d H:i:s', 'UTC') }}.{{ '%03d'|format(call.occurredAt % 1000) }} UTC</span>
@@ -86,8 +86,8 @@
 </div>
 
 {% if started is not empty %}
-<div class="cd-block flush" data-started>
-<div class="cd-sub pad"><span>{{ 'dashboard.requests.started'|trans }}</span><span class="sy-m sy-mu">{{ 'dashboard.requests.started_note'|trans }}</span></div>
+<div class="tb-cd-block flush" data-started>
+<div class="tb-cd-sub pad"><span>{{ 'dashboard.requests.started'|trans }}</span><span class="sy-m sy-mu">{{ 'dashboard.requests.started_note'|trans }}</span></div>
 <ol class="sy-trail">
 {% for object in started %}<li><span class="sy-dot neutral"></span><div>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}{{ object.label }}{% endif %}</div></li>
 {% endfor %}
@@ -95,33 +95,33 @@
 </div>
 {% endif %}
 
-<div class="cd-block">
-<div class="cd-sub"><span>{{ 'dashboard.requests.pipeline'|trans }}</span><span class="sy-m sy-mu">{% if detail.stoppedAt %}{{ 'dashboard.requests.stopped'|trans({'%step%': ('dashboard.endpoint.step.' ~ detail.stoppedAt)|trans}) }} · {% endif %}{{ call.duration|round(1) }} ms</span></div>
+<div class="tb-cd-block">
+<div class="tb-cd-sub"><span>{{ 'dashboard.requests.pipeline'|trans }}</span><span class="sy-m sy-mu">{% if detail.stoppedAt %}{{ 'dashboard.requests.stopped'|trans({'%step%': ('dashboard.endpoint.step.' ~ detail.stoppedAt)|trans}) }} · {% endif %}{{ call.duration|round(1) }} ms</span></div>
 {% for step in detail.pipeline %}
-<div class="ps {{ step.state }}"><i></i><span>{{ ('dashboard.endpoint.step.' ~ step.key)|trans }}</span><span>{{ ('dashboard.requests.state.' ~ step.state)|trans }}</span><span class="r">{{ step.duration is null ? '·' : step.duration|round(1) ~ ' ms' }}</span></div>
+<div class="tb-ps {{ step.state }}"><i></i><span>{{ ('dashboard.endpoint.step.' ~ step.key)|trans }}</span><span>{{ ('dashboard.requests.state.' ~ step.state)|trans }}</span><span class="r">{{ step.duration is null ? '·' : step.duration|round(1) ~ ' ms' }}</span></div>
 {% endfor %}
 </div>
 
 {% if detail.limiters is not empty %}
-<div class="cd-block">
-<div class="cd-sub"><span>{{ 'dashboard.requests.limiters'|trans }}</span></div>
+<div class="tb-cd-block">
+<div class="tb-cd-sub"><span>{{ 'dashboard.requests.limiters'|trans }}</span></div>
 {% for limiter in detail.limiters %}
-<div class="lim">
-<div class="lim-line"><span>{{ limiter.name }} <span class="sy-mu">· {{ limiter.limit|sy_number }} / {{ limiter.window }} s</span></span><span{% if limiter.exhausted %} class="sy-text-warn"{% endif %}>{{ 'dashboard.requests.left'|trans({'%count%': limiter.remaining|sy_number, '%time%': limiter.resetsAt|date('H:i:s', 'UTC')}) }}</span></div>
+<div class="tb-lim">
+<div class="tb-lim-line"><span>{{ limiter.name }} <span class="sy-mu">· {{ limiter.limit|sy_number }} / {{ limiter.window }} s</span></span><span{% if limiter.exhausted %} class="sy-text-warn"{% endif %}>{{ 'dashboard.requests.left'|trans({'%count%': limiter.remaining|sy_number, '%time%': limiter.resetsAt|date('H:i:s', 'UTC')}) }}</span></div>
 <span class="sy-bar-track{% if limiter.exhausted %} full{% endif %}"><span style="width: {{ limiter.exhausted ? 100 : (limiter.used * 100)|round(1) }}%"></span></span>
 </div>
 {% endfor %}
 </div>
 {% endif %}
 
-<div class="cd-block flush">
-<div class="cd-sub pad"><span>{{ 'dashboard.requests.headers'|trans }}</span><span class="sy-m sy-mu">{{ 'dashboard.requests.headers_note'|trans }}</span></div>
+<div class="tb-cd-block flush">
+<div class="tb-cd-sub pad"><span>{{ 'dashboard.requests.headers'|trans }}</span><span class="sy-m sy-mu">{{ 'dashboard.requests.headers_note'|trans }}</span></div>
 <pre class="sy-code">{% for header in detail.headers %}<span class="{{ header[2] ? 'at' : 'sy-mu' }}">{{ header[0] }}{{ loop.first ? '' : ':' }}</span> {{ header[1] }}
 {% endfor %}</pre>
 </div>
 
-<div class="cd-block flush">
-<div class="cd-sub pad"><span>{{ 'dashboard.requests.body'|trans }}</span></div>
+<div class="tb-cd-block flush">
+<div class="tb-cd-sub pad"><span>{{ 'dashboard.requests.body'|trans }}</span></div>
 {% if detail.problem %}<pre class="sy-code">{{ sy_json(detail.problem) }}</pre>{% else %}<div class="sy-empty">{{ 'dashboard.requests.body_not_stored'|trans }}</div>{% endif %}
 </div>
 {% else %}

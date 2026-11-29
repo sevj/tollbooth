@@ -29,21 +29,21 @@
 </div>
 </div>
 {% include '@TollboothDashboard/_api_tabs.html.twig' %}
-<div class="models">
-<nav class="sy-panel mlist" aria-label="{{ 'dashboard.models.list'|trans }}">
+<div class="tb-models">
+<nav class="sy-panel tb-mlist" aria-label="{{ 'dashboard.models.list'|trans }}">
 {% for kind, models in kinds %}
 {% if models is not empty %}
 <div class="group">
 <div class="sy-th"><span>{{ ('dashboard.models.kind.' ~ kind)|trans }} · {{ models|length }}</span><span>{{ 'dashboard.models.list_uses'|trans }}</span></div>
 {% for item in models %}
-<a class="li{% if item.name == model.name %} sel{% endif %}" href="{{ path('tollbooth_dashboard_model', {group: group, model: item.name}|merge(query)) }}" data-search-text="{{ item.name|lower }}"{% if item.name == model.name %} aria-current="page"{% endif %}><span title="{{ item.name }}">{{ item.name }}</span>{% if item.usages|length > 0 %}<span class="uses" title="{{ 'dashboard.models.used_by_endpoints'|trans({'%count%': item.usages|length}) }}">{{ item.usages|length }}</span>{% endif %}</a>
+<a class="tb-li{% if item.name == model.name %} sel{% endif %}" href="{{ path('tollbooth_dashboard_model', {group: group, model: item.name}|merge(query)) }}" data-search-text="{{ item.name|lower }}"{% if item.name == model.name %} aria-current="page"{% endif %}><span title="{{ item.name }}">{{ item.name }}</span>{% if item.usages|length > 0 %}<span class="uses" title="{{ 'dashboard.models.used_by_endpoints'|trans({'%count%': item.usages|length}) }}">{{ item.usages|length }}</span>{% endif %}</a>
 {% endfor %}
 </div>
 {% endif %}
 {% endfor %}
 </nav>
 
-<section class="sy-panel mpanel" aria-labelledby="model-title">
+<section class="sy-panel tb-mpanel" aria-labelledby="model-title">
 <div class="sy-ph"><h2 id="model-title" class="sy-m">{{ model.name }}<span class="sy-m">{{ ('dashboard.models.kind_one.' ~ model.kind)|trans }}{% if model.references|length > 0 %} → {{ 'dashboard.models.linked'|trans({'%count%': model.references|length}) }}{% endif %}{% if model.uses > 0 %} · {{ 'dashboard.models.used_in'|trans({'%count%': model.uses}) }}{% endif %}</span></h2>
 {% if view == 'diagram' %}
 <div class="sy-legend">
@@ -55,7 +55,7 @@
 {% endif %}
 </div>
 {% if view == 'diagram' %}
-<div class="canvas-wrap">{% include '@TollboothDashboard/model_diagram.svg.twig' with {diagram: diagram} only %}</div>
+<div class="tb-canvas-wrap">{% include '@TollboothDashboard/model_diagram.svg.twig' with {diagram: diagram} only %}</div>
 {% elseif model.kind == 'enum' %}
 <div class="sy-table-wrap">
 <div class="sy-table" role="table" style="--cols: minmax(0, 1fr)">

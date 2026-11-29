@@ -8,9 +8,9 @@
 {% block crumbs %}<span class="here">{{ 'dashboard.health.crumb'|trans }}</span>{% endblock %}
 
 {% block body %}
-<section class="sy-panel hero">
-<div class="hero-main">
-<div class="hero-mark {{ state }}" aria-hidden="true"></div>
+<section class="sy-panel tb-hero">
+<div class="tb-hero-main">
+<div class="tb-hero-mark {{ state }}" aria-hidden="true"></div>
 <div>
 <h1>{{ ('dashboard.health.status.' ~ state)|trans }}</h1>
 <div class="sub sy-m sy-mu">{{ 'dashboard.health.summary'|trans({'%warnings%': warnings, '%criticals%': criticals, '%checks%': report.checks|length}) }} · {{ 'dashboard.health.checked'|trans({'%time%': report.checkedAt|date('H:i:s', 'UTC')}) }}</div>

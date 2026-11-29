@@ -29,16 +29,16 @@
 {% if revoked %}<div class="sy-notice" role="status"><span class="sy-dot ok"></span>{{ 'dashboard.keys.revoked'|trans({'%name%': revoked}) }}</div>{% endif %}
 
 {% if plans is not empty %}
-<div class="plans">
+<div class="tb-plans">
 {% for plan in plans %}
 {% set day = plan.limits|filter(l => l.window == 86400)|first %}
 {% set minute = plan.limits|filter(l => l.window == 60)|first %}
 {% set main = [day, minute]|filter(l => l) %}
 {% set rest = plan.limits|filter(l => l.window != 86400 and l.window != 60) %}
-<div class="plan">
-<div class="plan-head"><strong>{{ plan.name|capitalize }}{% if plan.default %} <span class="sy-mu">· {{ 'dashboard.consumers.default_plan'|trans }}</span>{% endif %}</strong><span class="sy-m sy-mu">{{ 'dashboard.consumers.keys'|trans({'%count%': plan.keys}) }}</span></div>
-<div class="plan-limits sy-m">{% if main is empty %}{% for limit in plan.limits|slice(0, 2) %}{% if not loop.first %} <span class="dotsep">·</span> {% endif %}{% include '@TollboothDashboard/_limit.html.twig' %}{% endfor %}{% else %}{% if not day %}{{ 'dashboard.consumers.no_cap'|trans }} <span class="dotsep">·</span> {% endif %}{% for limit in main %}{% if not loop.first %} <span class="dotsep">·</span> {% endif %}{% include '@TollboothDashboard/_limit.html.twig' %}{% endfor %}{% endif %}</div>
-<div class="sy-m sy-mu plan-foot">{{ 'dashboard.consumers.fixed_window'|trans }}{% for limit in rest %} · {{ limit.name|split('.')|last }} {% include '@TollboothDashboard/_limit.html.twig' %}{% endfor %}</div>
+<div class="tb-plan">
+<div class="tb-plan-head"><strong>{{ plan.name|capitalize }}{% if plan.default %} <span class="sy-mu">· {{ 'dashboard.consumers.default_plan'|trans }}</span>{% endif %}</strong><span class="sy-m sy-mu">{{ 'dashboard.consumers.keys'|trans({'%count%': plan.keys}) }}</span></div>
+<div class="tb-plan-limits sy-m">{% if main is empty %}{% for limit in plan.limits|slice(0, 2) %}{% if not loop.first %} <span class="tb-dotsep">·</span> {% endif %}{% include '@TollboothDashboard/_limit.html.twig' %}{% endfor %}{% else %}{% if not day %}{{ 'dashboard.consumers.no_cap'|trans }} <span class="tb-dotsep">·</span> {% endif %}{% for limit in main %}{% if not loop.first %} <span class="tb-dotsep">·</span> {% endif %}{% include '@TollboothDashboard/_limit.html.twig' %}{% endfor %}{% endif %}</div>
+<div class="sy-m sy-mu tb-plan-foot">{{ 'dashboard.consumers.fixed_window'|trans }}{% for limit in rest %} · {{ limit.name|split('.')|last }} {% include '@TollboothDashboard/_limit.html.twig' %}{% endfor %}</div>
 </div>
 {% endfor %}
 </div>
@@ -50,7 +50,7 @@
 <div class="sy-empty">{{ 'dashboard.consumers.no_traffic'|trans }}</div>
 {% else %}
 <div class="tb-flow">
-<svg width="920" height="340" viewBox="0 -10 920 340" class="flow" role="img" aria-label="{% for node in flow.sources %}{{ node.label }} {{ node.share|sy_percent(0) }}{% if not loop.last %}, {% endif %}{% endfor %}">
+<svg width="920" height="340" viewBox="0 -10 920 340" class="tb-sankey" role="img" aria-label="{% for node in flow.sources %}{{ node.label }} {{ node.share|sy_percent(0) }}{% if not loop.last %}, {% endif %}{% endfor %}">
 <g transform="translate(140,0)">
 <g fill-opacity="0.34">{% for f in flow.flows %}<path style="fill: {{ f.color }}" d="{{ f.path }}"><title>{{ f.title }}</title></path>{% endfor %}</g>
 {% for node in flow.sources %}<rect x="0" y="{{ node.y }}" width="12" height="{{ max(node.height, 1) }}" style="fill: {{ node.color }}"></rect>{% endfor %}

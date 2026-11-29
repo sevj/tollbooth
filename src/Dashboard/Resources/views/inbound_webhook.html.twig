@@ -23,8 +23,8 @@
 {% block body %}
 <div class="sy-head">
 <div>
-<h1 class="ep-title"><span class="sy-method post solid">POST</span>{{ source.path }}</h1>
-<div class="ep-meta">
+<h1 class="tb-title"><span class="sy-method post solid">POST</span>{{ source.path }}</h1>
+<div class="tb-meta">
 <span class="name">{{ source.name }}</span>
 <span>{{ inbound.health(row.health.status.value) }} {{ ('dashboard.inbound.health.' ~ row.health.status.value)|trans }}</span>
 <span>{{ 'dashboard.inbound.partner'|trans({'%partner%': source.partner}) }}</span>

@@ -79,25 +79,25 @@
 </div>
 <div class="layouts" data-layouts>
 {% for diagram in map.diagrams %}
-<div class="canvas-wrap" data-width="{{ diagram.width }}"{% if not loop.first %} hidden{% endif %}>
-<div class="canvas" style="width: {{ diagram.width }}px; height: {{ diagram.height }}px">
+<div class="tb-canvas-wrap" data-width="{{ diagram.width }}"{% if not loop.first %} hidden{% endif %}>
+<div class="tb-canvas" style="width: {{ diagram.width }}px; height: {{ diagram.height }}px">
 <svg class="links" width="{{ diagram.width }}" height="{{ diagram.height }}" aria-hidden="true">
 {% for edge in diagram.edges %}<path d="{{ edge.path }}"></path>{% endfor %}
 </svg>
 {% for edge in diagram.edges %}
-<div class="lb{% if edge.labelAlign == 'left' %} left{% endif %}" style="left: {{ edge.labelX }}px; top: {{ edge.labelY }}px; width: {{ edge.labelWidth }}px" title="{{ 'dashboard.map.reference_title'|trans({'%from%': edge.from, '%to%': edge.to, '%label%': edge.label}) }}"><span>{{ edge.label }}</span></div>
+<div class="tb-lb{% if edge.labelAlign == 'left' %} left{% endif %}" style="left: {{ edge.labelX }}px; top: {{ edge.labelY }}px; width: {{ edge.labelWidth }}px" title="{{ 'dashboard.map.reference_title'|trans({'%from%': edge.from, '%to%': edge.to, '%label%': edge.label}) }}"><span>{{ edge.label }}</span></div>
 {% endfor %}
 {% for resource in map.resources %}
 {% set box = diagram.boxes[resource.name] %}
-<div class="blk" style="left: {{ box.x }}px; top: {{ box.y }}px; width: {{ box.width }}px; height: {{ box.height }}px">
-<div class="bh"><strong>{{ resource.title }}</strong><span>{{ 'dashboard.map.count.endpoints'|trans({'%count%': resource.endpoints|length}) }}{% if live %} · {{ 'dashboard.map.block.calls'|trans({'%count%': resource.calls, '%calls%': resource.calls|sy_compact}) }}{% endif %}</span></div>
-<div class="row-h" aria-hidden="true"><span class="me"></span><span class="pa"></span>{% if live %}<span class="n">{{ 'dashboard.map.column.calls'|trans }}</span><span class="e">{{ 'dashboard.map.column.errors'|trans }}</span><span class="p">p95</span>{% else %}<span class="n">{{ 'dashboard.map.column.status'|trans }}</span><span class="au">{{ 'dashboard.map.column.auth'|trans }}</span>{% endif %}</div>
+<div class="tb-blk" style="left: {{ box.x }}px; top: {{ box.y }}px; width: {{ box.width }}px; height: {{ box.height }}px">
+<div class="tb-bh"><strong>{{ resource.title }}</strong><span>{{ 'dashboard.map.count.endpoints'|trans({'%count%': resource.endpoints|length}) }}{% if live %} · {{ 'dashboard.map.block.calls'|trans({'%count%': resource.calls, '%calls%': resource.calls|sy_compact}) }}{% endif %}</span></div>
+<div class="tb-row-h" aria-hidden="true"><span class="me"></span><span class="pa"></span>{% if live %}<span class="n">{{ 'dashboard.map.column.calls'|trans }}</span><span class="e">{{ 'dashboard.map.column.errors'|trans }}</span><span class="p">p95</span>{% else %}<span class="n">{{ 'dashboard.map.column.status'|trans }}</span><span class="au">{{ 'dashboard.map.column.auth'|trans }}</span>{% endif %}</div>
 {% for endpoint in resource.endpoints %}
 {% set meta = endpoint.metadata %}
 {% set p95 = endpoint.p95 %}
-<a href="{{ path('tollbooth_dashboard_endpoint', {group: map.group, name: meta.name}) }}{% if live %}#stats{% endif %}" class="row{% if live and endpoint.failing %} failing{% endif %}"{% if live %} style="--share: {{ (endpoint.share * 100)|round(1) }}%"{% endif %} data-search-text="{{ (meta.method ~ " " ~ endpoint.path ~ ' ' ~ meta.name ~ ' ' ~ resource.name)|lower }}" title="{{ meta.name }}">
+<a href="{{ path('tollbooth_dashboard_endpoint', {group: map.group, name: meta.name}) }}{% if live %}#stats{% endif %}" class="tb-row{% if live and endpoint.failing %} failing{% endif %}"{% if live %} style="--share: {{ (endpoint.share * 100)|round(1) }}%"{% endif %} data-search-text="{{ (meta.method ~ " " ~ endpoint.path ~ ' ' ~ meta.name ~ ' ' ~ resource.name)|lower }}" title="{{ meta.name }}">
 <span class="me">{{ http.method(meta.method) }}</span>
-<span class="pa"><span{% if endpoint.deprecated %} class="gone"{% endif %}>{{ endpoint.path }}</span>{% if endpoint.deprecated %}<span class="sy-badge running">{{ endpoint.sunset ? 'dashboard.map.tag.sunset'|trans : 'dashboard.map.tag.deprecated'|trans }}</span>{% endif %}{% if live and endpoint.throttling %}<span class="tag throttle" title="{{ 'dashboard.map.throttled_title'|trans({'%count%': endpoint.stats.throttled}) }}"><span>429</span></span>{% endif %}</span>
+<span class="pa"><span{% if endpoint.deprecated %} class="gone"{% endif %}>{{ endpoint.path }}</span>{% if endpoint.deprecated %}<span class="sy-badge running">{{ endpoint.sunset ? 'dashboard.map.tag.sunset'|trans : 'dashboard.map.tag.deprecated'|trans }}</span>{% endif %}{% if live and endpoint.throttling %}<span class="tb-throttle" title="{{ 'dashboard.map.throttled_title'|trans({'%count%': endpoint.stats.throttled}) }}"><span>429</span></span>{% endif %}</span>
 {% if not live %}
 <span class="n">{{ meta.status }}</span><span class="au sy-mu">{{ meta.auth|map(a => ('dashboard.auth.' ~ a)|trans)|join('·') }}</span>
 {% else %}
@@ -135,7 +135,7 @@
 {% endif %}
 {% endfor %}
 <div class="sy-tr" role="row">
-<span role="cell"><span class="sy-cell-label">{{ 'dashboard.map.attention.col.kind'|trans }}</span><span class="tb-kind {{ item.kind }}"><span class="sy-dot"></span>{{ ('dashboard.map.attention.kind.' ~ item.kind)|trans }}</span></span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.map.attention.col.kind'|trans }}</span><span class="sy-badge {{ {deprecated: 'running', throttling: 'running striped', errors: 'bad', slow: 'warning'}[item.kind] ?? 'neutral' }}">{{ ('dashboard.map.attention.kind.' ~ item.kind)|trans }}</span></span>
 <span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.map.attention.col.endpoint'|trans }}</span><span>{{ http.method(item.endpoint.method) }} {{ item.path }}</span></span>
 <span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.map.attention.col.what'|trans }}</span><span>{{ ('dashboard.map.attention.' ~ item.message)|trans(params)|raw }}</span></span>
 <span role="cell" class="r"><a href="{{ path('tollbooth_dashboard_endpoint', {group: map.group, name: item.endpoint.name}) }}#stats">{{ 'dashboard.map.attention.open'|trans }}</a></span>

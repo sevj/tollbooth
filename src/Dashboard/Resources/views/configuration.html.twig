@@ -34,7 +34,7 @@
 {% for plan in plans %}
 <div class="sy-tr" role="row">
 <span role="cell"><span class="sy-cell-label">{{ 'dashboard.plans.col.plan'|trans }}</span><span><strong class="sy-m">{{ plan.name }}</strong>{% if plan.default %} <span class="sy-badge neutral">{{ 'dashboard.plans.default'|trans }}</span>{% endif %}{% if plan.anonymous %} <span class="sy-badge neutral">{{ 'dashboard.plans.anonymous'|trans }}</span>{% endif %}</span></span>
-<span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.plans.col.limits'|trans }}</span><span>{% for limit in plan.limits %}{% if not loop.first %} <span class="dotsep">·</span> {% endif %}{% include '@TollboothDashboard/_limit.html.twig' %}{% endfor %}</span></span>
+<span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.plans.col.limits'|trans }}</span><span>{% for limit in plan.limits %}{% if not loop.first %} <span class="tb-dotsep">·</span> {% endif %}{% include '@TollboothDashboard/_limit.html.twig' %}{% endfor %}</span></span>
 <span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.plans.col.keys'|trans }}</span>{{ keys_listed ? plan.keys : '—' }}</span>
 <span role="cell" class="r">{% if editable and tb_can('admin') %}<a class="sy-btn sm" href="{{ path('tollbooth_dashboard_plan_edit', {plan: plan.name}) }}">{{ 'dashboard.plans.edit'|trans }}</a>{% if plan.keys == 0 and not plan.default and not plan.anonymous %}<form class="sy-inline-form" method="post" action="{{ path('tollbooth_dashboard_plan_delete', {plan: plan.name}) }}" data-confirm="{{ 'dashboard.plans.confirm_delete'|trans({'%name%': plan.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('plan_delete', plan.name) }}"><button class="sy-btn sm dng" type="submit">{{ 'dashboard.plans.delete'|trans }}</button></form>{% endif %}{% endif %}</span>
 </div>
@@ -45,7 +45,7 @@
 {% endif %}
 </section>
 
-<div class="settings">
+<div class="tb-settings">
 {% for section in sections %}
 <section class="sy-panel" aria-labelledby="section-{{ section.section|replace({'.': '-'}) }}">
 <div class="sy-ph"><h2 id="section-{{ section.section|replace({'.': '-'}) }}">{{ ('dashboard.configuration.section.' ~ section.section)|trans }}</h2></div>
