@@ -27,7 +27,7 @@
 {% include '@TollboothDashboard/_inbound_definition.html.twig' with {row: row} only %}
 
 <section class="sy-panel" aria-labelledby="recent-title">
-<div class="sy-ph"><h2 id="recent-title">{{ 'dashboard.inbound.recent'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.last_day'|trans({'%count%': row.received}) }}</span></div>
+<div class="sy-ph"><h2 id="recent-title">{{ 'dashboard.inbound.recent'|trans }}</h2><span class="sub">{{ 'dashboard.inbound.last_day'|trans({'%count%': row.received}) }}</span></div>
 {% include '@TollboothDashboard/_inbound_receptions.html.twig' %}
 </section>
 {% endblock %}

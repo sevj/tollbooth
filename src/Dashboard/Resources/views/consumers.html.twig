@@ -45,11 +45,11 @@
 {% endif %}
 
 <section class="sy-panel" aria-labelledby="flow-title">
-<div class="sy-ph"><h2 id="flow-title">{{ 'dashboard.consumers.flow'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.consumers.flow_sub'|trans({'%count%': flow.total|sy_compact}) }}</span></div>
+<div class="sy-ph"><h2 id="flow-title">{{ 'dashboard.consumers.flow'|trans }}</h2><span class="sub">{{ 'dashboard.consumers.flow_sub'|trans({'%count%': flow.total|sy_compact}) }}</span></div>
 {% if flow.total == 0 %}
 <div class="sy-empty">{{ 'dashboard.consumers.no_traffic'|trans }}</div>
 {% else %}
-<div style="overflow-x: auto; padding: 24px 20px">
+<div class="tb-flow">
 <svg width="920" height="340" viewBox="0 -10 920 340" class="flow" role="img" aria-label="{% for node in flow.sources %}{{ node.label }} {{ node.share|sy_percent(0) }}{% if not loop.last %}, {% endif %}{% endfor %}">
 <g transform="translate(140,0)">
 <g fill-opacity="0.34">{% for f in flow.flows %}<path style="fill: {{ f.color }}" d="{{ f.path }}"><title>{{ f.title }}</title></path>{% endfor %}</g>

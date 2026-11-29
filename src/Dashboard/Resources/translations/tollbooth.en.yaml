@@ -300,7 +300,7 @@ dashboard:
     log: Log
     all_sources: All sources
     all_states: All states
-    filter: Filter
+    clear: 'Clear the %filter% filter'
     no_reception: Nothing received yet.
     started: started a workflow
     received_at: 'received %date%'

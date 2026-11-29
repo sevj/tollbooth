@@ -44,12 +44,12 @@
 </nav>
 
 <section class="sy-panel mpanel" aria-labelledby="model-title">
-<div class="sy-ph"><h2 id="model-title" class="sy-m" style="font-size: 13px">{{ model.name }} <span class="sy-mu" style="font-weight: 400">{{ ('dashboard.models.kind_one.' ~ model.kind)|trans }}{% if model.references|length > 0 %} → {{ 'dashboard.models.linked'|trans({'%count%': model.references|length}) }}{% endif %}{% if model.uses > 0 %} · {{ 'dashboard.models.used_in'|trans({'%count%': model.uses}) }}{% endif %}</span></h2>
+<div class="sy-ph"><h2 id="model-title" class="sy-m">{{ model.name }}<span class="sy-m">{{ ('dashboard.models.kind_one.' ~ model.kind)|trans }}{% if model.references|length > 0 %} → {{ 'dashboard.models.linked'|trans({'%count%': model.references|length}) }}{% endif %}{% if model.uses > 0 %} · {{ 'dashboard.models.used_in'|trans({'%count%': model.uses}) }}{% endif %}</span></h2>
 {% if view == 'diagram' %}
 <div class="sy-legend">
 <span class="sy-mu"><i class="line" style="--tone: var(--sy-accent)"></i>{{ 'dashboard.models.legend.direct'|trans }}</span>
 <span class="sy-mu"><i class="dash"></i>{{ 'dashboard.models.legend.nested'|trans }}</span>
-<span class="sy-mu"><span style="color: var(--sy-violet)">?</span> {{ 'dashboard.models.legend.nullable'|trans }}</span>
+<span class="sy-mu"><b class="tb-violet">?</b> {{ 'dashboard.models.legend.nullable'|trans }}</span>
 <span class="sy-mu">N× {{ 'dashboard.models.legend.uses'|trans }}</span>
 </div>
 {% endif %}
@@ -76,9 +76,9 @@
 </section>
 </div>
 
-<div class="sy-cols">
-<section class="sy-panel" style="flex: 1 1 380px; min-width: 0" aria-labelledby="used-title">
-<div class="sy-ph"><h2 id="used-title">{{ 'dashboard.models.used_by'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.models.endpoints'|trans({'%count%': model.usages|length}) }}</span></div>
+<div class="sy-split even">
+<section class="sy-panel" aria-labelledby="used-title">
+<div class="sy-ph"><h2 id="used-title">{{ 'dashboard.models.used_by'|trans }}</h2><span class="sub">{{ 'dashboard.models.endpoints'|trans({'%count%': model.usages|length}) }}</span></div>
 {% if model.usages is empty %}
 <div class="sy-empty">{{ model.uses > 0 ? 'dashboard.models.nested_only'|trans : 'dashboard.models.unused'|trans }}</div>
 {% else %}
@@ -93,9 +93,9 @@
 {% endif %}
 </section>
 
-<section class="sy-panel" style="flex: 1.3 1 460px; min-width: 0" aria-labelledby="preview-title">
-<div class="sy-ph" style="padding: 10px 20px">
-<h2 id="preview-title" style="margin-right: auto">{{ model.kind == 'input' ? 'dashboard.models.sent_as'|trans : 'dashboard.models.serialized_as'|trans }}</h2>
+<section class="sy-panel" aria-labelledby="preview-title">
+<div class="sy-ph">
+<h2 id="preview-title">{{ model.kind == 'input' ? 'dashboard.models.sent_as'|trans : 'dashboard.models.serialized_as'|trans }}</h2>
 {% if model.kind == 'output' %}
 <div class="sy-segs inset" role="group" aria-label="{{ 'dashboard.models.envelope'|trans }}">
 {% for option in envelopes %}<a class="sy-seg{% if envelope == option %} sel{% endif %}{% if configured.envelope == option %} cfg{% endif %}"{% if configured.envelope == option %} title="{{ 'dashboard.models.configured'|trans }}"{% endif %} href="{{ path('tollbooth_dashboard_model', base|merge(query)|merge({envelope: option})) }}#preview-title">{{ ('dashboard.envelope.' ~ option)|trans }}</a>{% endfor %}
@@ -107,7 +107,7 @@
 </div>
 {% endif %}
 </div>
-{% if model.kind != 'enum' %}<p class="preview-note">{{ 'dashboard.models.preview_note'|trans({'%envelope%': ('dashboard.envelope.' ~ configured.envelope)|trans, '%case%': ('dashboard.case.' ~ configured.case)|trans}) }}{% if envelope != configured.envelope or case != configured.case %} <a href="{{ path('tollbooth_dashboard_model', base|merge(query)|merge({envelope: configured.envelope, case: configured.case})) }}#preview-title">{{ 'dashboard.models.back_to_config'|trans }}</a>{% endif %}</p>{% endif %}
+{% if model.kind != 'enum' %}<p class="tb-note">{{ 'dashboard.models.preview_note'|trans({'%envelope%': ('dashboard.envelope.' ~ configured.envelope)|trans, '%case%': ('dashboard.case.' ~ configured.case)|trans}) }}{% if envelope != configured.envelope or case != configured.case %} <a href="{{ path('tollbooth_dashboard_model', base|merge(query)|merge({envelope: configured.envelope, case: configured.case})) }}#preview-title">{{ 'dashboard.models.back_to_config'|trans }}</a>{% endif %}</p>{% endif %}
 <pre class="sy-code">{{ sy_json(preview) }}</pre>
 </section>
 </div>

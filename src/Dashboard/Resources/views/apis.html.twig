@@ -33,7 +33,7 @@
 <span role="cell" class="sy-m"><span class="sy-cell-label">{{ 'dashboard.apis.col.mount'|trans }}</span>{{ api.mount }}</span>
 <span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.apis.col.endpoints'|trans }}</span>{{ api.endpoints|sy_number }}</span>
 <span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.apis.col.models'|trans }}</span>{{ api.models is null ? '—' : api.models|sy_number }}</span>
-<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.apis.col.changes'|trans }}</span>{% if api.changes is null %}<span class="sy-mu">—</span>{% elseif api.changes > 0 %}<span style="color: var(--sy-bad)">{{ 'dashboard.apis.breaking'|trans({'%count%': api.changes}) }}</span>{% else %}<span class="sy-mu">0</span>{% endif %}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.apis.col.changes'|trans }}</span>{% if api.changes is null %}<span class="sy-mu">—</span>{% elseif api.changes > 0 %}<span class="sy-text-bad">{{ 'dashboard.apis.breaking'|trans({'%count%': api.changes}) }}</span>{% else %}<span class="sy-mu">0</span>{% endif %}</span>
 </a>
 {% endfor %}
 </div>

@@ -21,8 +21,8 @@
 {% endblock %}
 
 {% block body %}
-<div class="sy-head" style="align-items: flex-start">
-<div style="min-width: 0">
+<div class="sy-head">
+<div>
 <h1 class="ep-title"><span class="sy-method post solid">POST</span>{{ source.path }}</h1>
 <div class="ep-meta">
 <span class="name">{{ source.name }}</span>
@@ -44,17 +44,15 @@
 {% endif %}
 
 <section class="sy-panel" aria-labelledby="pipeline-title">
-<div class="sy-ph"><h2 id="pipeline-title">{{ 'dashboard.inbound.pipeline.title'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.pipeline.subtitle'|trans }}</span></div>
+<div class="sy-ph"><h2 id="pipeline-title">{{ 'dashboard.inbound.pipeline.title'|trans }}</h2><span class="sub">{{ 'dashboard.inbound.pipeline.subtitle'|trans }}</span></div>
 {% include '@TollboothDashboard/_pipeline.html.twig' with {steps: steps, prefix: 'dashboard.inbound.'} only %}
-<p class="steps-note">{{ (traffic ? 'dashboard.inbound.pipeline.note_traffic' : 'dashboard.inbound.pipeline.note')|trans({'%range%': range.value}) }}</p>
+<p class="tb-note">{{ (traffic ? 'dashboard.inbound.pipeline.note_traffic' : 'dashboard.inbound.pipeline.note')|trans({'%range%': range.value}) }}</p>
 </section>
 
-<div class="sy-tabs sy-page-tabs" data-tabs data-tabs-hash>
-<div role="tablist" aria-label="{{ 'dashboard.inbound.tabs.label'|trans }}" style="display: flex">
+<div class="sy-tabs sy-page-tabs" role="tablist" aria-label="{{ 'dashboard.inbound.tabs.label'|trans }}" data-tabs data-tabs-hash>
 <button type="button" role="tab" id="tab-definition" aria-controls="pane-definition" aria-selected="true" data-hash="definition">{{ 'dashboard.endpoint.tabs.definition'|trans }}</button>
 {% if traffic %}<button type="button" role="tab" id="tab-stats" aria-controls="pane-stats" aria-selected="false" data-hash="stats">{{ 'dashboard.endpoint.tabs.stats'|trans({'%range%': range.value}) }}</button>{% endif %}
 <button type="button" role="tab" id="tab-receptions" aria-controls="pane-receptions" aria-selected="false" data-hash="receptions">{{ 'dashboard.inbound.tabs.receptions'|trans }}</button>
-</div>
 </div>
 
 <div role="tabpanel" id="pane-definition" aria-labelledby="tab-definition">
@@ -63,11 +61,11 @@
 
 {% if traffic %}
 <div role="tabpanel" id="pane-stats" aria-labelledby="tab-stats" hidden>
-<div class="sy-cols">
+<div class="sy-split even">
 {% include '@TollboothDashboard/_traffic_panels.html.twig' with {traffic: traffic, range: range, webhook: true} only %}
 </div>
 <section class="sy-panel" aria-labelledby="calls-title">
-<div class="sy-ph"><h2 id="calls-title">{{ 'dashboard.inbound.calls.title'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.calls.latest'|trans({'%count%': calls|length}) }}</span></div>
+<div class="sy-ph"><h2 id="calls-title">{{ 'dashboard.inbound.calls.title'|trans }}</h2><span class="sub">{{ 'dashboard.inbound.calls.latest'|trans({'%count%': calls|length}) }}</span></div>
 {% if calls is empty %}
 <div class="sy-empty">{{ 'dashboard.endpoint.no_calls'|trans }}</div>
 {% else %}
@@ -98,7 +96,7 @@
 
 <div role="tabpanel" id="pane-receptions" aria-labelledby="tab-receptions" hidden>
 <section class="sy-panel" aria-labelledby="recent-title">
-<div class="sy-ph"><h2 id="recent-title">{{ 'dashboard.inbound.recent'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.last_day'|trans({'%count%': row.received}) }}</span></div>
+<div class="sy-ph"><h2 id="recent-title">{{ 'dashboard.inbound.recent'|trans }}</h2><span class="sub">{{ 'dashboard.inbound.last_day'|trans({'%count%': row.received}) }}</span></div>
 {% include '@TollboothDashboard/_inbound_receptions.html.twig' %}
 </section>
 </div>

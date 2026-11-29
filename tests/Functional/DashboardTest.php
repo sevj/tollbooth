@@ -45,8 +45,8 @@ final class DashboardTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('<h1>default</h1>', $html);
-        self::assertStringContainsString('<a role="tab" href="/switchyard/tollbooth/apis/default/map" aria-selected="false">Map</a>', $html);
-        self::assertMatchesRegularExpression('#<a role="tab" href="/switchyard/tollbooth/apis/default/endpoints" aria-selected="true" aria-current="page">Endpoints<span class="n">\d+</span></a>#', $html);
+        self::assertStringContainsString('<a href="/switchyard/tollbooth/apis/default/map">Map</a>', $html);
+        self::assertMatchesRegularExpression('#<a href="/switchyard/tollbooth/apis/default/endpoints" aria-current="page">Endpoints<span class="n">\d+</span></a>#', $html);
         self::assertStringContainsString('href="/switchyard/tollbooth/apis/default/configuration"', $html);
         self::assertStringNotContainsString('details class="groups"', $html);
 
@@ -58,7 +58,7 @@ final class DashboardTest extends FunctionalTestCase
 
         $client->request('GET', '/switchyard/tollbooth/consumers', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
-        self::assertStringNotContainsString('role="tab"', (string) $client->getResponse()->getContent());
+        self::assertStringNotContainsString('class="tb-api-tabs"', (string) $client->getResponse()->getContent());
         $client->request('GET', '/switchyard/tollbooth/consumers?api=default');
         self::assertResponseIsSuccessful();
         $client->request('GET', '/switchyard/tollbooth/consumers?api=nope');
@@ -97,7 +97,7 @@ final class DashboardTest extends FunctionalTestCase
 
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('aria-selected="true" aria-current="page">Map</a>', $html);
+        self::assertStringContainsString('aria-current="page">Map</a>', $html);
         self::assertStringContainsString('<strong>Things</strong>', $html);
         self::assertStringContainsString('/things/{id}', $html);
         self::assertStringContainsString('Turn on tollbooth.monitoring', $html);
@@ -353,7 +353,7 @@ final class DashboardTest extends FunctionalTestCase
         $client->request('GET', '/switchyard/tollbooth/apis/default/map', server: ['HTTP_ACCEPT_LANGUAGE' => 'fr-FR,fr;q=0.9,en;q=0.5']);
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('aria-selected="true" aria-current="page">Carte</a>', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('aria-current="page">Carte</a>', (string) $client->getResponse()->getContent());
         self::assertStringContainsString('lang="fr"', (string) $client->getResponse()->getContent());
     }
 

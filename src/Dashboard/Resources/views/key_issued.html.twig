@@ -16,7 +16,7 @@
 
 <section class="sy-panel secret-panel">
 <div class="secret"><code class="sy-m">{{ secret }}</code><button class="sy-btn pri" type="button" data-copy="{{ secret }}"><span data-copy-label data-done="{{ 'dashboard.endpoint.copied'|trans }}">{{ 'dashboard.keys.copy'|trans }}</span></button></div>
-<div class="note"><span class="sy-dot warning"></span><span>{{ rotated ? 'dashboard.keys.rotated_note'|trans : 'dashboard.keys.created_note'|trans }}</span></div>
+<div class="sy-facts"><span class="sy-dot warning"></span><span>{{ rotated ? 'dashboard.keys.rotated_note'|trans : 'dashboard.keys.created_note'|trans }}</span></div>
 </section>
 
 <div class="sy-actions"><a class="sy-btn" href="{{ path('tollbooth_dashboard_consumer', {consumer: key.id}) }}">{{ 'dashboard.keys.open'|trans }}</a><a class="sy-btn" href="{{ path('tollbooth_dashboard_consumers') }}">{{ 'dashboard.keys.back'|trans }}</a></div>

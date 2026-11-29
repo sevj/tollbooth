@@ -300,7 +300,7 @@ dashboard:
     log: Journal
     all_sources: Toutes les sources
     all_states: Tous les états
-    filter: Filtrer
+    clear: 'Retirer le filtre %filter%'
     no_reception: Rien reçu pour l'instant.
     started: a lancé un workflow
     received_at: 'reçu le %date%'

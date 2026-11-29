@@ -22,8 +22,8 @@
 
 
 {% block body %}
-<div class="sy-head" style="align-items: flex-start">
-<div style="min-width: 0">
+<div class="sy-head">
+<div>
 <h1 class="ep-title">{{ http.method(ep.method, true) }}{{ ep.path }}</h1>
 <div class="ep-meta">
 <span class="name">{{ ep.name }}</span>
@@ -51,37 +51,35 @@
 {% endif %}
 
 <section class="sy-panel" aria-labelledby="pipeline-title">
-<div class="sy-ph"><h2 id="pipeline-title">{{ 'dashboard.endpoint.pipeline.title'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.endpoint.pipeline.subtitle'|trans }}</span></div>
+<div class="sy-ph"><h2 id="pipeline-title">{{ 'dashboard.endpoint.pipeline.title'|trans }}</h2><span class="sub">{{ 'dashboard.endpoint.pipeline.subtitle'|trans }}</span></div>
 {% include '@TollboothDashboard/_pipeline.html.twig' with {steps: page.steps, prefix: 'dashboard.endpoint.'} only %}
-<p class="steps-note">{{ (stats ? 'dashboard.endpoint.pipeline.note_traffic' : 'dashboard.endpoint.pipeline.note')|trans({'%range%': range.value}) }}</p>
+<p class="tb-note">{{ (stats ? 'dashboard.endpoint.pipeline.note_traffic' : 'dashboard.endpoint.pipeline.note')|trans({'%range%': range.value}) }}</p>
 {% if page.time %}
 {% set time = page.time %}
-<div class="time">
-<div style="display: flex; justify-content: space-between; margin-bottom: 8px"><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.endpoint.time.title'|trans({'%count%': time.sample}) }}</span><span class="sy-m" style="font-size: 12px">{{ time.total|round }} ms</span></div>
-<div class="bar" role="img" aria-label="{% for key, ms in time.segments %}{{ ('dashboard.endpoint.time.' ~ key)|trans }} {{ ms }} ms{% if not loop.last %}, {% endif %}{% endfor %}">
-{% for key, ms in time.segments %}{% if ms > 0 %}<div class="seg-{{ key }}" style="flex: {{ ms }}"></div>{% endif %}{% endfor %}
+<div class="tb-time">
+<div class="tb-time-head"><span class="sy-mu">{{ 'dashboard.endpoint.time.title'|trans({'%count%': time.sample}) }}</span><span>{{ time.total|round }} ms</span></div>
+<div class="tb-time-bar" role="img" aria-label="{% for key, ms in time.segments %}{{ ('dashboard.endpoint.time.' ~ key)|trans }} {{ ms }} ms{% if not loop.last %}, {% endif %}{% endfor %}">
+{% for key, ms in time.segments %}{% if ms > 0 %}<div class="tb-seg-{{ key }}" style="flex: {{ ms }}"></div>{% endif %}{% endfor %}
 </div>
-<div class="legend-row">
-{% for key, ms in time.segments %}<span{% if key == 'handler' %} style="color: var(--sy-text)"{% elseif key == 'rate_limit' %} style="color: var(--sy-amber, var(--sy-accent))"{% endif %}>{{ ('dashboard.endpoint.time.' ~ key)|trans }} {{ ms|round(1) }}</span>{% endfor %}
+<div class="sy-legend tb-time-legend">
+{% for key, ms in time.segments %}<span><i class="tb-seg-{{ key }}"></i>{{ ('dashboard.endpoint.time.' ~ key)|trans }} {{ ms|round(1) }}</span>{% endfor %}
 </div>
 </div>
 {% endif %}
 </section>
 
 {% if stats %}
-<div class="sy-tabs sy-page-tabs" data-tabs data-tabs-hash>
-<div role="tablist" aria-label="{{ 'dashboard.endpoint.tabs.label'|trans }}" style="display: flex">
+<div class="sy-tabs sy-page-tabs" role="tablist" aria-label="{{ 'dashboard.endpoint.tabs.label'|trans }}" data-tabs data-tabs-hash>
 <button type="button" role="tab" id="tab-definition" aria-controls="pane-definition" aria-selected="true" data-hash="definition">{{ 'dashboard.endpoint.tabs.definition'|trans }}</button>
 <button type="button" role="tab" id="tab-stats" aria-controls="pane-stats" aria-selected="false" data-hash="stats">{{ 'dashboard.endpoint.tabs.stats'|trans({'%range%': range.value}) }}</button>
 </div>
-</div>
 {% endif %}
 
-<div class="sy-cols"{% if stats %} role="tabpanel" id="pane-definition" aria-labelledby="tab-definition"{% endif %}>
-<div class="sy-col" style="flex: 1.25 1 520px">
+<div class="sy-split"{% if stats %} role="tabpanel" id="pane-definition" aria-labelledby="tab-definition"{% endif %}>
+<div>
 
 <section class="sy-panel" aria-labelledby="declaration-title">
-<div class="sy-ph"><h2 id="declaration-title">{{ 'dashboard.endpoint.declaration'|trans }}</h2>{% if page.declaration %}<span class="sy-m sy-mu" style="font-size: 12px">{{ page.declaration.file }}</span>{% endif %}</div>
+<div class="sy-ph"><h2 id="declaration-title">{{ 'dashboard.endpoint.declaration'|trans }}</h2>{% if page.declaration %}<span class="sub">{{ page.declaration.file }}</span>{% endif %}</div>
 {% if page.declaration %}
 <pre class="sy-code">{{ tb_php(page.declaration.code) }}{% if page.declaration.truncated %}
 <span class="sy-mu">    …</span>{% endif %}</pre>
@@ -93,7 +91,7 @@
 {% if op %}
 {% set request_fields = op.parameters|merge(op.body) %}
 <section class="sy-panel" aria-labelledby="request-title">
-<div class="sy-ph"><h2 id="request-title">{{ op.bodyModel ? 'dashboard.endpoint.request_body'|trans : 'dashboard.endpoint.parameters'|trans }}{% if op.bodyModel %}<span class="sy-m">{{ op.bodyModel }}</span>{% endif %}</h2>{% if op.bodyModel and shell.models is not null %}<a class="sy-m" style="font-size: 12px" href="{{ path('tollbooth_dashboard_model', {group: ep.group, model: op.bodyModel}) }}">{{ 'dashboard.endpoint.view_model'|trans }}</a>{% endif %}</div>
+<div class="sy-ph"><h2 id="request-title">{{ op.bodyModel ? 'dashboard.endpoint.request_body'|trans : 'dashboard.endpoint.parameters'|trans }}{% if op.bodyModel %}<span class="sy-m">{{ op.bodyModel }}</span>{% endif %}</h2>{% if op.bodyModel and shell.models is not null %}<a class="more" href="{{ path('tollbooth_dashboard_model', {group: ep.group, model: op.bodyModel}) }}">{{ 'dashboard.endpoint.view_model'|trans }}</a>{% endif %}</div>
 {% if request_fields is empty %}
 <div class="sy-empty">{{ 'dashboard.endpoint.no_input'|trans }}</div>
 {% else %}
@@ -110,10 +108,10 @@
 {% endif %}
 </div>
 
-<div class="sy-col" style="flex: 1 1 380px">
+<div>
 {% if op %}
 <section class="sy-panel" aria-labelledby="responses-title">
-<div class="sy-ph"><h2 id="responses-title">{{ 'dashboard.endpoint.responses'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.endpoint.errors_as'|trans }}</span></div>
+<div class="sy-ph"><h2 id="responses-title">{{ 'dashboard.endpoint.responses'|trans }}</h2><span class="sub">{{ 'dashboard.endpoint.errors_as'|trans }}</span></div>
 <div class="sy-table-wrap">
 <div class="sy-table" role="table" style="--cols: 64px minmax(0, 1fr) minmax(0, 1.4fr)">
 {% for response in op.responses %}
@@ -124,13 +122,11 @@
 </section>
 
 <section class="sy-panel" data-tabs>
-<div class="sy-tabs">
-<div role="tablist" aria-label="{{ 'dashboard.endpoint.example'|trans }}" style="display: flex">
+<div class="sy-tabs" role="tablist" aria-label="{{ 'dashboard.endpoint.example'|trans }}">
 <button type="button" role="tab" id="tab-curl" aria-controls="pane-curl" aria-selected="{{ op.responseExample ? 'false' : 'true' }}">cURL</button>
 <button type="button" role="tab" id="tab-php" aria-controls="pane-php" aria-selected="false">PHP</button>
 <button type="button" role="tab" id="tab-js" aria-controls="pane-js" aria-selected="false">JS</button>
 {% if op.responseExample %}<button type="button" role="tab" id="tab-response" aria-controls="pane-response" aria-selected="true">{{ 'dashboard.endpoint.response_tab'|trans({'%status%': op.successStatus}) }}</button>{% endif %}
-</div>
 {% if op.responseContentType %}<span class="ct">{{ op.responseContentType }}</span>{% endif %}
 </div>
 <pre class="sy-code" role="tabpanel" id="pane-curl" aria-labelledby="tab-curl"{% if op.responseExample %} hidden{% endif %}>{{ snippets.curl }}</pre>
@@ -143,7 +139,7 @@
 </div>
 
 {% if stats %}
-<div class="sy-cols" role="tabpanel" id="pane-stats" aria-labelledby="tab-stats" hidden>
+<div class="sy-split even" role="tabpanel" id="pane-stats" aria-labelledby="tab-stats" hidden>
 {% include '@TollboothDashboard/_traffic_panels.html.twig' with {traffic: page.traffic, range: range} only %}
 </div>
 {% else %}

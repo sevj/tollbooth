@@ -88,10 +88,10 @@
 {% if started is not empty %}
 <div class="cd-block flush" data-started>
 <div class="cd-sub pad"><span>{{ 'dashboard.requests.started'|trans }}</span><span class="sy-m sy-mu">{{ 'dashboard.requests.started_note'|trans }}</span></div>
-<div class="sy-feed">
-{% for object in started %}<div class="sy-feed-row" style="grid-template-columns: 10px minmax(0, 1fr)"><span class="sy-dot neutral"></span><span>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}{{ object.label }}{% endif %}</span></div>
+<ol class="sy-trail">
+{% for object in started %}<li><span class="sy-dot neutral"></span><div>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}{{ object.label }}{% endif %}</div></li>
 {% endfor %}
-</div>
+</ol>
 </div>
 {% endif %}
 
@@ -120,7 +120,7 @@
 {% endfor %}</pre>
 </div>
 
-<div class="cd-block flush" style="border-bottom: 0">
+<div class="cd-block flush">
 <div class="cd-sub pad"><span>{{ 'dashboard.requests.body'|trans }}</span></div>
 {% if detail.problem %}<pre class="sy-code">{{ sy_json(detail.problem) }}</pre>{% else %}<div class="sy-empty">{{ 'dashboard.requests.body_not_stored'|trans }}</div>{% endif %}
 </div>

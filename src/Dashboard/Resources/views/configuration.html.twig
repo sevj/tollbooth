@@ -24,7 +24,7 @@
 {% if not rate_limited %}
 <div class="sy-empty">{{ 'dashboard.plans.disabled'|trans }}</div>
 {% else %}
-<p class="panel-note">{{ 'dashboard.plans.explain'|trans }}{% if not editable %} {{ 'dashboard.plans.read_only'|trans }}{% endif %}</p>
+<p class="tb-note">{{ 'dashboard.plans.explain'|trans }}{% if not editable %} {{ 'dashboard.plans.read_only'|trans }}{% endif %}</p>
 {% if plans is empty %}
 <div class="sy-empty">{{ 'dashboard.plans.none'|trans }}</div>
 {% else %}

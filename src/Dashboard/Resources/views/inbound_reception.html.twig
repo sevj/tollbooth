@@ -32,7 +32,7 @@
 
 <section class="sy-panel" aria-labelledby="facts-title">
 <div class="sy-ph"><h2 id="facts-title">{{ 'dashboard.inbound.reception'|trans }}</h2></div>
-<dl class="sy-kv inbound-pad">
+<dl class="sy-kv sy-pad">
 <dt>{{ 'dashboard.inbound.col.source'|trans }}</dt><dd><a href="{{ path('tollbooth_dashboard_inbound_source', {source: reception.source}) }}">{{ reception.source }}</a></dd>
 {% if reception.externalId %}<dt>{{ 'dashboard.inbound.external_id'|trans }}</dt><dd class="sy-m">{{ reception.externalId }}</dd>{% endif %}
 <dt>{{ 'dashboard.inbound.col.size'|trans }}</dt><dd>{{ inbound.bytes(reception.size) }}{% if reception.contentType %} · <span class="sy-m">{{ reception.contentType }}</span>{% endif %}</dd>
@@ -48,12 +48,12 @@
 {% if started is not empty %}
 <section class="sy-panel" aria-labelledby="started-title">
 <div class="sy-ph"><h2 id="started-title">{{ 'dashboard.inbound.started_title'|trans }}</h2></div>
-<div class="inbound-pad">{% for object in started %}<div>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}<span class="sy-m">{{ object.label }}</span>{% endif %}</div>{% endfor %}</div>
+<div class="sy-pad">{% for object in started %}<div>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}<span class="sy-m">{{ object.label }}</span>{% endif %}</div>{% endfor %}</div>
 </section>
 {% elseif reception.started %}
 <section class="sy-panel" aria-labelledby="started-title">
 <div class="sy-ph"><h2 id="started-title">{{ 'dashboard.inbound.started_title'|trans }}</h2></div>
-<div class="inbound-pad sy-m">{{ reception.started }}</div>
+<div class="sy-pad sy-m">{{ reception.started }}</div>
 </section>
 {% endif %}
 
@@ -79,7 +79,7 @@
 
 {% if preview %}
 <section class="sy-panel" aria-labelledby="content-title">
-<div class="sy-ph"><h2 id="content-title">{{ 'dashboard.inbound.content'|trans }}</h2>{% if preview.truncated %}<span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.truncated'|trans }}</span>{% endif %}</div>
+<div class="sy-ph"><h2 id="content-title">{{ 'dashboard.inbound.content'|trans }}</h2>{% if preview.truncated %}<span class="sub">{{ 'dashboard.inbound.truncated'|trans }}</span>{% endif %}</div>
 {% if preview.kind == 'csv' %}
 <div class="sy-table-wrap"><div class="sy-table" role="table" style="--cols: repeat({{ max(1, (preview.rows|first)|length) }}, minmax(90px, 1fr)); --min: {{ max(1, (preview.rows|first)|length) * 110 }}px">
 {% for line in preview.rows %}<div class="sy-tr{% if loop.first %} head{% endif %}" role="row">{% for cell in line %}<span role="{{ loop.parent.loop.first ? 'columnheader' : 'cell' }}" class="sy-m">{{ cell|sy_truncate(40) }}</span>{% endfor %}</div>{% endfor %}
@@ -97,7 +97,7 @@
 {% if headers is not empty %}
 <section class="sy-panel" aria-labelledby="headers-title">
 <div class="sy-ph"><h2 id="headers-title">{{ 'dashboard.inbound.headers'|trans }}</h2></div>
-<dl class="sy-kv inbound-pad">{% for key, value in headers %}<dt class="sy-m">{{ key|slice(7) }}</dt><dd class="sy-m">{{ value|sy_truncate(160) }}</dd>{% endfor %}</dl>
+<dl class="sy-kv sy-pad">{% for key, value in headers %}<dt class="sy-m">{{ key|slice(7) }}</dt><dd class="sy-m">{{ value|sy_truncate(160) }}</dd>{% endfor %}</dl>
 </section>
 {% endif %}
 {% endblock %}

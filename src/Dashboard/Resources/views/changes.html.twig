@@ -43,9 +43,9 @@
 <div class="sy-stat"><div class="sy-th">{{ 'dashboard.changes.next'|trans }}</div><div class="v">{{ comparison.target == 'current' ? (next ?? '—') : comparison.target }}</div></div>
 </div>
 
-<div class="sy-cols">
-<section class="sy-panel" style="flex: 1.5 1 560px; min-width: 0" aria-labelledby="diff-title">
-<div class="sy-ph"><h2 id="diff-title">{{ comparison.base }} → {{ comparison.target == 'current' ? 'dashboard.changes.current'|trans : comparison.target }}</h2>{% if impact_days %}<span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.changes.impact_from'|trans({'%count%': impact_days}) }}</span>{% endif %}</div>
+<div class="sy-split">
+<section class="sy-panel" aria-labelledby="diff-title">
+<div class="sy-ph"><h2 id="diff-title">{{ comparison.base }} → {{ comparison.target == 'current' ? 'dashboard.changes.current'|trans : comparison.target }}</h2>{% if impact_days %}<span class="sub">{{ 'dashboard.changes.impact_from'|trans({'%count%': impact_days}) }}</span>{% endif %}</div>
 {% if changes is empty %}
 <div class="sy-empty"><span class="sy-dot ok"></span> {{ 'dashboard.changes.none'|trans }}</div>
 {% else %}
@@ -68,9 +68,9 @@
 {% endif %}
 </section>
 
-<div class="sy-col" style="flex: 1 1 400px">
+<div>
 <section class="sy-panel" aria-labelledby="ci-title">
-<div class="sy-ph"><h2 id="ci-title">{{ 'dashboard.changes.ci'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.changes.ci_sub'|trans }}</span></div>
+<div class="sy-ph"><h2 id="ci-title">{{ 'dashboard.changes.ci'|trans }}</h2><span class="sub">{{ 'dashboard.changes.ci_sub'|trans }}</span></div>
 <pre class="sy-code"><span class="sy-mu">$</span> bin/console tollbooth:diff {{ comparison.base }}{% if comparison.target != 'current' %} --target={{ comparison.target }}{% endif %} --fail-on=breaking
 
  {{ report.count(constant('Tollbooth\\Changes\\ChangeKind::Breaking')) }} breaking · {{ report.count(constant('Tollbooth\\Changes\\ChangeKind::Risky')) }} risky · {{ report.count(constant('Tollbooth\\Changes\\ChangeKind::Added')) }} added · {{ report.count(constant('Tollbooth\\Changes\\ChangeKind::Changed')) }} changed · {{ report.count(constant('Tollbooth\\Changes\\ChangeKind::Deprecated')) }} deprecated
@@ -86,7 +86,7 @@
 </section>
 
 <section class="sy-panel" aria-labelledby="rel-title">
-<div class="sy-ph"><h2 id="rel-title">{{ 'dashboard.changes.releases'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.changes.releases_sub'|trans }}</span></div>
+<div class="sy-ph"><h2 id="rel-title">{{ 'dashboard.changes.releases'|trans }}</h2><span class="sub">{{ 'dashboard.changes.releases_sub'|trans }}</span></div>
 <div class="sy-table-wrap">
 <div class="sy-table" role="table" style="--cols: minmax(80px, max-content) minmax(0, 1fr) auto">
 {% for release in releases %}

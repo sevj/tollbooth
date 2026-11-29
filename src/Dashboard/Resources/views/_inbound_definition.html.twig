@@ -4,12 +4,12 @@
 {% set source = row.source %}
 <section class="sy-panel" aria-labelledby="health-title">
 <div class="sy-ph"><h2 id="health-title">{{ 'dashboard.inbound.health_title'|trans }}</h2></div>
-<div class="inbound-pad">{{ inbound.findings(row.findings) }}</div>
+<div class="sy-pad">{{ inbound.findings(row.findings) }}</div>
 </section>
 
 <section class="sy-panel" aria-labelledby="config-title">
-<div class="sy-ph"><h2 id="config-title">{{ 'dashboard.inbound.configuration'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.no_secret'|trans }}</span></div>
-<dl class="sy-kv inbound-pad">
+<div class="sy-ph"><h2 id="config-title">{{ 'dashboard.inbound.configuration'|trans }}</h2><span class="sub">{{ 'dashboard.inbound.no_secret'|trans }}</span></div>
+<dl class="sy-kv sy-pad">
 {% if source.channel.value == 'webhook' %}
 <dt>{{ 'dashboard.inbound.cfg.path'|trans }}</dt><dd class="sy-m">{{ source.path }}</dd>
 <dt>{{ 'dashboard.inbound.cfg.verify'|trans }}</dt><dd>{{ source.verify.type }}{% if source.verify.type == 'hmac' %} · {{ source.verify.algorithm }} · {{ source.verify.scheme }} · <span class="sy-m">{{ source.verify.header }}</span>{% endif %}{% if source.verify.allowed_ips is not empty %} · {{ source.verify.allowed_ips|join(', ') }}{% endif %}</dd>

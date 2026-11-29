@@ -22,10 +22,10 @@
 </div>
 </section>
 
-<div class="sy-cols">
-<div class="sy-col" style="flex: 1.5 1 560px">
+<div class="sy-split">
+<div>
 <section class="sy-panel" aria-labelledby="checks-title">
-<div class="sy-ph"><h2 id="checks-title">{{ 'dashboard.health.checks'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.health.checks_sub'|trans }}</span></div>
+<div class="sy-ph"><h2 id="checks-title">{{ 'dashboard.health.checks'|trans }}</h2><span class="sub">{{ 'dashboard.health.checks_sub'|trans }}</span></div>
 <div class="sy-checks">
 {% for source, checks in sources %}
 <div class="sy-group"><span>{{ ('dashboard.health.source.' ~ source)|trans }}</span><span class="n">{{ checks|length }}</span></div>
@@ -37,32 +37,34 @@
 </section>
 
 <section class="sy-panel" aria-labelledby="findings-title">
-<div class="sy-ph"><h2 id="findings-title">{{ 'dashboard.health.findings'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.health.findings_sub'|trans }}</span></div>
+<div class="sy-ph"><h2 id="findings-title">{{ 'dashboard.health.findings'|trans }}</h2><span class="sub">{{ 'dashboard.health.findings_sub'|trans }}</span></div>
 {% for finding in report.findings %}
-<div class="fd"><span class="sy-dot {{ finding.warning ? 'warning' : 'info' }}"></span><span>{{ finding.message }}</span></div>
+<div class="tb-line"><span class="sy-dot {{ finding.warning ? 'warning' : 'info' }}"></span><span>{{ finding.message }}</span></div>
 {% else %}
-<div class="fd"><span class="sy-dot ok"></span><span class="sy-mu">{{ 'dashboard.health.no_findings'|trans }}</span></div>
+<div class="tb-line"><span class="sy-dot ok"></span><span class="sy-mu">{{ 'dashboard.health.no_findings'|trans }}</span></div>
 {% endfor %}
 </section>
 </div>
 
-<div class="sy-col" style="flex: 1 1 380px">
+<div>
 <section class="sy-panel" aria-labelledby="facts-title">
 <div class="sy-ph"><h2 id="facts-title">{{ 'dashboard.health.facts'|trans }}</h2></div>
-<div class="sy-kv" style="padding: 16px 20px">
+<div class="sy-kv sy-pad">
 {% for name, value in report.facts %}<span>{{ name|replace({'_': ' '}) }}</span><span>{{ value }}</span>{% endfor %}
 {% for api in shell.apis %}<span>api {{ api.name }}</span><span>{{ 'dashboard.map.count.endpoints'|trans({'%count%': api.endpoints}) }}</span>{% endfor %}
 </div>
 </section>
 
 <section class="sy-panel" aria-labelledby="probes-title">
-<div class="sy-ph"><h2 id="probes-title">{{ 'dashboard.health.probes'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.health.probes_sub'|trans }}</span></div>
-<div class="probes">
-<div><span><span class="sy-method get">GET</span> {{ live }}</span><span class="sy-mu">{{ 'dashboard.health.live'|trans }}</span></div>
-<div><span><span class="sy-method get">GET</span> {{ ready }}</span><span class="sy-mu">{{ 'dashboard.health.ready'|trans }}</span></div>
+<div class="sy-ph"><h2 id="probes-title">{{ 'dashboard.health.probes'|trans }}</h2><span class="sub">{{ 'dashboard.health.probes_sub'|trans }}</span></div>
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(0, 1fr) auto">
+<div class="sy-tr" role="row"><span role="cell" class="wrap"><span class="sy-method get">GET</span> {{ live }}</span><span role="cell"><span class="sy-mu">{{ 'dashboard.health.live'|trans }}</span></span></div>
+<div class="sy-tr" role="row"><span role="cell" class="wrap"><span class="sy-method get">GET</span> {{ ready }}</span><span role="cell"><span class="sy-mu">{{ 'dashboard.health.ready'|trans }}</span></span></div>
+</div>
 </div>
 <pre class="sy-code">{{ sy_json(public) }}</pre>
-<div class="sy-m sy-mu" style="font-size: 11px; padding: 0 20px 16px">{{ 'dashboard.health.token'|trans }}</div>
+<p class="tb-note">{{ 'dashboard.health.token'|trans }}</p>
 </section>
 </div>
 </div>
