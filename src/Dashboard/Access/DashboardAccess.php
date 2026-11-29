@@ -17,7 +17,7 @@ final readonly class DashboardAccess
     public const string OPEN = 'open';
     public const string ROLES = 'roles';
 
-    private const array OPERATE = [Routes::KEY_NEW, Routes::KEY_ROTATE, Routes::KEY_PLAN, Routes::KEY_REVOKE];
+    private const array OPERATE = [Routes::KEY_NEW, Routes::KEY_ROTATE, Routes::KEY_PLAN, Routes::KEY_REVOKE, Routes::INBOUND_POLL, Routes::INBOUND_REPLAY, Routes::INBOUND_CONTENT];
     private const array ADMIN = [Routes::PLAN_NEW, Routes::PLAN_EDIT, Routes::PLAN_DELETE];
 
     public function __construct(

@@ -9,6 +9,7 @@ dashboard:
     requests: Requests
     consumers: Consumers
     changes: Changes
+    inbound: Inbound
     health: Health
     openapi: OpenAPI spec
     configuration: Configuration
@@ -85,6 +86,161 @@ dashboard:
       throttling: '%count% × 429, from %consumers% hitting their quota'
       slow: p95 %p95%, up %increase% against the last 7 days
       open: Open endpoint
+  inbound:
+    title: Inbound
+    crumb: inbound
+    summary: '{0}No source yet|{1}1 source: what partners send outside the API|]1,Inf[%count% sources: what partners send outside the API'
+    all_receptions: All receptions
+    sources: Sources
+    worst_first: worst first
+    no_source: No inbound source is configured (tollbooth.inbound.sources).
+    partner: 'partner %partner%'
+    never: never
+    stat:
+      received: Received in 24 h
+      problems: Sources with a problem
+      replay: To replay
+      rejected: Refused in 24 h
+    col:
+      source: Source
+      channel: Channel
+      health: Health
+      last: Last received
+      received: Received
+      replay: To replay
+      rejected: Refused
+      received_at: Received
+      state: State
+      item: Item
+      size: Size
+      note: Note
+      when: When
+      duration: Duration
+      by: By
+      error: Error
+    channel:
+      webhook: webhook
+      files: files
+      mailbox: mailbox
+    state:
+      received: received
+      handled: handled
+      failed: failed
+      quarantined: quarantined
+      duplicate: duplicate
+      rejected: refused
+      replay: to replay
+    health:
+      ok: healthy
+      warning: needs a look
+      critical: needs action
+    finding: &inbound_findings
+      ok: '%count% received in the last 24 h.'
+      unreadable: 'The receptions cannot be read: %error%'
+      poll_failed: 'The last poll of %partner% failed: %error%'
+      never_polled: 'Never polled: is tollbooth:inbound:poll scheduled?'
+      not_polled: 'Not polled since %since%: is tollbooth:inbound:poll scheduled?'
+      access_expired: 'The access %partner% gave us expired on %date%.'
+      access_expires: '{1}The access %partner% gave us expires tomorrow (%date%).|]1,Inf[The access %partner% gave us expires in %count% days (%date%).'
+      rejected: '%count% deliveries refused in the last hour: did %partner% change its secret?'
+      to_replay: '{1}1 reception failed or quarantined in the last 24 h, to replay.|]1,Inf[%count% receptions failed or quarantined in the last 24 h, to replay.'
+      expect:
+        none: '%count% received in the last 24 h.'
+        every:
+          never: 'Nothing received yet from %partner%; one is expected every %every%.'
+          on_time: 'Last received %age% ago; one is expected every %every%.'
+          late: 'Nothing received from %partner% for %age%; one is expected every %every%.'
+        schedule:
+          on_time: 'Received for %due%; next one due by %next%.'
+          missed: 'Nothing received from %partner% for %due% (%late% late).'
+    signal:
+      failed: A reception failed
+      quarantined: A reception is quarantined
+      partner: Partner
+    health_title: Health
+    configuration: Configuration
+    no_secret: secrets are not shown
+    cfg:
+      path: Path
+      verify: Verification
+      event_id: Event id
+      storage: Storage
+      pattern: Pattern
+      stable_for: Stable for
+      folder: Folder
+      from: Senders
+      subject: Subject
+      attachments: Attachments
+      whole_mail: the whole mail
+      after: Afterwards
+      poll: Polled every
+      handling: Handled by
+      expect: Expected
+      every: 'at least one every %seconds% s'
+      retention: Retention
+      retention_days: 'content %content% days, receptions %receptions% days'
+      access: Access expires
+    after:
+      move: 'moved to %folder%'
+      delete: deleted
+      leave: left in place
+      flag: flagged as seen
+    last_poll: 'last poll found %found%, kept %received%,'
+    poll_now: Poll now
+    polled:
+      done: '{0}Polled: nothing new.|{1}Polled: 1 new reception.|]1,Inf[Polled: %count% new receptions.'
+      skipped: Another poll of this source is running.
+      failed: The poll failed; see the health of the source.
+    recent: Recent receptions
+    last_day: '%count% in the last 24 h'
+    receptions: Receptions
+    receptions_sub: '{0}None|{1}The last one|]1,Inf[The last %count%'
+    log: Log
+    all_sources: All sources
+    all_states: All states
+    filter: Filter
+    no_reception: Nothing received yet.
+    started: started a workflow
+    received_at: 'received %date%'
+    download: Download
+    replay: Replay
+    cancel: Cancel
+    confirm_replay: Handle this reception again?
+    confirm_replay_text: 'Its kept original goes to the handler of %source% again.'
+    confirm_replay_handled: 'It was already handled: %source% will handle it a second time, which may duplicate what it did.'
+    confirm_replay_ack: I understand it will be handled twice
+    replayed: 'Replayed: the reception is now %state%.'
+    reception: Reception
+    external_id: Partner's id
+    fingerprint: Fingerprint
+    verification: Verification
+    duplicate_of: Same as
+    handled_at: Handled
+    content: Content
+    pruned: removed by the retention
+    started_title: What it started
+    attempts: Attempts
+    no_attempt: Not handled yet.
+    replay_by: 'replayed by %who%'
+    automatic: automatic
+    truncated: first 64 KiB
+    content_operators: The content is shown to operators only.
+    headers: Headers
+    preview:
+      binary: Binary content, no preview. Download it to read it.
+      missing: The content cannot be read from the inbound storage.
+    meta:
+      name: Name
+      path: Path
+      size: Size on arrival
+      modified_at: Changed at the partner
+      from: From
+      subject: Subject
+      message_id: Message-ID
+      date: Sent
+      folder: Folder
+      method: Method
+      ip: Address
   ago:
     now: just now
     minutes: '{1}1 min ago|]1,Inf[%count% min ago'
@@ -333,12 +489,14 @@ dashboard:
     ready: 503 only on critical
     token: details are only shown to a probe that sends the token
     label:
+      inbound: 'Inbound · %source%'
       metadata: Endpoint metadata
       monitoring: Call monitoring
       rate_limit_storage: Rate limit storage
       plan_storage: Rate limit plans
       api_key_storage: API key storage
     detail:
+      inbound: *inbound_findings
       failed: 'The check failed with %exception%.'
       metadata:
         empty: No endpoint is declared, or the container was built before they were.

@@ -88,6 +88,8 @@ use Tollbooth\Dashboard\DashboardRouteProvider;
 use Tollbooth\Dashboard\Endpoint\EndpointPageBuilder;
 use Tollbooth\Dashboard\Endpoints\EndpointList;
 use Tollbooth\Dashboard\GroupCatalog;
+use Tollbooth\Dashboard\Inbound\InboundBoard;
+use Tollbooth\Dashboard\Inbound\InboundDashboard;
 use Tollbooth\Dashboard\Map\MapBuilder;
 use Tollbooth\Dashboard\Map\Thresholds;
 use Tollbooth\Dashboard\Models\ModelCatalogFactory;
@@ -827,7 +829,7 @@ final class TollboothBundle extends AbstractBundle
     }
 
     /**
-     * @param array{path_prefix: string, groups: array<string, GroupConfig>, auth: AuthConfig, rate_limit: RateLimitConfig, docs: DocsConfig, monitoring: MonitoringConfig, health: HealthConfig, changes: ChangesConfig, dashboard: DashboardConfig} $config
+     * @param array{path_prefix: string, groups: array<string, GroupConfig>, auth: AuthConfig, rate_limit: RateLimitConfig, docs: DocsConfig, monitoring: MonitoringConfig, health: HealthConfig, changes: ChangesConfig, dashboard: DashboardConfig, inbound: InboundConfig} $config
      */
     private function loadDashboard(array $config, ContainerConfigurator $container): void
     {
@@ -877,7 +879,7 @@ final class TollboothBundle extends AbstractBundle
             ->args([self::version()])
             ->tag('switchyard.product');
         $services->set(TollboothNavigation::class)
-            ->args([service(Shell::class), service('request_stack')])
+            ->args([service(Shell::class), service('request_stack'), $config['inbound']['enabled'] ? service(InboundBoard::class) : null])
             ->tag('switchyard.navigation');
         if ($config['health']['enabled'] && interface_exists(HealthCheckProviderInterface::class)) {
             $services->set(TollboothHealthProvider::class)
@@ -1101,8 +1103,12 @@ final class TollboothBundle extends AbstractBundle
             ->args([service(DashboardAccess::class)])
             ->tag('twig.extension');
         $services->set(DashboardRouteProvider::class)
-            ->args([$config['dashboard']['path'], $monitoring, $config['docs']['enabled'], $config['changes']['enabled'] && $config['docs']['enabled'], $config['health']['enabled']])
+            ->args([$config['dashboard']['path'], $monitoring, $config['docs']['enabled'], $config['changes']['enabled'] && $config['docs']['enabled'], $config['health']['enabled'], $config['inbound']['enabled']])
             ->tag(RouteProviderInterface::TAG);
+
+        if ($config['inbound']['enabled']) {
+            InboundDashboard::load($container, $monitoring);
+        }
     }
 
     private static function joinPaths(string ...$paths): string

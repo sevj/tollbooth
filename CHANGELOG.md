@@ -53,6 +53,18 @@ of `README.md` for the definition of the public API.
   `credentials_expire_at` for the access a partner gave us. Each source gets a health check, `inbound.<source>`:
   missed expectation, failed or stale polls, expiring access, a burst of refused deliveries, receptions to
   replay. Through switchyard-kit they show on the suite's health page, where Flagman can alert on them.
+- Inbound screens in the dashboard (`Inbound` in the menu, with the count of sources that need a look):
+  the sources, worst first, with their health, last reception and last day; a source's page with its
+  configuration (no secret), its recent receptions and **Poll now**; the reception log filtered by
+  source and state; a reception's page with its metadata, verification, attempts, what it started
+  (the Fluxx runs, through the suite's resolvers), its headers, a preview of its content (JSON indented,
+  CSV as a table) and its download, and **Replay**, confirmed in the suite's dialog, with a strong
+  confirmation for a reception already handled. Contents, replay and polls need the operator level.
+  Every text is translated (en, fr), health findings included.
+- `tollbooth:reception:<id>` references resolve to the reception's page, so a Fluxx run a webhook, file or
+  mail started links back to it.
+- Flagman signals: `tollbooth.inbound.failed` and `tollbooth.inbound.quarantined`, one event per
+  reception, with its source, partner and channel as attributes.
 - Commands: `tollbooth:inbound:setup` creates the tables (`--dump-sql` for a migration),
   `tollbooth:inbound:replay <id>` handles a failed, quarantined or handled reception again from its kept
   original, `tollbooth:inbound:prune` deletes contents and receptions past their retention

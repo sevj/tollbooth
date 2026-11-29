@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tollbooth\Tests\Functional;
 
 use PHPUnit\Framework\Attributes\Test;
+use Switchyard\Contracts\Signal\SignalEvent;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
@@ -160,6 +161,28 @@ final class InboundWebhookTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function aFailedReceptionIsASignalForFlagman(): void
+    {
+        $signals = [];
+        $dispatcher = self::getContainer()->get('event_dispatcher');
+        self::assertInstanceOf(\Symfony\Component\EventDispatcher\EventDispatcherInterface::class, $dispatcher);
+        $dispatcher->addListener(SignalEvent::class, static function (SignalEvent $signal) use (&$signals): void {
+            $signals[] = $signal;
+        });
+
+        RecordingHandler::$failing = true;
+        $this->carrier('{"id":"evt_s1"}');
+        RecordingHandler::$failing = false;
+        $this->carrier('{"id":"evt_s2"}');
+
+        self::assertCount(1, $signals);
+        self::assertSame('tollbooth.inbound.failed', $signals[0]->type);
+        self::assertSame('tollbooth:source:carrier', (string) $signals[0]->subject);
+        self::assertSame(['source' => 'carrier', 'partner' => 'carrier', 'channel' => 'webhook', 'reception' => $this->receptionIdOf('evt_s1')], $signals[0]->attributes);
+        self::assertStringContainsString('The warehouse is down.', $signals[0]->message);
+    }
+
+    #[Test]
     public function anUnreadableReceptionIsQuarantined(): void
     {
         $this->carrier('{"id":"evt_5","note":"unreadable"}');
@@ -203,6 +226,16 @@ final class InboundWebhookTest extends FunctionalTestCase
             'HTTP_X_EVENT_ID' => $event,
             'CONTENT_TYPE' => 'application/json',
         ], content: $body);
+    }
+
+    private function receptionIdOf(string $externalId): string
+    {
+        foreach ($this->store()->find(new ReceptionQuery('carrier')) as $reception) {
+            if ($externalId === $reception->externalId) {
+                return $reception->id;
+            }
+        }
+        self::fail('No reception '.$externalId);
     }
 
     private function receptionId(): string

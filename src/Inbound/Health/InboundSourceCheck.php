@@ -20,6 +20,8 @@ use Tollbooth\Inbound\SourceRegistry;
  * gave us, refused deliveries and failed handling.
  *
  * @internal
+ *
+ * @phpstan-type SourceFinding array{status: HealthStatus, key: string, parameters: array<string, int|string>, text: string}
  */
 final readonly class InboundSourceCheck implements HealthCheckInterface
 {
@@ -41,59 +43,93 @@ final readonly class InboundSourceCheck implements HealthCheckInterface
 
     public function check(): CheckResult
     {
+        $findings = $this->findings();
+        $worst = $findings[0];
+
+        return new CheckResult(
+            $worst['status'],
+            implode(' ', array_column($findings, 'text')),
+            1 === \count($findings) ? 'inbound.'.$worst['key'] : null,
+            1 === \count($findings) ? $worst['parameters'] : [],
+        );
+    }
+
+    /**
+     * What is wrong with the source, worst first; one "ok" finding when nothing is.
+     *
+     * @return non-empty-list<SourceFinding>
+     */
+    public function findings(): array
+    {
         $source = $this->sources->get($this->source);
         $now = $this->clock?->now() ?? new \DateTimeImmutable();
+        $partner = ['%partner%' => $source->partner];
         try {
             $expectation = $this->expectations->state($source);
             $lastHour = $this->store->counts($source->name, $now->modify('-1 hour'));
             $lastDay = $this->store->counts($source->name, $now->modify('-24 hours'));
             $poll = $source->isPolled() ? $this->store->pollState($source->name) : null;
         } catch (\Throwable $exception) {
-            return CheckResult::critical(\sprintf('The receptions of %s cannot be read: %s', $source->name, $exception->getMessage()));
+            return [self::finding(HealthStatus::Critical, 'unreadable', ['%error%' => $exception->getMessage()], \sprintf('The receptions of %s cannot be read: %s', $source->name, $exception->getMessage()))];
         }
 
         $findings = [];
-        if (ExpectationStatus::Missing === $expectation->status) {
-            $findings[] = [HealthStatus::Critical, $expectation->summary];
-        } elseif (ExpectationStatus::Late === $expectation->status) {
-            $findings[] = [HealthStatus::Warning, $expectation->summary];
+        if (ExpectationStatus::Missing === $expectation->status || ExpectationStatus::Late === $expectation->status) {
+            $findings[] = self::finding(ExpectationStatus::Missing === $expectation->status ? HealthStatus::Critical : HealthStatus::Warning, 'expect.'.$expectation->key, $expectation->parameters, $expectation->summary);
         }
 
         if (null !== $poll?->error) {
-            $findings[] = [HealthStatus::Critical, \sprintf('The last poll of %s failed: %s', $source->partner, $poll->error)];
+            $findings[] = self::finding(HealthStatus::Critical, 'poll_failed', $partner + ['%error%' => $poll->error], \sprintf('The last poll of %s failed: %s', $source->partner, $poll->error));
         }
         $period = self::period($source->pollEvery);
         if ($source->isPolled() && null !== $period && (null === $poll || $now->getTimestamp() - $poll->polledAt->getTimestamp() > 3 * $period)) {
-            $findings[] = [HealthStatus::Critical, null === $poll ? 'Never polled: is tollbooth:inbound:poll scheduled?' : \sprintf('Not polled since %s: is tollbooth:inbound:poll scheduled?', $poll->polledAt->format('Y-m-d H:i'))];
+            $findings[] = null === $poll
+                ? self::finding(HealthStatus::Critical, 'never_polled', [], 'Never polled: is tollbooth:inbound:poll scheduled?')
+                : self::finding(HealthStatus::Critical, 'not_polled', ['%since%' => $poll->polledAt->format('Y-m-d H:i')], \sprintf('Not polled since %s: is tollbooth:inbound:poll scheduled?', $poll->polledAt->format('Y-m-d H:i')));
         }
 
         if (null !== $source->credentialsExpireAt) {
             $days = (int) floor(($source->credentialsExpireAt->getTimestamp() - $now->getTimestamp()) / 86400);
+            $date = $source->credentialsExpireAt->format('Y-m-d');
             if ($days < 0) {
-                $findings[] = [HealthStatus::Critical, \sprintf('The access %s gave us expired on %s.', $source->partner, $source->credentialsExpireAt->format('Y-m-d'))];
+                $findings[] = self::finding(HealthStatus::Critical, 'access_expired', $partner + ['%date%' => $date], \sprintf('The access %s gave us expired on %s.', $source->partner, $date));
             } elseif ($days <= 30) {
-                $findings[] = [$days <= 7 ? HealthStatus::Critical : HealthStatus::Warning, \sprintf('The access %s gave us expires in %d day%s (%s).', $source->partner, $days, 1 === $days ? '' : 's', $source->credentialsExpireAt->format('Y-m-d'))];
+                $findings[] = self::finding($days <= 7 ? HealthStatus::Critical : HealthStatus::Warning, 'access_expires', $partner + ['%count%' => $days, '%date%' => $date], \sprintf('The access %s gave us expires in %d day%s (%s).', $source->partner, $days, 1 === $days ? '' : 's', $date));
             }
         }
 
         $rejected = $lastHour[ReceptionState::Rejected->value] ?? 0;
         if ($rejected >= self::REJECTED_PER_HOUR) {
-            $findings[] = [HealthStatus::Critical, \sprintf('%d deliveries refused in the last hour: did %s change its secret?', $rejected, $source->partner)];
+            $findings[] = self::finding(HealthStatus::Critical, 'rejected', $partner + ['%count%' => $rejected], \sprintf('%d deliveries refused in the last hour: did %s change its secret?', $rejected, $source->partner));
         }
         $failed = ($lastDay[ReceptionState::Failed->value] ?? 0) + ($lastDay[ReceptionState::Quarantined->value] ?? 0);
         if ($failed > 0) {
-            $findings[] = [HealthStatus::Warning, \sprintf('%d reception%s failed or quarantined in the last 24 h, to replay.', $failed, 1 === $failed ? '' : 's')];
+            $findings[] = self::finding(HealthStatus::Warning, 'to_replay', ['%count%' => $failed], \sprintf('%d reception%s failed or quarantined in the last 24 h, to replay.', $failed, 1 === $failed ? '' : 's'));
         }
 
         if ([] === $findings) {
             $received = array_sum(array_diff_key($lastDay, [ReceptionState::Rejected->value => 0]));
+            $text = \sprintf('%d received in the last 24 h.', $received);
+            if (ExpectationStatus::None === $expectation->status) {
+                return [self::finding(HealthStatus::Ok, 'ok', ['%count%' => $received], $text)];
+            }
 
-            return CheckResult::ok(\sprintf('%d received in the last 24 h. %s', $received, ExpectationStatus::None === $expectation->status ? '' : $expectation->summary));
+            return [self::finding(HealthStatus::Ok, 'expect.'.$expectation->key, $expectation->parameters + ['%count%' => $received], $text.' '.$expectation->summary)];
         }
 
-        usort($findings, static fn (array $a, array $b): int => self::rank($b[0]) <=> self::rank($a[0]));
+        usort($findings, static fn (array $a, array $b): int => self::rank($b['status']) <=> self::rank($a['status']));
 
-        return new CheckResult($findings[0][0], implode(' ', array_column($findings, 1)));
+        return $findings;
+    }
+
+    /**
+     * @param array<string, int|string> $parameters
+     *
+     * @return SourceFinding
+     */
+    private static function finding(HealthStatus $status, string $key, array $parameters, string $text): array
+    {
+        return ['status' => $status, 'key' => $key, 'parameters' => $parameters, 'text' => $text];
     }
 
     private static function period(string $every): ?int
@@ -110,7 +146,7 @@ final readonly class InboundSourceCheck implements HealthCheckInterface
         return match ($status) {
             HealthStatus::Critical => 2,
             HealthStatus::Warning => 1,
-            default => 0,
+            HealthStatus::Ok => 0,
         };
     }
 }

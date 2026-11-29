@@ -1,0 +1,26 @@
+{% trans_default_domain 'tollbooth' %}
+{% import '@TollboothDashboard/_inbound.html.twig' as inbound %}
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: 150px minmax(120px, 0.8fr) 130px minmax(240px, 2fr) 90px minmax(160px, 1.2fr); --min: 960px">
+<div class="sy-tr head" role="row">
+<span role="columnheader">{{ 'dashboard.inbound.col.received_at'|trans }}</span>
+<span role="columnheader">{{ 'dashboard.inbound.col.source'|trans }}</span>
+<span role="columnheader">{{ 'dashboard.inbound.col.state'|trans }}</span>
+<span role="columnheader">{{ 'dashboard.inbound.col.item'|trans }}</span>
+<span role="columnheader" class="r">{{ 'dashboard.inbound.col.size'|trans }}</span>
+<span role="columnheader">{{ 'dashboard.inbound.col.note'|trans }}</span>
+</div>
+{% for reception in receptions %}
+<div class="sy-tr{% if reception.state.value in ['failed', 'rejected'] %} bad{% elseif reception.state.value == 'quarantined' %} warn{% elseif reception.state.value == 'duplicate' %} dim{% endif %}" role="row">
+<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'dashboard.inbound.col.received_at'|trans }}</span><a class="sy-m" href="{{ path('tollbooth_dashboard_inbound_reception', {group: group, id: reception.id}) }}">{{ reception.receivedAt|date('d/m H:i:s') }}</a></span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.col.source'|trans }}</span><a href="{{ path('tollbooth_dashboard_inbound_source', {group: group, source: reception.source}) }}">{{ reception.source }}</a></span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.col.state'|trans }}</span>{{ inbound.state(reception.state.value) }}</span>
+<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'dashboard.inbound.col.item'|trans }}</span><span class="sy-m">{{ (reception.metadata.name ?? reception.externalId ?? reception.id)|sy_truncate(60) }}</span>{% if reception.metadata.from is defined %}<small class="sy-mu">{{ reception.metadata.from }}{% if reception.metadata.subject is defined %} · {{ reception.metadata.subject|sy_truncate(50) }}{% endif %}</small>{% endif %}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.inbound.col.size'|trans }}</span><span class="sy-m sy-mu">{{ inbound.bytes(reception.size) }}</span></span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.col.note'|trans }}</span><span class="sy-mu">{{ (reception.error ?? (reception.state.value == 'rejected' ? reception.verification : (reception.started ? 'dashboard.inbound.started'|trans : '')))|sy_truncate(70) }}</span></span>
+</div>
+{% else %}
+<div class="sy-empty">{{ 'dashboard.inbound.no_reception'|trans }}</div>
+{% endfor %}
+</div>
+</div>

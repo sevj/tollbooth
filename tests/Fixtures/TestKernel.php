@@ -79,7 +79,7 @@ final class TestKernel extends Kernel implements CompilerPassInterface
         if (\in_array($this->environment, ['auth', 'roles'], true)) {
             yield new SecurityBundle();
         }
-        if (\in_array($this->environment, ['test', 'monitoring', 'roles'], true)) {
+        if (\in_array($this->environment, ['test', 'monitoring', 'roles', 'inbound'], true)) {
             yield new TwigBundle();
             yield new SwitchyardUiBundle();
             yield new SwitchyardKitBundle();
@@ -338,7 +338,7 @@ final class TestKernel extends Kernel implements CompilerPassInterface
     protected function configureRoutes(RoutingConfigurator $routes): void
     {
         $routes->import('.', 'tollbooth');
-        if (\in_array($this->environment, ['test', 'monitoring', 'roles'], true)) {
+        if (\in_array($this->environment, ['test', 'monitoring', 'roles', 'inbound'], true)) {
             $routes->import('.', 'switchyard');
         }
     }

@@ -10,6 +10,7 @@ use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use Switchyard\Contracts\Schedule\RecurringTaskProviderInterface;
 use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
+use Switchyard\Contracts\Signal\AlertTypeProviderInterface;
 use Symfony\Component\Console\Application;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -31,6 +32,7 @@ use Tollbooth\Inbound\Messenger\HandleReceptionHandler;
 use Tollbooth\Inbound\Storage\ContentStoreInterface;
 use Tollbooth\Inbound\Storage\FlysystemContentStore;
 use Tollbooth\Inbound\Suite\InboundRecurringTasks;
+use Tollbooth\Inbound\Suite\InboundSignals;
 use Tollbooth\Inbound\Suite\SuiteWorkflowStarter;
 use Tollbooth\Inbound\Webhook\WebhookController;
 use Tollbooth\Inbound\Webhook\WebhookRouteProvider;
@@ -116,7 +118,13 @@ final class InboundServices
                 service_locator($handlers),
                 service(SuiteWorkflowStarter::class)->nullOnInvalid(),
                 service('clock')->nullOnInvalid(),
+                service(InboundSignals::class)->nullOnInvalid(),
             ]);
+        if (interface_exists(AlertTypeProviderInterface::class)) {
+            $services->set(InboundSignals::class)
+                ->args([service(SourceRegistry::class), service('event_dispatcher')])
+                ->tag('switchyard.alert_type_provider');
+        }
         if (interface_exists(SchedulableTargetProviderInterface::class)) {
             $services->set(SuiteWorkflowStarter::class)
                 ->args([tagged_iterator('switchyard.schedulable_target_provider')]);

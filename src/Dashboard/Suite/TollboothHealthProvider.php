@@ -40,7 +40,7 @@ final readonly class TollboothHealthProvider implements HealthCheckProviderInter
         foreach ($this->runner->run(false)->checks as $check) {
             yield new HealthCheck(
                 $check->name,
-                $this->translated('dashboard.health.label.'.$check->name) ?? ucfirst(str_replace('_', ' ', $check->name)),
+                (str_starts_with($check->name, 'inbound.') ? $this->translated('dashboard.health.label.inbound', ['%source%' => substr($check->name, 8)]) : $this->translated('dashboard.health.label.'.$check->name)) ?? ucfirst(str_replace('_', ' ', $check->name)),
                 match ($check->status) {
                     HealthStatus::Critical => SuiteStatus::Critical,
                     HealthStatus::Warning => SuiteStatus::Warning,

@@ -16,6 +16,7 @@ use Tollbooth\Dashboard\Controller\EndpointController;
 use Tollbooth\Dashboard\Controller\EndpointListController;
 use Tollbooth\Dashboard\Controller\HealthController;
 use Tollbooth\Dashboard\Controller\HomeController;
+use Tollbooth\Dashboard\Controller\InboundController;
 use Tollbooth\Dashboard\Controller\KeysController;
 use Tollbooth\Dashboard\Controller\LegacyRedirectController;
 use Tollbooth\Dashboard\Controller\MapController;
@@ -51,6 +52,13 @@ final readonly class DashboardRouteProvider implements RouteProviderInterface
     public const string PLAN_NEW = 'tollbooth_dashboard_plan_new';
     public const string PLAN_EDIT = 'tollbooth_dashboard_plan_edit';
     public const string PLAN_DELETE = 'tollbooth_dashboard_plan_delete';
+    public const string INBOUND = 'tollbooth_dashboard_inbound';
+    public const string INBOUND_SOURCE = 'tollbooth_dashboard_inbound_source';
+    public const string INBOUND_POLL = 'tollbooth_dashboard_inbound_poll';
+    public const string INBOUND_RECEPTIONS = 'tollbooth_dashboard_inbound_receptions';
+    public const string INBOUND_RECEPTION = 'tollbooth_dashboard_inbound_reception';
+    public const string INBOUND_CONTENT = 'tollbooth_dashboard_inbound_content';
+    public const string INBOUND_REPLAY = 'tollbooth_dashboard_inbound_replay';
     public const string LEGACY = 'tollbooth_dashboard_legacy_';
     public const string LEGACY_PATH = '/_tollbooth';
     public const string DEFAULT_PATH = '/switchyard/tollbooth';
@@ -61,6 +69,7 @@ final readonly class DashboardRouteProvider implements RouteProviderInterface
         private bool $models = true,
         private bool $changes = true,
         private bool $health = true,
+        private bool $inbound = false,
     ) {
     }
 
@@ -94,6 +103,17 @@ final readonly class DashboardRouteProvider implements RouteProviderInterface
         $routes->add(self::PLAN_NEW, new Route($base.'/{group}/configuration/plans/new', ['_controller' => ConfigurationController::class.'::create'], $group, methods: ['GET', 'POST']));
         $routes->add(self::PLAN_DELETE, new Route($base.'/{group}/configuration/plans/{plan}/delete', ['_controller' => ConfigurationController::class.'::delete'], [...$group, 'plan' => '[a-z0-9][a-z0-9_-]*'], methods: ['POST']));
         $routes->add(self::PLAN_EDIT, new Route($base.'/{group}/configuration/plans/{plan}', ['_controller' => ConfigurationController::class.'::edit'], [...$group, 'plan' => '[a-z0-9][a-z0-9_-]*'], methods: ['GET', 'POST']));
+        if ($this->inbound) {
+            $source = [...$group, 'source' => '[a-z][a-z0-9_-]*'];
+            $reception = [...$group, 'id' => '[0-9a-f]{26}'];
+            $routes->add(self::INBOUND, new Route($base.'/{group}/inbound', ['_controller' => InboundController::class.'::sources'], $group, methods: ['GET']));
+            $routes->add(self::INBOUND_RECEPTIONS, new Route($base.'/{group}/inbound/receptions', ['_controller' => InboundController::class.'::receptions'], $group, methods: ['GET']));
+            $routes->add(self::INBOUND_CONTENT, new Route($base.'/{group}/inbound/receptions/{id}/content', ['_controller' => InboundController::class.'::content'], $reception, methods: ['GET']));
+            $routes->add(self::INBOUND_REPLAY, new Route($base.'/{group}/inbound/receptions/{id}/replay', ['_controller' => InboundController::class.'::replay'], $reception, methods: ['POST']));
+            $routes->add(self::INBOUND_RECEPTION, new Route($base.'/{group}/inbound/receptions/{id}', ['_controller' => InboundController::class.'::reception'], $reception, methods: ['GET']));
+            $routes->add(self::INBOUND_POLL, new Route($base.'/{group}/inbound/sources/{source}/poll', ['_controller' => InboundController::class.'::poll'], $source, methods: ['POST']));
+            $routes->add(self::INBOUND_SOURCE, new Route($base.'/{group}/inbound/sources/{source}', ['_controller' => InboundController::class.'::source'], $source, methods: ['GET']));
+        }
         foreach ($this->legacyBases($base) as $index => $legacy) {
             $routes->add(self::LEGACY.$index, new Route(
                 $legacy.'/{screen}/{group}{rest}',

@@ -7,6 +7,7 @@ namespace Tollbooth\Inbound;
 use Psr\Clock\ClockInterface;
 use Psr\Container\ContainerInterface;
 use Tollbooth\Inbound\Storage\ContentStoreInterface;
+use Tollbooth\Inbound\Suite\InboundSignals;
 
 /**
  * @internal
@@ -20,6 +21,7 @@ final readonly class ReceptionHandling
         private ContainerInterface $handlers,
         private ?WorkflowStarterInterface $workflows = null,
         private ?ClockInterface $clock = null,
+        private ?InboundSignals $signals = null,
     ) {
     }
 
@@ -69,6 +71,7 @@ final readonly class ReceptionHandling
             ReceptionState::Handled === $state ? $this->now() : $reception->handledAt, $reception->duplicateOf, $launched,
         );
         $this->store->save($updated);
+        $this->signals?->emit($updated);
 
         if (null !== $failure && $rethrow) {
             throw $failure;

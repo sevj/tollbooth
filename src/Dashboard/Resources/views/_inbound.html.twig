@@ -1,0 +1,11 @@
+{% macro state(state) %}{% set tone = {handled: 'ok', received: 'running', failed: 'bad', quarantined: 'warning', duplicate: 'off', rejected: 'bad'}[state] ?? 'neutral' %}<span class="sy-badge {{ tone }}{% if state == 'rejected' %} striped{% endif %}">{{ ('dashboard.inbound.state.' ~ state)|trans({}, 'tollbooth') }}</span>{% endmacro %}
+
+{% macro health(status) %}<span class="sy-dot {{ {ok: 'ok', warning: 'warning', critical: 'bad'}[status] ?? 'neutral' }}" title="{{ ('dashboard.inbound.health.' ~ status)|trans({}, 'tollbooth') }}"></span>{% endmacro %}
+
+{% macro ago(date) %}{% if date %}{% set ago = sy_ago(date.timestamp * 1000) %}<span title="{{ date|date('Y-m-d H:i:s') }}">{{ ('dashboard.ago.' ~ ago.unit)|trans({'%count%': ago.count}, 'tollbooth') }}</span>{% else %}<span class="sy-mu">{{ 'dashboard.inbound.never'|trans({}, 'tollbooth') }}</span>{% endif %}{% endmacro %}
+
+{% macro channel(channel) %}<span class="sy-chip">{{ ('dashboard.inbound.channel.' ~ channel)|trans({}, 'tollbooth') }}</span>{% endmacro %}
+
+{% macro findings(findings) %}<span class="inbound-findings">{% for finding in findings %}{% if not loop.first %} · {% endif %}<span{% if finding.status.value != 'ok' %} class="{{ finding.status.value == 'critical' ? 'bad' : 'warn' }}"{% endif %}>{{ ('dashboard.inbound.finding.' ~ finding.key)|trans(finding.parameters, 'tollbooth') }}</span>{% endfor %}</span>{% endmacro %}
+
+{% macro bytes(size) %}{% if size < 1024 %}{{ size }} B{% elseif size < 1048576 %}{{ (size / 1024)|round(1) }} KiB{% else %}{{ (size / 1048576)|round(1) }} MiB{% endif %}{% endmacro %}

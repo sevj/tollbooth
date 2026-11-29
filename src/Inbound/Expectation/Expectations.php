@@ -41,7 +41,7 @@ final readonly class Expectations
     private function every(Source $source, \DateTimeImmutable $now, ?\DateTimeImmutable $last, int $every): ExpectationState
     {
         if (null === $last) {
-            return new ExpectationState(ExpectationStatus::Late, \sprintf('Nothing received yet from %s; one is expected every %s.', $source->partner, self::span($every)));
+            return new ExpectationState(ExpectationStatus::Late, \sprintf('Nothing received yet from %s; one is expected every %s.', $source->partner, self::span($every)), key: 'every.never', parameters: ['%partner%' => $source->partner, '%every%' => self::span($every)]);
         }
 
         $due = $last->modify(\sprintf('+%d seconds', $every));
@@ -55,7 +55,7 @@ final readonly class Expectations
         return new ExpectationState($status, match ($status) {
             ExpectationStatus::OnTime => \sprintf('Last received %s ago; one is expected every %s.', self::span($age), self::span($every)),
             default => \sprintf('Nothing received from %s for %s; one is expected every %s.', $source->partner, self::span($age), self::span($every)),
-        }, $due, $last);
+        }, $due, $last, ExpectationStatus::OnTime === $status ? 'every.on_time' : 'every.late', ['%partner%' => $source->partner, '%age%' => self::span($age), '%every%' => self::span($every)]);
     }
 
     private function schedule(Source $source, \DateTimeImmutable $now, ?\DateTimeImmutable $last, string $schedule): ExpectationState
@@ -73,13 +73,13 @@ final readonly class Expectations
         if (null !== $last && $last > $windowStart) {
             $next = \DateTimeImmutable::createFromInterface($cron->getNextRunDate($local, 0, false, $source->timezone));
 
-            return new ExpectationState(ExpectationStatus::OnTime, \sprintf('Received for %s; next one due by %s.', $due->format('D j M H:i'), $next->format('D j M H:i')), $next, $last);
+            return new ExpectationState(ExpectationStatus::OnTime, \sprintf('Received for %s; next one due by %s.', $due->format('D j M H:i'), $next->format('D j M H:i')), $next, $last, 'schedule.on_time', ['%due%' => $due->format('Y-m-d H:i'), '%next%' => $next->format('Y-m-d H:i')]);
         }
 
         $late = $now->getTimestamp() - $due->getTimestamp();
         $status = $late <= $source->expectGrace ? ExpectationStatus::Late : ExpectationStatus::Missing;
 
-        return new ExpectationState($status, \sprintf('Nothing received from %s for %s (due by %s, %s ago).', $source->partner, $due->format('D j M H:i'), $due->format('H:i'), self::span($late)), $due, $last);
+        return new ExpectationState($status, \sprintf('Nothing received from %s for %s (due by %s, %s ago).', $source->partner, $due->format('D j M H:i'), $due->format('H:i'), self::span($late)), $due, $last, 'schedule.missed', ['%partner%' => $source->partner, '%due%' => $due->format('Y-m-d H:i'), '%late%' => self::span($late)]);
     }
 
     private static function span(int $seconds): string

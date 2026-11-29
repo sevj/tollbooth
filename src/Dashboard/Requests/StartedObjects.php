@@ -37,11 +37,21 @@ final readonly class StartedObjects
      */
     public function of(CallRecord $call): array
     {
+        return $this->by('call', $call->id);
+    }
+
+    /**
+     * What a Tollbooth object ("call", "reception") started in the other products.
+     *
+     * @return list<array{label: string, url: ?string}>
+     */
+    public function by(string $type, string $id): array
+    {
         if (!class_exists(ObjectReference::class)) {
             return [];
         }
 
-        $cause = new ObjectReference('tollbooth', 'call', $call->id);
+        $cause = new ObjectReference('tollbooth', $type, $id);
         $started = [];
         foreach ($this->providers as $provider) {
             if (!$provider instanceof CausedObjectsProviderInterface) {

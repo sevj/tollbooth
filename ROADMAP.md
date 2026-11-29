@@ -99,7 +99,7 @@ by default; design in [switchyard/docs/design/tollbooth-inbound.md](https://gith
 - [x] Handling by a host handler, replay from the original
 - [x] Handling by a Fluxx workflow (reception as the cause)
 - [x] Expectations: "an event every 6 h", "a file every weekday by 8:00", credentials expiry, and a health check per source
-- [ ] Inbound screens, health checks, signals for Flagman
+- [x] Inbound screens, health checks, signals for Flagman
 - [ ] The shared partner record (Switchyard kit page, Tollbooth's section)
 - [ ] Deferred outcomes through the contracts (delivery reports, acknowledgement files), for Signalbox
 - [ ] Symfony Webhook request parsers as a verification
