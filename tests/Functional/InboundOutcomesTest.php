@@ -35,7 +35,7 @@ final class InboundOutcomesTest extends FunctionalTestCase
     #[Test]
     public function eachLineOfAnAckFileIsAnOutcomeOfTheFileWeDropped(): void
     {
-        $this->drop('acks/ack-orders-20261129-0109.csv', "order;status;reason\n48213;OK;\n48214;REJECTED;unknown sku\n");
+        $this->drop('acks/ack-orders-20261129-0109.csv', "order;status\n48213;OK;\n48214;REJECTED;unknown sku\n");
 
         $this->polling()->poll('acks');
 
@@ -56,7 +56,9 @@ final class InboundOutcomesTest extends FunctionalTestCase
 
         $this->client->request('GET', '/switchyard/tollbooth/default/inbound/receptions/'.$reception->id, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('outcomes', (string) $this->client->getResponse()->getContent());
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Outcomes published', $html);
+        self::assertStringContainsString('--cols: repeat(3, minmax(90px, 1fr))', $html, 'The ragged ack lines keep three columns, the header padded.');
     }
 
     #[Test]

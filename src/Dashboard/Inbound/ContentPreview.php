@@ -54,6 +54,9 @@ final class ContentPreview
             foreach (\array_slice($lines, 0, self::ROWS + 1) as $line) {
                 $rows[] = array_map(strval(...), str_getcsv($line, $delimiter, '"', ''));
             }
+            // Ragged lines (a reason only on refused ones) keep their columns: every row gets the widest's.
+            $width = max(array_map(\count(...), $rows) ?: [0]);
+            $rows = array_map(static fn (array $row): array => array_pad($row, $width, ''), $rows);
 
             return ['kind' => 'csv', 'text' => '', 'rows' => $rows, 'truncated' => $truncated || \count($lines) > self::ROWS + 1];
         }
