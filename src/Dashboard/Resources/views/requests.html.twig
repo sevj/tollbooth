@@ -25,7 +25,7 @@
 <div class="sub"><span class="sy-m">{{ shell.mount }}</span></div>
 </div>
 <div class="sy-actions">
-<button class="sy-btn" type="button" aria-pressed="false" data-live="{{ path('tollbooth_dashboard_requests_feed', {group: group, q: q}) }}" data-last="{{ last ?? '' }}"><span class="sy-dot" style="background: var(--sy-dim)"></span>{{ 'dashboard.requests.live'|trans }}</button>
+<span data-requests-feed="{{ path('tollbooth_dashboard_requests_feed', {group: group, q: q}) }}" data-last="{{ last ?? '' }}">{{ sy_live('standard', {key: 'tollbooth-requests', paused: app.request.query.has('before')}) }}</span>
 <a class="sy-btn" href="{{ path('tollbooth_dashboard_requests_export', {group: group, q: q}) }}" download>{{ 'dashboard.requests.export'|trans }}</a>
 </div>
 </div>

@@ -418,7 +418,6 @@ dashboard:
     consumer_calls: (filtrer ses appels)
     title: Requêtes
     crumb: requêtes
-    live: Direct
     export: Exporter · NDJSON
     filter: Filtrer les requêtes
     any: tous

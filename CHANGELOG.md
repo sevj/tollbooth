@@ -9,6 +9,10 @@ of `README.md` for the definition of the public API.
 ## [Unreleased]
 
 ### Changed
+- The requests screen shows the suite's live indicator (switchyard-ui `sy_live()`, needs switchyard-ui
+  1.4: raise the constraint at release) instead of its "Live tail" button: new requests come every 5 s,
+  on by default (a page of older requests opens paused), with the time of the last refresh, and a failed
+  or lost connection is said and retried. The pause is kept for the tab.
 - The dashboard no longer has an API selector. Each endpoint group is an API you open from the new
   **APIs** screen (`<path>/apis`, straight to the map when there is only one). Its screens sit under
   `<path>/apis/{group}`: map, endpoints, models, requests, changes, documentation and a new
