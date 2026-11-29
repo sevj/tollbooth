@@ -21,6 +21,7 @@ of `README.md` for the definition of the public API.
 
 ### Fixed
 - Inbound: metadata added to a reception while it is handled is now saved.
+- Inbound: a CSV preview keeps ragged lines (a reason only on refused ones) in their columns.
 
 ## [0.31.0] - 2026-11-29
 
