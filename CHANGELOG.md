@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-11-29
+
 ### Added
 - An "Inbound" section on the Switchyard suite's partner page (switchyard-kit 1.3 and
   switchyard-contracts 1.2): for each partner key, its sources with their channel, what arrived in the
