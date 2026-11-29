@@ -78,7 +78,9 @@ Every page answers `Cache-Control: no-store` and carries `<meta name="robots" co
 
 `<path>/apis/{group}/map`.
 
-Each endpoint group is an **API**. `<path>` opens `<path>/apis`, the list of the APIs with their mount path, endpoints, models and breaking changes; with a single API, that list opens its map straight away. An application that declares no endpoint opens on the inbound sources, or on the consumers. The screens of one API sit under `<path>/apis/{group}` and share its header (the API's name and mount path) and its tabs: **Map**, **Endpoints**, **Models**, **Requests**, **Changes**, **Configuration** and **Documentation** (which opens the API's reference in a new tab). The consumers, the inbound sources, health and the configuration belong to no API and sit directly under `<path>`.
+`<path>` is the **home page**, the entry point: what needs someone (inbound sources in trouble, breaking changes, failing endpoints, keys about to expire), the figures of the last 24 hours, the APIs, the busiest consumers and the inbound sources. It refreshes itself every 5 seconds and only links to the screens: nothing is done from it.
+
+Each endpoint group is an **API**. `<path>/apis` lists the APIs with their mount path, endpoints, models and breaking changes; with a single API, it opens its map straight away. The screens of one API sit under `<path>/apis/{group}` and share its header (the API's name and mount path) and its tabs: **Map**, **Endpoints**, **Models**, **Requests**, **Changes**, **Configuration** and **Documentation** (which opens the API's reference in a new tab). The consumers, the inbound sources, health and the configuration belong to no API and sit directly under `<path>`.
 
 Up to 0.32 every screen sat under the API picked in a selector, `<path>/{group}/{screen}`. Those addresses answer with a permanent redirect to the new ones: `<path>/{group}/endpoints/get_order` to `<path>/apis/{group}/endpoints/get_order`, `<path>/{group}/consumers/acme` to `<path>/consumers/acme`.
 
