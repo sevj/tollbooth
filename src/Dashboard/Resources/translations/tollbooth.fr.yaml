@@ -73,7 +73,7 @@ dashboard:
     latency: Latence p95 d'un endpoint (15 dernières min)
     quota: Appels refusés pour le quota d'un consommateur (15 dernières min)
   alert:
-    create: Créer une alerte
+    create: Créer une alerte…
   search:
     label: Rechercher
     placeholder: Rechercher endpoints, modèles, consommateurs
