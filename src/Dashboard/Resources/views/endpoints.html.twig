@@ -1,5 +1,6 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
+{% import '@TollboothDashboard/_http.html.twig' as http %}
 
 {% set group = shell.group %}
 {% set query = {group: group, range: range.value, filter: filter, sort: sort, dir: descending ? 'desc' : 'asc'} %}
@@ -63,8 +64,8 @@
 {% set meta = endpoint.metadata %}
 {% set p95 = endpoint.p95 %}
 <a class="sy-tr{% if traffic and endpoint.failing %} bad{% endif %}" role="row" href="{{ path('tollbooth_dashboard_endpoint', {group: group, name: meta.name}) }}{% if traffic %}#stats{% endif %}" data-search-text="{{ (meta.method ~ ' ' ~ endpoint.path ~ ' ' ~ meta.name ~ ' ' ~ row.resource)|lower }}">
-<span role="cell"><span class="sy-cell-label">{{ 'dashboard.requests.col.method'|trans }}</span><span class="me {{ meta.method }}">{{ meta.method }}</span></span>
-<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'dashboard.endpoints.col.path'|trans }}</span><span class="tb-path"><span{% if endpoint.deprecated %} class="gone"{% endif %}>{{ endpoint.path }}</span>{% if endpoint.deprecated %} <span class="tag sunset">{{ endpoint.sunset ? 'dashboard.map.tag.sunset'|trans : 'dashboard.map.tag.deprecated'|trans }}</span>{% endif %}</span><small>{{ meta.name }}</small></span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.requests.col.method'|trans }}</span>{{ http.method(meta.method) }}</span>
+<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'dashboard.endpoints.col.path'|trans }}</span><span class="tb-path"><span{% if endpoint.deprecated %} class="gone"{% endif %}>{{ endpoint.path }}</span>{% if endpoint.deprecated %} <span class="sy-badge running">{{ endpoint.sunset ? 'dashboard.map.tag.sunset'|trans : 'dashboard.map.tag.deprecated'|trans }}</span>{% endif %}</span><small>{{ meta.name }}</small></span>
 <span role="cell"><span class="sy-cell-label">{{ 'dashboard.endpoints.col.resource'|trans }}</span><span class="sy-mu">{{ row.resource }}</span></span>
 <span role="cell"><span class="sy-cell-label">{{ 'dashboard.endpoints.col.auth'|trans }}</span><span class="sy-mu">{{ meta.auth|map(a => ('dashboard.auth.' ~ a)|trans)|join(' · ') }}</span></span>
 {% if traffic %}

@@ -1,4 +1,5 @@
 {% trans_default_domain 'tollbooth' %}
+{% import '@TollboothDashboard/_http.html.twig' as http %}
 {# Latency, status codes, callers and errors of an endpoint or a webhook source: traffic (TrafficPanel), range, webhook. #}
 <div class="sy-col" style="flex: 1 1 440px">
 {% set chart = traffic.latencyChart %}
@@ -58,7 +59,7 @@
 <div class="sy-empty"><span class="sy-dot ok"></span> {{ 'dashboard.endpoint.no_errors'|trans({'%range%': range.value}) }}</div>
 {% else %}
 {% for error in traffic.errors %}
-<div class="err"><span class="code-tag {{ error.status == 429 ? 'warn' : 'bad' }}">{{ error.status }}</span><div style="flex: 1; min-width: 0"><div class="msg">{{ error.error ?? tb_status_text(error.status) }}</div><div class="sub">×{{ error.calls|sy_number }} · {{ 'dashboard.endpoint.consumers'|trans({'%count%': error.consumers}) }} · {% set ago = sy_ago(error.lastSeenAt) %}{{ ("dashboard.ago." ~ ago.unit)|trans({"%count%": ago.count}) }}</div></div></div>
+<div class="err">{{ http.status(error.status) }}<div style="flex: 1; min-width: 0"><div class="msg">{{ error.error ?? tb_status_text(error.status) }}</div><div class="sub">×{{ error.calls|sy_number }} · {{ 'dashboard.endpoint.consumers'|trans({'%count%': error.consumers}) }} · {% set ago = sy_ago(error.lastSeenAt) %}{{ ("dashboard.ago." ~ ago.unit)|trans({"%count%": ago.count}) }}</div></div></div>
 {% endfor %}
 {% endif %}
 </section>

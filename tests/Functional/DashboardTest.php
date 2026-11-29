@@ -186,7 +186,7 @@ final class DashboardTest extends FunctionalTestCase
 
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('<span class="ep-method POST">POST</span>/things</h1>', $html);
+        self::assertStringContainsString('<span class="sy-method post solid">POST</span>/things</h1>', $html);
         self::assertStringContainsString('<span class="at">#[</span><span class="at">Endpoint</span>', $html);
         self::assertStringContainsString('body → CreateThingInput', $html);
         self::assertStringContainsString('<div class="sy-stat"><div class="sy-th">Calls 1h</div><div class="v">23</div></div>', $html);
@@ -205,7 +205,7 @@ final class DashboardTest extends FunctionalTestCase
 
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('<span class="ep-method GET">GET</span>/things/{id}</h1>', $html);
+        self::assertStringContainsString('<span class="sy-method get solid">GET</span>/things/{id}</h1>', $html);
         self::assertStringContainsString('Turn on tollbooth.monitoring', $html);
         self::assertStringNotContainsString('id="tab-stats"', $html);
 
@@ -255,13 +255,13 @@ final class DashboardTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('1 matching · 1 shown', $html);
-        self::assertStringContainsString('<span class="sc c4">422</span>', $html);
-        self::assertStringNotContainsString('<span class="sc c2">200</span>', $html);
+        self::assertStringContainsString('<span class="sy-badge bad">422</span>', $html);
+        self::assertStringNotContainsString('<span class="sy-badge ok">200</span>', $html);
         self::assertStringContainsString('stopped at Hydrate', $html);
         self::assertStringContainsString('<span class="at">"field"</span>: <span class="s">"name"</span>', $html);
 
         $client->request('GET', '/switchyard/tollbooth/apis/default/requests', ['q' => 'status:2xx duration:>10']);
-        self::assertStringContainsString('<span class="sc c2">200</span>', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('<span class="sy-badge ok">200</span>', (string) $client->getResponse()->getContent());
 
         $client->request('GET', '/switchyard/tollbooth/apis/default/requests/feed', ['after' => '000000000000']);
         $feed = $this->json($client);

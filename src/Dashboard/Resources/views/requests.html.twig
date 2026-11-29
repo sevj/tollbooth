@@ -1,5 +1,6 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
+{% import '@TollboothDashboard/_http.html.twig' as http %}
 
 {% set group = shell.group %}
 {% set q = filter ~ '' %}
@@ -65,11 +66,10 @@
 {% if detail %}
 {% set call = detail.call %}
 {% set ep = detail.endpoint %}
-{% set tone = call.status == 429 ? 'c429' : (call.status >= 500 ? 'c5' : (call.status >= 400 ? 'c4' : 'c2')) %}
 <div class="cd-head">
 <div class="cd-title">
-<span class="sc {{ tone }}">{{ call.status }}</span>
-<span class="sy-m"><span class="{{ call.method }}">{{ call.method }}</span> {{ call.path }}</span>
+{{ http.status(call.status, true) }}
+<span class="sy-m">{{ http.method(call.method) }} {{ call.path }}</span>
 <button class="sy-btn sm" type="button" data-copy="{{ curl }}"><span data-copy-label data-done="{{ 'dashboard.endpoint.copied'|trans }}">{{ 'dashboard.requests.copy_curl'|trans }}</span></button>
 </div>
 {% if call.error %}<div class="sy-m sy-mu cd-error">{{ call.error }}</div>{% endif %}

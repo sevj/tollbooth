@@ -1,5 +1,6 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
+{% import '@TollboothDashboard/_http.html.twig' as http %}
 
 {% block title %}{{ 'dashboard.map.title'|trans }} · {{ map.group }}{% endblock %}
 
@@ -71,7 +72,7 @@
 <div class="sy-ph">
 <h2 id="resources-title">{{ 'dashboard.map.resources'|trans }}</h2>
 <div class="sy-legend">
-<span class="GET">GET</span><span class="POST">POST</span><span class="PATCH">PUT · PATCH</span><span class="DELETE">DELETE</span>
+<span class="sy-method get">GET</span><span class="sy-method post">POST</span><span class="sy-method put">PUT · PATCH</span><span class="sy-method delete">DELETE</span>
 {% if live %}<span class="sy-mu"><span class="swatch-share"></span>{{ 'dashboard.map.legend.share'|trans }}</span>{% endif %}
 <span class="sy-mu"><span class="swatch-ref"></span>{{ 'dashboard.map.legend.reference'|trans }}</span>
 </div>
@@ -95,8 +96,8 @@
 {% set meta = endpoint.metadata %}
 {% set p95 = endpoint.p95 %}
 <a href="{{ path('tollbooth_dashboard_endpoint', {group: map.group, name: meta.name}) }}{% if live %}#stats{% endif %}" class="row{% if live and endpoint.failing %} failing{% endif %}"{% if live %} style="--share: {{ (endpoint.share * 100)|round(1) }}%"{% endif %} data-search-text="{{ (meta.method ~ " " ~ endpoint.path ~ ' ' ~ meta.name ~ ' ' ~ resource.name)|lower }}" title="{{ meta.name }}">
-<span class="me {{ meta.method }}">{{ meta.method }}</span>
-<span class="pa"><span{% if endpoint.deprecated %} class="gone"{% endif %}>{{ endpoint.path }}</span>{% if endpoint.deprecated %}<span class="tag sunset">{{ endpoint.sunset ? 'dashboard.map.tag.sunset'|trans : 'dashboard.map.tag.deprecated'|trans }}</span>{% endif %}{% if live and endpoint.throttling %}<span class="tag throttle" title="{{ 'dashboard.map.throttled_title'|trans({'%count%': endpoint.stats.throttled}) }}"><span>429</span></span>{% endif %}</span>
+<span class="me">{{ http.method(meta.method) }}</span>
+<span class="pa"><span{% if endpoint.deprecated %} class="gone"{% endif %}>{{ endpoint.path }}</span>{% if endpoint.deprecated %}<span class="sy-badge running">{{ endpoint.sunset ? 'dashboard.map.tag.sunset'|trans : 'dashboard.map.tag.deprecated'|trans }}</span>{% endif %}{% if live and endpoint.throttling %}<span class="tag throttle" title="{{ 'dashboard.map.throttled_title'|trans({'%count%': endpoint.stats.throttled}) }}"><span>429</span></span>{% endif %}</span>
 {% if not live %}
 <span class="n">{{ meta.status }}</span><span class="au sy-mu">{{ meta.auth|map(a => ('dashboard.auth.' ~ a)|trans)|join('·') }}</span>
 {% else %}
@@ -135,7 +136,7 @@
 {% endfor %}
 <div class="sy-tr" role="row">
 <span role="cell"><span class="sy-cell-label">{{ 'dashboard.map.attention.col.kind'|trans }}</span><span class="tb-kind {{ item.kind }}"><span class="sy-dot"></span>{{ ('dashboard.map.attention.kind.' ~ item.kind)|trans }}</span></span>
-<span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.map.attention.col.endpoint'|trans }}</span><span><b class="{{ item.endpoint.method }}">{{ item.endpoint.method }}</b> {{ item.path }}</span></span>
+<span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.map.attention.col.endpoint'|trans }}</span><span>{{ http.method(item.endpoint.method) }} {{ item.path }}</span></span>
 <span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.map.attention.col.what'|trans }}</span><span>{{ ('dashboard.map.attention.' ~ item.message)|trans(params)|raw }}</span></span>
 <span role="cell" class="r"><a href="{{ path('tollbooth_dashboard_endpoint', {group: map.group, name: item.endpoint.name}) }}#stats">{{ 'dashboard.map.attention.open'|trans }}</a></span>
 </div>

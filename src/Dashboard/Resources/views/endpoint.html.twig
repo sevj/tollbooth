@@ -1,5 +1,6 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
+{% import '@TollboothDashboard/_http.html.twig' as http %}
 
 {% set ep = page.endpoint %}
 {% set op = page.operation %}
@@ -23,7 +24,7 @@
 {% block body %}
 <div class="sy-head" style="align-items: flex-start">
 <div style="min-width: 0">
-<h1 class="ep-title"><span class="ep-method {{ ep.method }}">{{ ep.method }}</span>{{ ep.path }}</h1>
+<h1 class="ep-title">{{ http.method(ep.method, true) }}{{ ep.path }}</h1>
 <div class="ep-meta">
 <span class="name">{{ ep.name }}</span>
 <span>{{ ep.class }}</span>
@@ -116,7 +117,7 @@
 <div class="sy-table-wrap">
 <div class="sy-table" role="table" style="--cols: 64px minmax(0, 1fr) minmax(0, 1.4fr)">
 {% for response in op.responses %}
-<div class="sy-tr" role="row"><span role="cell"><span class="code-tag {{ response.problem ? (response.status == 429 ? 'warn' : 'bad') : 'ok' }}">{{ response.status }}</span></span><span role="cell" class="wrap">{% if response.model and not response.problem and shell.models is not null %}<a href="{{ path('tollbooth_dashboard_model', {group: ep.group, model: response.model|trim('[]', 'right')}) }}">{{ response.model }}</a>{% else %}{{ response.model ?? '—' }}{% endif %}</span>{% set key = "dashboard.endpoint.status." ~ response.status %}{% set text = key|trans %}<span role="cell" class="wrap"><span class="sy-mu">{{ text == key ? response.description : text }}</span></span></div>
+<div class="sy-tr" role="row"><span role="cell">{{ http.status(response.status) }}</span><span role="cell" class="wrap">{% if response.model and not response.problem and shell.models is not null %}<a href="{{ path('tollbooth_dashboard_model', {group: ep.group, model: response.model|trim('[]', 'right')}) }}">{{ response.model }}</a>{% else %}{{ response.model ?? '—' }}{% endif %}</span>{% set key = "dashboard.endpoint.status." ~ response.status %}{% set text = key|trans %}<span role="cell" class="wrap"><span class="sy-mu">{{ text == key ? response.description : text }}</span></span></div>
 {% endfor %}
 </div>
 </div>

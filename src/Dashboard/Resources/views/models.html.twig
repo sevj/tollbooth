@@ -1,5 +1,6 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
+{% import '@TollboothDashboard/_http.html.twig' as http %}
 
 {% set group = shell.group %}
 {% set base = {group: group, model: model.name} %}
@@ -85,7 +86,7 @@
 <div class="sy-table" role="table" style="--cols: 64px minmax(0, 1fr) max-content">
 {% for usage in model.usages %}
 {% set ep = usage.endpoint %}
-<a class="sy-tr" role="row" href="{{ path('tollbooth_dashboard_endpoint', {group: group, name: ep.name}) }}"><span role="cell"><span class="me {{ ep.method }}">{{ ep.method }}</span></span><span role="cell" class="wrap">{{ ep.path }}</span><span role="cell"><span class="sy-mu">{{ usage.role == 'body' ? 'dashboard.models.role.body'|trans : usage.role }}</span></span></a>
+<a class="sy-tr" role="row" href="{{ path('tollbooth_dashboard_endpoint', {group: group, name: ep.name}) }}"><span role="cell">{{ http.method(ep.method) }}</span><span role="cell" class="wrap">{{ ep.path }}</span><span role="cell"><span class="sy-mu">{{ usage.role == 'body' ? 'dashboard.models.role.body'|trans : usage.role }}</span></span></a>
 {% endfor %}
 </div>
 </div>

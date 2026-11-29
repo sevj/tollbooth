@@ -1,6 +1,7 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
 {% import '@TollboothDashboard/_inbound.html.twig' as inbound %}
+{% import '@TollboothDashboard/_http.html.twig' as http %}
 
 {# A webhook source, drawn as an endpoint: its call, its figures, its pipeline, then definition, statistics and receptions. #}
 {% set source = row.source %}
@@ -22,7 +23,7 @@
 {% block body %}
 <div class="sy-head" style="align-items: flex-start">
 <div style="min-width: 0">
-<h1 class="ep-title"><span class="ep-method POST">POST</span>{{ source.path }}</h1>
+<h1 class="ep-title"><span class="sy-method post solid">POST</span>{{ source.path }}</h1>
 <div class="ep-meta">
 <span class="name">{{ source.name }}</span>
 <span>{{ inbound.health(row.health.status.value) }} {{ ('dashboard.inbound.health.' ~ row.health.status.value)|trans }}</span>
@@ -82,7 +83,7 @@
 {% for call in calls %}
 <div class="sy-tr{% if call.status >= 400 %} bad{% endif %}" role="row">
 <span role="cell" class="sy-m"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.at'|trans }}</span>{{ (call.occurredAt // 1000)|date('Y-m-d H:i:s', 'UTC') }}</span>
-<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.status'|trans }}</span><span class="code-tag {{ call.status >= 400 ? 'bad' : 'ok' }}">{{ call.status }}</span></span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.status'|trans }}</span>{{ http.status(call.status) }}</span>
 <span role="cell" class="r sy-m"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.duration'|trans }}</span>{{ call.duration|round(1) }}<small>ms</small></span>
 <span role="cell" class="sy-m"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.ip'|trans }}</span>{{ call.ip ?? '—' }}</span>
 <span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.calls.col.refusal'|trans }}</span>{{ call.error ?? '' }}</span>

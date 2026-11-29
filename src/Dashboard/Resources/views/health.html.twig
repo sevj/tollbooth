@@ -58,8 +58,8 @@
 <section class="sy-panel" aria-labelledby="probes-title">
 <div class="sy-ph"><h2 id="probes-title">{{ 'dashboard.health.probes'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.health.probes_sub'|trans }}</span></div>
 <div class="probes">
-<div><span><span class="GET">GET</span> {{ live }}</span><span class="sy-mu">{{ 'dashboard.health.live'|trans }}</span></div>
-<div><span><span class="GET">GET</span> {{ ready }}</span><span class="sy-mu">{{ 'dashboard.health.ready'|trans }}</span></div>
+<div><span><span class="sy-method get">GET</span> {{ live }}</span><span class="sy-mu">{{ 'dashboard.health.live'|trans }}</span></div>
+<div><span><span class="sy-method get">GET</span> {{ ready }}</span><span class="sy-mu">{{ 'dashboard.health.ready'|trans }}</span></div>
 </div>
 <pre class="sy-code">{{ sy_json(public) }}</pre>
 <div class="sy-m sy-mu" style="font-size: 11px; padding: 0 20px 16px">{{ 'dashboard.health.token'|trans }}</div>
