@@ -9,6 +9,12 @@ of `README.md` for the definition of the public API.
 ## [Unreleased]
 
 ### Added
+- Alerts on the APIs, with monitoring and an alerting product such as Flagman: `tollbooth.api.errors` (server
+  error rate of an endpoint, %), `tollbooth.api.latency` (its p95, ms) and `tollbooth.api.quota` (calls refused
+  for a consumer's quota) are state types over the last 15 minutes, filtered by API, endpoint or consumer.
+  An endpoint with fewer than 20 calls in that window is left out.
+- A "Create an alert" link on the screens of an API, on an endpoint and on an inbound source, when an alerting
+  product offers one (switchyard-kit's `sy_alert_rule_url()`, switchyard-contracts ^1.4). Needs that kit.
 - A home page, now the dashboard's entry point (`<path>`) and the first item of its menu: what needs someone
   (inbound sources in trouble, breaking changes, failing endpoints, keys about to expire), the figures of
   the last 24 hours, the APIs, the busiest consumers and the inbound sources. It refreshes itself (live

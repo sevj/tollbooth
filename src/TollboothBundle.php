@@ -8,6 +8,7 @@ use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
 use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
+use Switchyard\Contracts\Signal\SignalStateProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
@@ -96,6 +97,7 @@ use Tollbooth\Dashboard\Map\Thresholds;
 use Tollbooth\Dashboard\Models\ModelCatalogFactory;
 use Tollbooth\Dashboard\Requests\StartedObjects;
 use Tollbooth\Dashboard\Shell;
+use Tollbooth\Dashboard\Suite\ApiSignals;
 use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
 use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
 use Tollbooth\Dashboard\Suite\TollboothNavigation;
@@ -897,6 +899,13 @@ final class TollboothBundle extends AbstractBundle
                 ->tag('switchyard.health');
         }
         $changes = $config['changes']['enabled'] && $config['docs']['enabled'] ? service(ContractChanges::class) : null;
+        // The API states an alerting product watches: error rate, latency, quotas. They read the recorded calls.
+        if ($config['monitoring']['enabled'] && interface_exists(SignalStateProviderInterface::class)) {
+            $services->set(ApiSignals::class)
+                ->args([service(GroupCatalog::class), service(CallReaderInterface::class), service('clock')->nullOnInvalid()])
+                ->tag('switchyard.alert_type_provider')
+                ->tag('switchyard.signal_state_provider');
+        }
         if (interface_exists(ProductSummaryProviderInterface::class)) {
             $services->set(TollboothSummaryProvider::class)
                 ->args([

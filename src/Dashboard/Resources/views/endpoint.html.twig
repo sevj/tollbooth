@@ -38,6 +38,7 @@
 <div class="sy-actions">
 <button class="sy-btn" type="button" data-copy="{{ snippets.curl }}"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4.5" y="4.5" width="8" height="8"></rect><path d="M9.5 4.5v-3h-8v8h3"></path></svg><span data-copy-label data-done="{{ 'dashboard.endpoint.copied'|trans }}">{{ 'dashboard.endpoint.copy_curl'|trans }}</span></button>
 {% if docs_route %}
+{% set alert_url = sy_alert_rule_url('tollbooth.api.errors', {api: ep.group, endpoint: ep.name}) %}{% if alert_url %}<a class="sy-btn" href="{{ alert_url }}">{{ 'dashboard.alert.create'|trans }}</a>{% endif %}
 <a class="sy-btn" href="{{ path('tollbooth_docs_openapi', {group: ep.group}) }}"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 3.5 1.5 7 5 10.5M9 3.5 12.5 7 9 10.5"></path></svg>OpenAPI</a>
 <a class="sy-btn pri" href="{{ path(docs_route, {group: ep.group}) }}#tag/{{ page.resource }}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z" fill="currentColor"></path></svg>{{ 'dashboard.endpoint.try'|trans }}</a>
 {% endif %}

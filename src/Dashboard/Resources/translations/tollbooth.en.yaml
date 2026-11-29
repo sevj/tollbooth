@@ -65,6 +65,15 @@ dashboard:
       received: Receptions · 24h
       refused: Refused · 24h
       keys: API keys
+  signal:
+    api: API
+    endpoint: Endpoint
+    consumer: Consumer
+    errors: Server errors of an endpoint (last 15 min)
+    latency: p95 latency of an endpoint (last 15 min)
+    quota: Calls refused for a consumer's quota (last 15 min)
+  alert:
+    create: Create an alert
   search:
     label: Search
     placeholder: Search endpoints, models, consumers
