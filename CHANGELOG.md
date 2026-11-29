@@ -8,6 +8,11 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-11-29
+
+The inbound module: what partners send outside your APIs. It is off by default; nothing changes for an
+application that does not enable it. Read `docs/inbound.md`.
+
 ### Added
 - An optional **inbound** module (`tollbooth.inbound`, off by default) for what partners send outside
   your APIs. Each source is declared in configuration; each item it receives becomes a *reception*

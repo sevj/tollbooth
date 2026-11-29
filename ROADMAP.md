@@ -89,7 +89,7 @@ Twig, rendered on the server, assets shipped prebuilt, every string translated (
 - [x] Configuration screen: every rate limit plan edited from the UI and stored with Doctrine, current settings
 - [x] Switchyard correlation: an API call is the cause of the Fluxx workflows it starts, and its detail links to them
 
-### 0.30 · Inbound beyond the API (in progress, before 1.0 since 2026-11-29)
+### 0.30 · Inbound beyond the API (0.30.0 released 2026-11-29, before 1.0)
 Tollbooth becomes the gate for everything that comes in, not only API calls. An optional module, off
 by default; design in [switchyard/docs/design/tollbooth-inbound.md](https://github.com/sevj/switchyard/blob/main/docs/design/tollbooth-inbound.md).
 - [x] Sources and receptions: raw content kept, states (handled, failed, quarantined, duplicate, rejected), retention per source
