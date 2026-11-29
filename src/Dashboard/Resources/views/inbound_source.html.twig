@@ -30,7 +30,7 @@
 </section>
 
 <section class="sy-panel" aria-labelledby="config-title">
-<div class="sy-ph"><h2 id="config-title">{{ 'dashboard.inbound.configuration'|trans }}</h2><span class="sy-m sy-mu">{{ 'dashboard.inbound.no_secret'|trans }}</span></div>
+<div class="sy-ph"><h2 id="config-title">{{ 'dashboard.inbound.configuration'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.no_secret'|trans }}</span></div>
 <dl class="sy-kv inbound-pad">
 {% if source.channel.value == 'webhook' %}
 <dt>{{ 'dashboard.inbound.cfg.path'|trans }}</dt><dd class="sy-m">{{ source.path }}</dd>
@@ -39,7 +39,7 @@
 {% elseif source.channel.value == 'files' %}
 <dt>{{ 'dashboard.inbound.cfg.storage'|trans }}</dt><dd class="sy-m">{{ source.storage }} · {{ source.path ?? '/' }}{% if source.recursive %} (+){% endif %}</dd>
 <dt>{{ 'dashboard.inbound.cfg.pattern'|trans }}</dt><dd class="sy-m">{{ source.pattern }}</dd>
-<dt>{{ 'dashboard.inbound.cfg.stable_for'|trans }}</dt><dd>{{ source.stableFor }} s</dd>
+<dt>{{ 'dashboard.inbound.cfg.stable_for'|trans }}</dt><dd>{{ inbound.span(source.stableFor) }}</dd>
 {% else %}
 <dt>{{ 'dashboard.inbound.cfg.folder'|trans }}</dt><dd class="sy-m">{{ source.folder }}</dd>
 <dt>{{ 'dashboard.inbound.cfg.from'|trans }}</dt><dd class="sy-m">{{ source.fromPatterns is empty ? '*' : source.fromPatterns|join(', ') }}</dd>
@@ -51,14 +51,14 @@
 <dt>{{ 'dashboard.inbound.cfg.poll'|trans }}</dt><dd>{{ source.pollEvery }}{% if row.poll %} · {{ 'dashboard.inbound.last_poll'|trans({'%found%': row.poll.found, '%received%': row.poll.received}) }} {{ inbound.ago(row.poll.polledAt) }}{% endif %}</dd>
 {% endif %}
 <dt>{{ 'dashboard.inbound.cfg.handling'|trans }}</dt><dd class="sy-m">{% if source.workflow %}{{ sy_product('fluxx', 14) }} {{ source.workflow }}{% else %}{{ source.handler }}{% endif %}</dd>
-<dt>{{ 'dashboard.inbound.cfg.expect'|trans }}</dt><dd>{% if source.expectEvery %}{{ 'dashboard.inbound.cfg.every'|trans({'%seconds%': source.expectEvery}) }}{% elseif source.expectSchedule %}<span class="sy-m">{{ source.expectSchedule }}</span> ({{ source.timezone }}){% else %}—{% endif %}</dd>
+<dt>{{ 'dashboard.inbound.cfg.expect'|trans }}</dt><dd>{% if source.expectEvery %}{{ 'dashboard.inbound.cfg.every'|trans({'%span%': inbound.span(source.expectEvery)}) }}{% elseif source.expectSchedule %}<span class="sy-m">{{ source.expectSchedule }}</span> ({{ source.timezone }}){% else %}—{% endif %}</dd>
 <dt>{{ 'dashboard.inbound.cfg.retention'|trans }}</dt><dd>{{ 'dashboard.inbound.cfg.retention_days'|trans({'%content%': (source.contentRetention / 86400)|round(1), '%receptions%': (source.receptionRetention / 86400)|round(1)}) }}</dd>
 {% if source.credentialsExpireAt %}<dt>{{ 'dashboard.inbound.cfg.access'|trans }}</dt><dd>{{ source.credentialsExpireAt|date('Y-m-d') }}</dd>{% endif %}
 </dl>
 </section>
 
 <section class="sy-panel" aria-labelledby="recent-title">
-<div class="sy-ph"><h2 id="recent-title">{{ 'dashboard.inbound.recent'|trans }}</h2><span class="sy-m sy-mu">{{ 'dashboard.inbound.last_day'|trans({'%count%': row.received}) }}</span></div>
+<div class="sy-ph"><h2 id="recent-title">{{ 'dashboard.inbound.recent'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.last_day'|trans({'%count%': row.received}) }}</span></div>
 {% include '@TollboothDashboard/_inbound_receptions.html.twig' %}
 </section>
 {% endblock %}

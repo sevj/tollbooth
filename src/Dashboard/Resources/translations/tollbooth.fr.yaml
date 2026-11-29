@@ -95,6 +95,7 @@ dashboard:
     worst_first: les pires d'abord
     no_source: Aucune source entrante n'est configurée (tollbooth.inbound.sources).
     partner: 'partenaire %partner%'
+    days: jours
     never: jamais
     stat:
       received: Reçus en 24 h
@@ -176,7 +177,7 @@ dashboard:
       poll: Relevé toutes les
       handling: Traité par
       expect: Attendu
-      every: 'au moins un toutes les %seconds% s'
+      every: 'au moins un toutes les %span%'
       retention: Conservation
       retention_days: 'contenu %content% jours, réceptions %receptions% jours'
       access: Accès valable jusqu'au

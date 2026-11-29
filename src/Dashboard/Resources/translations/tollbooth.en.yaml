@@ -95,6 +95,7 @@ dashboard:
     worst_first: worst first
     no_source: No inbound source is configured (tollbooth.inbound.sources).
     partner: 'partner %partner%'
+    days: days
     never: never
     stat:
       received: Received in 24 h
@@ -176,7 +177,7 @@ dashboard:
       poll: Polled every
       handling: Handled by
       expect: Expected
-      every: 'at least one every %seconds% s'
+      every: 'at least one every %span%'
       retention: Retention
       retention_days: 'content %content% days, receptions %receptions% days'
       access: Access expires

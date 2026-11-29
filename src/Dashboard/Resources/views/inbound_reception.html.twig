@@ -63,7 +63,7 @@
 {% if attempts is empty %}
 <div class="sy-empty">{{ 'dashboard.inbound.no_attempt'|trans }}</div>
 {% else %}
-<div class="sy-table-wrap"><div class="sy-table" role="table" style="--cols: 160px 130px 90px minmax(140px, 1fr) minmax(240px, 2fr); --min: 820px">
+<div class="sy-table-wrap"><div class="sy-table" role="table" style="--cols: 190px 130px 90px minmax(140px, 1fr) minmax(240px, 2fr); --min: 820px">
 <div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.inbound.col.when'|trans }}</span><span role="columnheader">{{ 'dashboard.inbound.col.state'|trans }}</span><span role="columnheader" class="r">{{ 'dashboard.inbound.col.duration'|trans }}</span><span role="columnheader">{{ 'dashboard.inbound.col.by'|trans }}</span><span role="columnheader">{{ 'dashboard.inbound.col.error'|trans }}</span></div>
 {% for attempt in attempts %}
 <div class="sy-tr" role="row">
@@ -80,7 +80,7 @@
 
 {% if preview %}
 <section class="sy-panel" aria-labelledby="content-title">
-<div class="sy-ph"><h2 id="content-title">{{ 'dashboard.inbound.content'|trans }}</h2>{% if preview.truncated %}<span class="sy-m sy-mu">{{ 'dashboard.inbound.truncated'|trans }}</span>{% endif %}</div>
+<div class="sy-ph"><h2 id="content-title">{{ 'dashboard.inbound.content'|trans }}</h2>{% if preview.truncated %}<span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.truncated'|trans }}</span>{% endif %}</div>
 {% if preview.kind == 'csv' %}
 <div class="sy-table-wrap"><div class="sy-table" role="table" style="--cols: repeat({{ max(1, (preview.rows|first)|length) }}, minmax(90px, 1fr)); --min: {{ max(1, (preview.rows|first)|length) * 110 }}px">
 {% for line in preview.rows %}<div class="sy-tr{% if loop.first %} head{% endif %}" role="row">{% for cell in line %}<span role="{{ loop.parent.loop.first ? 'columnheader' : 'cell' }}" class="sy-m">{{ cell|sy_truncate(40) }}</span>{% endfor %}</div>{% endfor %}

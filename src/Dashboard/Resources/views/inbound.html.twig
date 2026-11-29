@@ -18,19 +18,19 @@
 </div>
 
 <div class="sy-stats">
-<div class="sy-stat"><span class="sy-cell-label">{{ 'dashboard.inbound.stat.received'|trans }}</span><strong>{{ totals.received|sy_number }}</strong></div>
-<div class="sy-stat"><span class="sy-cell-label">{{ 'dashboard.inbound.stat.problems'|trans }}</span><strong{% if totals.problems > 0 %} class="bad"{% endif %}>{{ totals.problems }}</strong></div>
-<div class="sy-stat"><a href="{{ path('tollbooth_dashboard_inbound_receptions', {group: group, state: 'replay'}) }}"><span class="sy-cell-label">{{ 'dashboard.inbound.stat.replay'|trans }}</span><strong{% if totals.replay > 0 %} class="warn"{% endif %}>{{ totals.replay|sy_number }}</strong></a></div>
-<div class="sy-stat"><a href="{{ path('tollbooth_dashboard_inbound_receptions', {group: group, state: 'rejected'}) }}"><span class="sy-cell-label">{{ 'dashboard.inbound.stat.rejected'|trans }}</span><strong>{{ totals.rejected|sy_number }}</strong></a></div>
+<div class="sy-stat"><div class="sy-th">{{ 'dashboard.inbound.stat.received'|trans }}</div><div class="v">{{ totals.received|sy_number }}</div></div>
+<div class="sy-stat"><div class="sy-th">{{ 'dashboard.inbound.stat.problems'|trans }}</div><div class="v{% if totals.problems > 0 %} bad{% endif %}">{{ totals.problems }}</div></div>
+<a class="sy-stat" href="{{ path('tollbooth_dashboard_inbound_receptions', {group: group, state: 'replay'}) }}"><div class="sy-th">{{ 'dashboard.inbound.stat.replay'|trans }}</div><div class="v{% if totals.replay > 0 %} warning{% endif %}">{{ totals.replay|sy_number }}</div></a>
+<a class="sy-stat" href="{{ path('tollbooth_dashboard_inbound_receptions', {group: group, state: 'rejected'}) }}"><div class="sy-th">{{ 'dashboard.inbound.stat.rejected'|trans }}</div><div class="v">{{ totals.rejected|sy_number }}</div></a>
 </div>
 
 <section class="sy-panel" aria-labelledby="sources-title">
-<div class="sy-ph"><h2 id="sources-title">{{ 'dashboard.inbound.sources'|trans }}</h2><span class="sy-m sy-mu">{{ 'dashboard.inbound.worst_first'|trans }}</span></div>
+<div class="sy-ph"><h2 id="sources-title">{{ 'dashboard.inbound.sources'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.worst_first'|trans }}</span></div>
 {% if rows is empty %}
 <div class="sy-empty">{{ 'dashboard.inbound.no_source'|trans }}</div>
 {% else %}
 <div class="sy-table-wrap">
-<div class="sy-table" role="table" style="--cols: minmax(200px, 1.4fr) 110px minmax(260px, 2.4fr) 120px 90px 90px 90px; --min: 1000px">
+<div class="sy-table" role="table" style="--cols: minmax(180px, 1.2fr) 130px minmax(300px, 2.6fr) 120px 90px 90px 90px; --min: 1000px">
 <div class="sy-tr head" role="row">
 <span role="columnheader">{{ 'dashboard.inbound.col.source'|trans }}</span>
 <span role="columnheader">{{ 'dashboard.inbound.col.channel'|trans }}</span>
