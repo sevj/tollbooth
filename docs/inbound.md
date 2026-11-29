@@ -1,0 +1,200 @@
+# Inbound
+
+Everything partners send that is not a call to one of your APIs: webhooks, files dropped on an SFTP
+server or in a bucket, mails with attachments. The module is optional and off by default; an
+API-only application changes nothing.
+
+Each **source** is declared in configuration. Each item it receives becomes a **reception**: its raw
+content is kept, it is deduplicated, then handled by your code after the partner got its answer.
+Anything that failed can be handled again from the kept original.
+
+## Install
+
+```bash
+composer require doctrine/dbal league/flysystem symfony/messenger
+```
+
+- Doctrine DBAL stores the receptions (`tollbooth_inbound_reception`, `tollbooth_inbound_attempt`,
+  `tollbooth_inbound_source_state`). Create them with `bin/console tollbooth:inbound:setup`, or put the
+  output of `--dump-sql` in a migration.
+- Flysystem keeps the raw contents, and reads partners' storages. Add the adapter of each storage you
+  read: `league/flysystem-sftp-v3`, `league/flysystem-async-aws-s3` or `league/flysystem-aws-s3-v3`.
+- Messenger is optional: route `Tollbooth\Inbound\Messenger\HandleReception` to a transport so handling
+  happens in a worker. Without a transport, handling runs during the request or the poll.
+
+```yaml
+framework:
+  messenger:
+    transports:
+      tollbooth_inbound: '%env(MESSENGER_TRANSPORT_INBOUND_DSN)%'
+    routing:
+      Tollbooth\Inbound\Messenger\HandleReception: tollbooth_inbound
+```
+
+## Configuration
+
+```yaml
+tollbooth:
+  inbound:
+    enabled: true
+    connection: default                 # DBAL connection name or service id
+    storage: ~                          # FilesystemOperator service keeping raw contents; a local folder when empty
+    local_directory: '%kernel.project_dir%/var/tollbooth/inbound'
+    retention: { content: 30 days, receptions: 90 days }
+
+    sources:
+      payments:                         # lower-case slug: [a-z][a-z0-9_-]*
+        channel: webhook
+        partner: paybox                 # the partner key, the same in every Switchyard product; defaults to the name
+        path: /hooks/payments
+        verify:
+          type: hmac
+          header: Pay-Signature
+          secret: '%env(PAYMENTS_WEBHOOK_SECRET)%'
+          scheme: timestamped           # plain | timestamped ("t=…,v1=…", signing "timestamp.body")
+          tolerance: 300
+        event_id: id                    # JSON path ("data.id") or "header:X-Event-Id"
+        handler: App\Billing\PaymentEventsHandler
+
+      carrier_acks:
+        channel: files
+        partner: carrier
+        storage: carrier.sftp           # a FilesystemOperator you declare
+        path: /inbox
+        pattern: 'ack-*.csv'
+        stable_for: 60 seconds
+        after: { move_to: /inbox/done } # move_to | delete | leave
+        poll_every: 5 minutes
+        handler: App\Shipping\CarrierAckHandler
+
+      price_lists:
+        channel: mailbox
+        partner: supplier
+        mailbox: { dsn: '%env(SUPPLIER_IMAP_DSN)%', folder: INBOX }
+        from: ['*@supplier.example']
+        subject: '/^price list/i'
+        attachments: '*.csv'
+        after: { move_to: Processed }   # move_to | flag | delete | leave
+        handler: App\Purchasing\PriceListHandler
+        retention: { content: 7 days }
+```
+
+Every source needs a `handler`: a service implementing `InboundHandlerInterface`.
+
+## Handling
+
+```php
+use Tollbooth\Inbound\InboundHandlerInterface;
+use Tollbooth\Inbound\Reception;
+use Tollbooth\Inbound\ReceptionContent;
+use Tollbooth\Inbound\UnreadableReception;
+
+final readonly class CarrierAckHandler implements InboundHandlerInterface
+{
+    public function handle(Reception $reception, ReceptionContent $content): void
+    {
+        $stream = $content->stream();             // or $content->contents()
+        // $reception->metadata['name'], ['path'], ['from'], ['subject'], ['header.x-…']…
+        throw new UnreadableReception('No header line.'); // quarantined, waits for a person
+    }
+}
+```
+
+| State | Meaning |
+| --- | --- |
+| `received` | kept, waiting for its handler |
+| `handled` | the handler returned |
+| `failed` | the handler threw; under Messenger, its retry strategy applies first |
+| `quarantined` | the handler threw `UnreadableReception` |
+| `duplicate` | same external id or same content as an earlier reception of the source; kept for the record, not handled, no content |
+| `rejected` | refused at the gate (signature, address, size); never handled, no content |
+
+Every attempt is recorded with its duration and error. `tollbooth:inbound:replay <id>` handles a
+failed, quarantined or handled reception again from its kept original.
+
+## Webhooks
+
+Each webhook source gets a route at its `path`, outside the API groups: no envelope, no consumer, no
+OpenAPI. In order:
+
+1. a body over `max_body_size` (1 MiB) is rejected with **413**;
+2. an address outside `verify.allowed_ips` is rejected with **403**;
+3. the verification runs: `none`, `hmac` (`header`, `secret`, `algorithm` sha256/sha512/sha1, `encoding`
+   hex/base64, `prefix` such as `sha256=`, `scheme`, `tolerance`), or `provider` (`service`: a host
+   `InboundVerifierInterface`); a refusal answers **401** and is kept as `rejected` with the reason;
+4. the event is kept and answered **202** `{"reception": "…", "duplicate": false}`, or **200** with
+   `"duplicate": true` when it was already received, so the partner stops retrying.
+
+Headers are kept, except `Authorization`, `Cookie`, `Proxy-Authorization`, `X-Api-Key` and the signature
+header, which read `[redacted]`.
+
+## Files
+
+A files source reads `path` in its `storage` (non recursive unless `recursive: true`) and keeps the files
+matching `pattern`. A file changed less than `stable_for` ago is still being written: it waits for the
+next poll. Each file is streamed into the inbound storage, then:
+
+- `move_to: /done`: moved there (a name already taken gets the reception id as prefix);
+- `delete`: deleted from the partner's storage;
+- `leave`: left in place, and known by its path, size and date; it is read again only once it changes.
+
+The same content under another name is a `duplicate`.
+
+## Mailboxes
+
+A mailbox source reads an IMAP folder with Tollbooth's own client: no PHP extension, no extra library.
+The DSN is `imaps://user:password@host:993` (TLS), `imap://…:143` for a local test server only, and
+`?verify_peer=0` accepts a self-signed certificate. Encode `@` in the user as `%40`.
+
+- `from` (shell patterns on the address) and `subject` (a regular expression) filter the mails. The sender
+  is not authenticated: anyone can write a `From:` header, so treat it as a sorting rule, not a check.
+- With `attachments: '*.csv'`, each matching attachment is a reception: your handler gets the CSV, with
+  the mail's `from`, `subject`, `message_id` and `date` in the metadata. A mail without a matching
+  attachment is left alone. Without `attachments`, each whole mail is a reception (`message/rfc822`):
+  `Tollbooth\Inbound\Mail\MailMessage::parse($content->contents())` gives its headers, text and
+  attachments.
+- After: `move_to: Processed` (created when missing; copy and delete on servers without MOVE),
+  `flag` (marked seen, and only unseen mails are read), `delete`, or `leave` (known by `Message-ID`, but
+  every mail is read again at each poll: prefer the others).
+
+## Polling
+
+`tollbooth:inbound:poll [source] [--limit=100]` reads the files and mailbox sources, one poll at a time
+per source (Symfony Lock when the host has it), and records each poll for the health checks. With
+`sevj/switchyard-contracts` installed, each polled source is a recurring task on its `poll_every`, and
+`tollbooth:inbound:prune` one at 04:00, so Headway runs them; without Headway, run the commands from a
+crontab.
+
+## Expectations and health
+
+Each source has a health check, `inbound.<source>`, on Tollbooth's health report, the Switchyard suite's
+health page and so in Flagman's rules. It reports the worst of:
+
+| Problem | Status |
+| --- | --- |
+| The expectation is missed after its grace | critical |
+| The expectation is late, within its grace | warning |
+| The last poll failed, or no poll for three `poll_every` periods | critical |
+| `credentials_expire_at` is past or within 7 days | critical |
+| `credentials_expire_at` is within 30 days | warning |
+| 5 or more deliveries refused in the last hour (a rotated secret?) | critical |
+| Receptions failed or quarantined in the last 24 h | warning |
+
+```yaml
+      carrier_acks:
+        expect: { schedule: '0 8 * * 1-5', grace: 30 minutes, timezone: Europe/Paris } # one file by 8:00 on weekdays
+        credentials_expire_at: '2027-03-31'                                            # the SSH key they gave us
+      payments:
+        expect: { every: 6 hours }                                                     # at least one event per 6 h
+```
+
+- `every`: at least one reception (duplicates count, refused ones do not) in each period since the last
+  one. Until the first one arrives, the source is late.
+- `schedule`: a cron expression (`dragonmantank/cron-expression`); a reception is due between two of its
+  times. One received after the time, but before the check, still counts.
+
+## Retention
+
+`tollbooth:inbound:prune` deletes contents older than `retention.content`, then receptions older than
+`retention.receptions`, per source. Contents are what replays need; shorten them when partners send
+personal data.

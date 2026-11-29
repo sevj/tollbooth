@@ -89,19 +89,24 @@ Twig, rendered on the server, assets shipped prebuilt, every string translated (
 - [x] Configuration screen: every rate limit plan edited from the UI and stored with Doctrine, current settings
 - [x] Switchyard correlation: an API call is the cause of the Fluxx workflows it starts, and its detail links to them
 
-## After 1.0
-
-### 1.x · Inbound beyond the API
+### 0.30 · Inbound beyond the API (0.30.0 released 2026-11-29, before 1.0)
 Tollbooth becomes the gate for everything that comes in, not only API calls. An optional module, off
 by default; design in [switchyard/docs/design/tollbooth-inbound.md](https://github.com/sevj/switchyard/blob/main/docs/design/tollbooth-inbound.md).
-- [ ] Sources and receptions: raw content kept, states (handled, failed, quarantined, duplicate, rejected), retention
-- [ ] Webhooks: one endpoint per source, HMAC or Symfony Webhook request parsers, dedup, quick 2xx, async handling
-- [ ] Files through Flysystem: polling a partner's SFTP or bucket, drop folders, stable files, fingerprints, archive
-- [ ] Expectations: "an event every 6 h", "a file every weekday by 8:00", credentials expiry
-- [ ] Handling by a host handler or a Fluxx workflow (reception as the cause), replay from the original
+- [x] Sources and receptions: raw content kept, states (handled, failed, quarantined, duplicate, rejected), retention per source
+- [x] Webhooks: one endpoint per source, HMAC (plain or timestamped) or a host verifier, IP allow list, dedup, quick 2xx, async handling
+- [x] Files through Flysystem: polling a partner's SFTP or bucket, stable files, fingerprints, move, delete or leave
+- [x] Mailboxes over IMAP: sender and subject filters, attachments as receptions, move, flag or delete
+- [x] Handling by a host handler, replay from the original
+- [x] Handling by a Fluxx workflow (reception as the cause)
+- [x] Expectations: "an event every 6 h", "a file every weekday by 8:00", credentials expiry, and a health check per source
+- [x] Inbound screens, health checks, signals for Flagman
+- [ ] The shared partner record (Switchyard kit page, Tollbooth's section)
 - [ ] Deferred outcomes through the contracts (delivery reports, acknowledgement files), for Signalbox
-- [ ] Inbound screens, health checks, signals for Flagman
-- [ ] Later: mailboxes (IMAP), content checks before handling
+- [ ] Symfony Webhook request parsers as a verification
+
+## After 1.0
+
+- [ ] Inbound: content checks before handling (CSV header, JSON schema), PGP decryption
 
 ## Later
 - [ ] HMAC request signatures and mTLS consumers

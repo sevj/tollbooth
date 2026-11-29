@@ -9,6 +9,7 @@ dashboard:
     requests: Requêtes
     consumers: Consommateurs
     changes: Changements
+    inbound: Entrant
     health: Santé
     openapi: Spécification OpenAPI
     configuration: Configuration
@@ -85,6 +86,162 @@ dashboard:
       throttling: '%count% × 429, de %consumers% qui atteignent leur quota'
       slow: p95 %p95%, en hausse de %increase% sur les 7 derniers jours
       open: Voir l'endpoint
+  inbound:
+    title: Entrant
+    crumb: entrant
+    summary: '{0}Aucune source|{1}1 source : ce que les partenaires envoient hors de l''API|]1,Inf[%count% sources : ce que les partenaires envoient hors de l''API'
+    all_receptions: Toutes les réceptions
+    sources: Sources
+    worst_first: les pires d'abord
+    no_source: Aucune source entrante n'est configurée (tollbooth.inbound.sources).
+    partner: 'partenaire %partner%'
+    days: jours
+    never: jamais
+    stat:
+      received: Reçus en 24 h
+      problems: Sources en souci
+      replay: À rejouer
+      rejected: Refusés en 24 h
+    col:
+      source: Source
+      channel: Canal
+      health: Santé
+      last: Dernière réception
+      received: Reçus
+      replay: À rejouer
+      rejected: Refusés
+      received_at: Reçu
+      state: État
+      item: Élément
+      size: Taille
+      note: Note
+      when: Quand
+      duration: Durée
+      by: Par
+      error: Erreur
+    channel:
+      webhook: webhook
+      files: fichiers
+      mailbox: boîte mail
+    state:
+      received: reçu
+      handled: traité
+      failed: en échec
+      quarantined: en quarantaine
+      duplicate: doublon
+      rejected: refusé
+      replay: à rejouer
+    health:
+      ok: en bonne santé
+      warning: à surveiller
+      critical: à traiter
+    finding: &inbound_findings
+      ok: '%count% reçus ces dernières 24 h.'
+      unreadable: 'Les réceptions sont illisibles : %error%'
+      poll_failed: 'Le dernier relevé chez %partner% a échoué : %error%'
+      never_polled: 'Jamais relevé : tollbooth:inbound:poll est-il planifié ?'
+      not_polled: 'Pas relevé depuis %since% : tollbooth:inbound:poll est-il planifié ?'
+      access_expired: 'L''accès donné par %partner% a expiré le %date%.'
+      access_expires: '{1}L''accès donné par %partner% expire demain (%date%).|]1,Inf[L''accès donné par %partner% expire dans %count% jours (%date%).'
+      rejected: '%count% envois refusés la dernière heure : %partner% a-t-il changé son secret ?'
+      to_replay: '{1}1 réception en échec ou en quarantaine ces dernières 24 h, à rejouer.|]1,Inf[%count% réceptions en échec ou en quarantaine ces dernières 24 h, à rejouer.'
+      expect:
+        none: '%count% reçus ces dernières 24 h.'
+        every:
+          never: 'Rien reçu de %partner% pour l''instant ; un envoi est attendu toutes les %every%.'
+          on_time: 'Dernier envoi il y a %age% ; un envoi est attendu toutes les %every%.'
+          late: 'Rien reçu de %partner% depuis %age% ; un envoi est attendu toutes les %every%.'
+        schedule:
+          on_time: 'Reçu pour %due% ; prochain attendu avant %next%.'
+          missed: 'Rien reçu de %partner% pour %due% (%late% de retard).'
+    signal:
+      failed: Une réception a échoué
+      quarantined: Une réception est en quarantaine
+      partner: Partenaire
+    health_title: Santé
+    configuration: Configuration
+    no_secret: les secrets ne sont pas affichés
+    cfg:
+      path: Chemin
+      verify: Vérification
+      event_id: Id d'événement
+      storage: Stockage
+      pattern: Motif
+      stable_for: Stable depuis
+      folder: Dossier
+      from: Expéditeurs
+      subject: Sujet
+      attachments: Pièces jointes
+      whole_mail: le mail entier
+      after: Ensuite
+      poll: Relevé toutes les
+      handling: Traité par
+      expect: Attendu
+      every: 'au moins un toutes les %span%'
+      retention: Conservation
+      retention_days: 'contenu %content% jours, réceptions %receptions% jours'
+      access: Accès valable jusqu'au
+    after:
+      move: 'déplacé dans %folder%'
+      delete: supprimé
+      leave: laissé en place
+      flag: marqué comme lu
+    last_poll: 'dernier relevé : %found% trouvés, %received% gardés,'
+    poll_now: Relever maintenant
+    polled:
+      done: '{0}Relevé : rien de nouveau.|{1}Relevé : 1 nouvelle réception.|]1,Inf[Relevé : %count% nouvelles réceptions.'
+      skipped: Un autre relevé de cette source est en cours.
+      failed: Le relevé a échoué ; voir la santé de la source.
+    recent: Réceptions récentes
+    last_day: '%count% ces dernières 24 h'
+    receptions: Réceptions
+    receptions_sub: '{0}Aucune|{1}La dernière|]1,Inf[Les %count% dernières'
+    log: Journal
+    all_sources: Toutes les sources
+    all_states: Tous les états
+    filter: Filtrer
+    no_reception: Rien reçu pour l'instant.
+    started: a lancé un workflow
+    received_at: 'reçu le %date%'
+    download: Télécharger
+    replay: Rejouer
+    cancel: Annuler
+    confirm_replay: Traiter à nouveau cette réception ?
+    confirm_replay_text: 'Son original conservé repart vers le traitement de %source%.'
+    confirm_replay_handled: 'Elle a déjà été traitée : %source% va la traiter une deuxième fois, ce qui peut dupliquer ce qu''elle a fait.'
+    confirm_replay_ack: Je comprends qu'elle sera traitée deux fois
+    replayed: 'Rejouée : la réception est maintenant %state%.'
+    reception: Réception
+    external_id: Id chez le partenaire
+    fingerprint: Empreinte
+    verification: Vérification
+    duplicate_of: Identique à
+    handled_at: Traitée le
+    content: Contenu
+    pruned: supprimé par la conservation
+    started_title: Ce qu'elle a lancé
+    attempts: Tentatives
+    no_attempt: Pas encore traitée.
+    replay_by: 'rejouée par %who%'
+    automatic: automatique
+    truncated: les 64 premiers Kio
+    content_operators: Le contenu n'est affiché qu'aux opérateurs.
+    headers: En-têtes
+    preview:
+      binary: Contenu binaire, pas d'aperçu. Téléchargez-le pour le lire.
+      missing: Le contenu est introuvable dans le stockage entrant.
+    meta:
+      name: Nom
+      path: Chemin
+      size: Taille à l'arrivée
+      modified_at: Modifié chez le partenaire
+      from: De
+      subject: Sujet
+      message_id: Message-ID
+      date: Envoyé
+      folder: Dossier
+      method: Méthode
+      ip: Adresse
   ago:
     now: à l'instant
     minutes: 'il y a %count% min'
@@ -333,12 +490,14 @@ dashboard:
     ready: 503 seulement si critique
     token: le détail n'est montré qu'à une sonde qui envoie le jeton
     label:
+      inbound: 'Entrant · %source%'
       metadata: Métadonnées des endpoints
       monitoring: Suivi des appels
       rate_limit_storage: Stockage des limites
       plan_storage: Plans de limitation
       api_key_storage: Stockage des clés d'API
     detail:
+      inbound: *inbound_findings
       failed: 'La vérification a échoué avec %exception%.'
       metadata:
         empty: Aucun endpoint n'est déclaré, ou le conteneur a été construit avant eux.

@@ -324,4 +324,12 @@ a.epl:hover{background:var(--sy-row-hover);color:var(--sy-text-strong)}
 .epl .sort{color:inherit}
 .epl .sort.on{color:var(--sy-text)}
 .epl .sort:hover{color:var(--sy-accent)}
+.inbound-pad{padding:14px 20px}
+.inbound-findings .bad{color:var(--sy-bad)}
+.inbound-findings .warn{color:var(--sy-amber,var(--sy-warn))}
+.inbound-content{margin:0;padding:14px 20px;max-height:520px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-family:var(--sy-mono);font-size:12px}
+a.sy-stat{color:inherit;text-decoration:none}
+a.sy-stat:hover .v{color:var(--sy-accent)}
+.inbound-findings{font-family:inherit}
+.inbound-channel{white-space:nowrap}
 }

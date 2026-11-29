@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tollbooth\Inbound;
+
+enum ReceptionState: string
+{
+    case Received = 'received';
+    case Handled = 'handled';
+    case Failed = 'failed';
+    case Quarantined = 'quarantined';
+    case Duplicate = 'duplicate';
+    case Rejected = 'rejected';
+
+    public function canReplay(): bool
+    {
+        return \in_array($this, [self::Failed, self::Quarantined, self::Handled], true);
+    }
+}

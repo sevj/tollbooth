@@ -8,6 +8,74 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-11-29
+
+The inbound module: what partners send outside your APIs. It is off by default; nothing changes for an
+application that does not enable it. Read `docs/inbound.md`.
+
+### Added
+- An optional **inbound** module (`tollbooth.inbound`, off by default) for what partners send outside
+  your APIs. Each source is declared in configuration; each item it receives becomes a *reception*
+  with its raw content kept in a Flysystem storage (a local folder by default) and its state:
+  received, handled, failed, quarantined, duplicate or rejected.
+- Webhook sources: one route per source (`path`), outside the API groups. The request is checked by
+  an HMAC signature (`plain` with an optional prefix such as `sha256=`, or `timestamped` like Stripe's
+  `t=…,v1=…` with a tolerance), by a host `InboundVerifierInterface`, and by an optional IP allow list.
+  Refused requests are kept as `rejected` receptions without their body and answer 401 or 403; bodies
+  over `max_body_size` answer 413. A delivery already received (same `event_id`, read from a JSON path
+  or a header, or same content) answers 200 and is not handled again; a new one answers 202.
+- Receptions are handled by the source's `handler`, a service implementing `InboundHandlerInterface`,
+  on Messenger when the host routes `Tollbooth\Inbound\Messenger\HandleReception` to a transport, right
+  away otherwise. Throwing `UnreadableReception` quarantines the reception; any other exception marks it
+  failed. Every attempt is recorded.
+- Files sources (`channel: files`): Tollbooth reads a partner's files from any Flysystem storage you
+  declare (an SFTP server, an S3 bucket, a local folder), in `path`, matching `pattern`. A file changed
+  less than `stable_for` ago is still being written and waits for the next poll. Each file is streamed
+  into the inbound storage, never loaded in memory, then moved (`after: { move_to: /archive }`),
+  deleted, or left in place, where it is known by its path, size and date and read again only when it
+  changes. The same content sent again under another name is a duplicate. One poll at a time per source
+  (Symfony Lock).
+- Mailbox sources (`channel: mailbox`): Tollbooth reads an IMAP folder (`mailbox: { dsn:
+  'imaps://user:password@host:993', folder: INBOX }`) with its own small IMAP client, so no PHP
+  extension and no extra library. Mails can be filtered on the sender (`from: ['*@supplier.example']`,
+  a weak check since senders can be forged) and the subject (`subject: '/price list/i'`). With
+  `attachments: '*.csv'` each matching attachment becomes a reception, so the handler gets the CSV
+  itself; without it each whole mail does (`message/rfc822`). Mails are then moved to a folder (created
+  when missing; copy and delete on servers without MOVE), flagged as seen (`after: flag`, then only
+  unseen mails are read), deleted, or left and known by their `Message-ID`. `MailMessage::parse()` gives
+  handlers the headers, text and attachments of a kept mail.
+- `tollbooth:inbound:poll [source] [--limit=100]` reads the polled sources and records each poll
+  (found, received, error) for the health checks. With switchyard-contracts installed, each polled
+  source is a recurring task on its own `poll_every` (5 minutes by default), and the nightly prune too,
+  so Headway runs them and shows their history.
+- A source can start a Fluxx workflow instead of a handler (`workflow: carrier_orders_import`), through the
+  switchyard-contracts schedulable targets: the run's cause is the reception (`tollbooth:reception:<id>`)
+  and its `reception` parameter the id, which the workflow reads with the public `Receptions` service
+  (`get()` and `content()`). The reception records the run it started. Fluxx is never required: without
+  it, only handlers are available.
+- Expectations per source: `expect: { every: 6 hours }`, or `expect: { schedule: '0 8 * * 1-5', grace: 30 minutes,
+  timezone: Europe/Paris }` for a file due by 8:00 on weekdays (needs `dragonmantank/cron-expression`), and
+  `credentials_expire_at` for the access a partner gave us. Each source gets a health check, `inbound.<source>`:
+  missed expectation, failed or stale polls, expiring access, a burst of refused deliveries, receptions to
+  replay. Through switchyard-kit they show on the suite's health page, where Flagman can alert on them.
+- Inbound screens in the dashboard (`Inbound` in the menu, with the count of sources that need a look):
+  the sources, worst first, with their health, last reception and last day; a source's page with its
+  configuration (no secret), its recent receptions and **Poll now**; the reception log filtered by
+  source and state; a reception's page with its metadata, verification, attempts, what it started
+  (the Fluxx runs, through the suite's resolvers), its headers, a preview of its content (JSON indented,
+  CSV as a table) and its download, and **Replay**, confirmed in the suite's dialog, with a strong
+  confirmation for a reception already handled. Contents, replay and polls need the operator level.
+  Every text is translated (en, fr), health findings included.
+- `tollbooth:reception:<id>` references resolve to the reception's page, so a Fluxx run a webhook, file or
+  mail started links back to it.
+- Flagman signals: `tollbooth.inbound.failed` and `tollbooth.inbound.quarantined`, one event per
+  reception, with its source, partner and channel as attributes.
+- Commands: `tollbooth:inbound:setup` creates the tables (`--dump-sql` for a migration),
+  `tollbooth:inbound:replay <id>` handles a failed, quarantined or handled reception again from its kept
+  original, `tollbooth:inbound:prune` deletes contents and receptions past their retention
+  (`retention: { content: 30 days, receptions: 90 days }`, overridable per source).
+- Requires `doctrine/dbal` and `league/flysystem` when the module is enabled (both suggested).
+
 ## [0.29.1] - 2026-11-28
 
 ### Fixed

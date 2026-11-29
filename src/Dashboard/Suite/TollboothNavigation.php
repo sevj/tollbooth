@@ -10,6 +10,7 @@ use Switchyard\Kit\Navigation\NavSection;
 use Switchyard\Kit\Navigation\Tone;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Tollbooth\Dashboard\DashboardRouteProvider as Routes;
+use Tollbooth\Dashboard\Inbound\InboundBoard;
 use Tollbooth\Dashboard\Shell;
 
 /**
@@ -29,9 +30,10 @@ final readonly class TollboothNavigation implements NavigationProviderInterface
         'health' => '<path d="M1.5 8.5h3l1.5-4 3 7.5 1.5-3.5h4"></path>',
         'configuration' => '<path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"></path><circle cx="10.5" cy="4.5" r="1.5"></circle><circle cx="5.5" cy="11.5" r="1.5"></circle>',
         'openapi' => '<path d="M5 4 1.5 8 5 12M11 4l3.5 4-3.5 4M9.5 2.5l-3 11"></path>',
+        'inbound' => '<path d="M1.5 9.5v4h13v-4M8 1.5v8M4.5 6 8 9.5 11.5 6"></path>',
     ];
 
-    public function __construct(private Shell $shell, private RequestStack $requests)
+    public function __construct(private Shell $shell, private RequestStack $requests, private ?InboundBoard $inbound = null)
     {
     }
 
@@ -71,6 +73,7 @@ final readonly class TollboothNavigation implements NavigationProviderInterface
                 $item('requests', Routes::REQUESTS, [Routes::REQUESTS], visible: $menu['requests']),
                 $item('consumers', Routes::CONSUMERS, [Routes::CONSUMERS, Routes::CONSUMER, Routes::KEY_NEW, Routes::KEY_ROTATE, Routes::KEY_PLAN, Routes::KEY_REVOKE]),
                 $item('changes', Routes::CHANGES, [Routes::CHANGES], ($menu['changes'] ?? 0) > 0 ? $menu['changes'] : null, Tone::Bad, null !== $menu['changes']),
+                ...(null === $this->inbound ? [] : [$item('inbound', Routes::INBOUND, [Routes::INBOUND, Routes::INBOUND_SOURCE, Routes::INBOUND_POLL, Routes::INBOUND_RECEPTIONS, Routes::INBOUND_RECEPTION, Routes::INBOUND_REPLAY], ($problems = $this->problems()) > 0 ? $problems : null, Tone::Bad)]),
             ]),
             new NavSection([
                 $item('health', Routes::HEALTH, [Routes::HEALTH], visible: $menu['health']),
@@ -78,5 +81,14 @@ final readonly class TollboothNavigation implements NavigationProviderInterface
                 ...(null === $menu['docs'] ? [] : [$item('openapi', $menu['docs'], [])]),
             ]),
         ];
+    }
+
+    private function problems(): int
+    {
+        try {
+            return $this->inbound?->problems() ?? 0;
+        } catch (\Throwable) {
+            return 0;
+        }
     }
 }

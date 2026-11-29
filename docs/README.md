@@ -25,6 +25,7 @@ If you are a coding agent integrating Tollbooth into an application, start with 
 | [OpenAPI](openapi.md) | The generated documents and UI, how schemas are derived, export |
 | [Contract changes](contract-changes.md) | Snapshots, the diff and its classification, impact, deprecation |
 | [Dashboard](dashboard.md) | Every screen of the operator dashboard, what each needs, securing it |
+| [Inbound](inbound.md) | Webhooks, files and mails partners send outside your APIs: sources, receptions, handlers, replay, polling |
 
 ## Guides
 

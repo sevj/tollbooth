@@ -1,0 +1,60 @@
+{% extends '@TollboothDashboard/layout.html.twig' %}
+{% trans_default_domain 'tollbooth' %}
+{% import '@TollboothDashboard/_inbound.html.twig' as inbound %}
+
+{% set group = shell.group %}
+
+{% block title %}{{ 'dashboard.inbound.title'|trans }}{% endblock %}
+
+{% block crumbs %}<span class="here">{{ 'dashboard.inbound.crumb'|trans }}</span>{% endblock %}
+
+{% block body %}
+<div class="sy-head">
+<div>
+<h1>{{ 'dashboard.inbound.title'|trans }}</h1>
+<div class="sub">{{ 'dashboard.inbound.summary'|trans({'%count%': rows|length}) }}</div>
+</div>
+<div class="sy-actions"><a class="sy-btn" href="{{ path('tollbooth_dashboard_inbound_receptions', {group: group}) }}">{{ 'dashboard.inbound.all_receptions'|trans }}</a></div>
+</div>
+
+<div class="sy-stats">
+<div class="sy-stat"><div class="sy-th">{{ 'dashboard.inbound.stat.received'|trans }}</div><div class="v">{{ totals.received|sy_number }}</div></div>
+<div class="sy-stat"><div class="sy-th">{{ 'dashboard.inbound.stat.problems'|trans }}</div><div class="v{% if totals.problems > 0 %} bad{% endif %}">{{ totals.problems }}</div></div>
+<a class="sy-stat" href="{{ path('tollbooth_dashboard_inbound_receptions', {group: group, state: 'replay'}) }}"><div class="sy-th">{{ 'dashboard.inbound.stat.replay'|trans }}</div><div class="v{% if totals.replay > 0 %} warning{% endif %}">{{ totals.replay|sy_number }}</div></a>
+<a class="sy-stat" href="{{ path('tollbooth_dashboard_inbound_receptions', {group: group, state: 'rejected'}) }}"><div class="sy-th">{{ 'dashboard.inbound.stat.rejected'|trans }}</div><div class="v">{{ totals.rejected|sy_number }}</div></a>
+</div>
+
+<section class="sy-panel" aria-labelledby="sources-title">
+<div class="sy-ph"><h2 id="sources-title">{{ 'dashboard.inbound.sources'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.worst_first'|trans }}</span></div>
+{% if rows is empty %}
+<div class="sy-empty">{{ 'dashboard.inbound.no_source'|trans }}</div>
+{% else %}
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(180px, 1.2fr) 130px minmax(300px, 2.6fr) 120px 90px 90px 90px; --min: 1000px">
+<div class="sy-tr head" role="row">
+<span role="columnheader">{{ 'dashboard.inbound.col.source'|trans }}</span>
+<span role="columnheader">{{ 'dashboard.inbound.col.channel'|trans }}</span>
+<span role="columnheader">{{ 'dashboard.inbound.col.health'|trans }}</span>
+<span role="columnheader">{{ 'dashboard.inbound.col.last'|trans }}</span>
+<span role="columnheader" class="r">{{ 'dashboard.inbound.col.received'|trans }}</span>
+<span role="columnheader" class="r">{{ 'dashboard.inbound.col.replay'|trans }}</span>
+<span role="columnheader" class="r">{{ 'dashboard.inbound.col.rejected'|trans }}</span>
+</div>
+{% for row in rows %}
+{% set status = row.health.status.value %}
+<div class="sy-tr{% if status == 'critical' %} bad{% elseif status == 'warning' %} warn{% endif %}" role="row" data-search-text="{{ row.source.name }} {{ row.source.partner }}">
+<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'dashboard.inbound.col.source'|trans }}</span><a class="strong" href="{{ path('tollbooth_dashboard_inbound_source', {group: group, source: row.source.name}) }}">{{ row.source.name }}</a><small class="sy-mu">{{ 'dashboard.inbound.partner'|trans({'%partner%': row.source.partner}) }}</small></span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.col.channel'|trans }}</span>{{ inbound.channel(row.source.channel.value) }}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.col.health'|trans }}</span>{{ inbound.health(status) }} {{ inbound.findings(row.findings) }}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.col.last'|trans }}</span>{{ inbound.ago(row.last) }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.inbound.col.received'|trans }}</span>{{ row.received|sy_number }}</span>
+{% set replay = (row.counts.failed ?? 0) + (row.counts.quarantined ?? 0) %}
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.inbound.col.replay'|trans }}</span>{% if replay > 0 %}<a href="{{ path('tollbooth_dashboard_inbound_receptions', {group: group, source: row.source.name, state: 'replay'}) }}">{{ replay|sy_number }}</a>{% else %}<span class="sy-mu">0</span>{% endif %}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.inbound.col.rejected'|trans }}</span>{{ (row.counts.rejected ?? 0)|sy_number }}</span>
+</div>
+{% endfor %}
+</div>
+</div>
+{% endif %}
+</section>
+{% endblock %}

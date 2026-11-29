@@ -508,7 +508,8 @@ The public API is the contract host applications and API clients rely on:
 - the monitoring tables: a change to their schema is announced with the SQL to run;
 - the documentation routes (`<docs.path>/docs/{group}`, `<docs.path>/openapi/{group}.json`); the content of the OpenAPI documents follows the endpoints and is not itself versioned;
 - the dashboard routes (`<dashboard.path>`, `<dashboard.path>/map/{group}`, `<dashboard.path>/endpoints/{group}`, `<dashboard.path>/endpoints/{group}/{name}`, `<dashboard.path>/models/{group}/{model}`, `<dashboard.path>/requests/{group}`, `<dashboard.path>/consumers/{group}`, `<dashboard.path>/changes/{group}`, `<dashboard.path>/status/{group}` and `<dashboard.path>/configuration/{group}`); what the pages show and how they look is not versioned;
-- the HTTP contract: status codes, envelopes, field name cases, authentication headers and challenges, rate limit headers and the `limiters` list, and the problem details shape.
+- the HTTP contract: status codes, envelopes, field name cases, authentication headers and challenges, rate limit headers and the `limiters` list, and the problem details shape;
+- inbound: the interfaces `Tollbooth\Inbound\InboundHandlerInterface` and `Webhook\InboundVerifierInterface`, the exception `UnreadableReception`, the value objects `Reception`, `ReceptionContent`, `Mail\MailMessage` and `Mail\MailAttachment`, the enums `Channel` and `ReceptionState`, the message class `Messenger\HandleReception` (its name, for routing), the commands `tollbooth:inbound:setup`, `poll`, `replay` and `prune`, the inbound tables, and what webhook senders receive (202, 200 on a duplicate, 401, 403, 413).
 
 Anything else is internal and may change in any release.
 

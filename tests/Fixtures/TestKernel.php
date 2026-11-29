@@ -6,6 +6,8 @@ namespace Tollbooth\Tests\Fixtures;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use League\Flysystem\Filesystem;
+use League\Flysystem\Local\LocalFilesystemAdapter;
 use Psr\Log\NullLogger;
 use Switchyard\Kit\SwitchyardKitBundle;
 use Switchyard\Ui\SwitchyardUiBundle;
@@ -14,15 +16,22 @@ use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\SecurityBundle\SecurityBundle;
 use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Tollbooth\Inbound\Mail\MailboxConnectorInterface;
 use Tollbooth\Tests\Fixtures\Correlation\FakeWorkflows;
+use Tollbooth\Tests\Fixtures\Inbound\FakeMailboxConnector;
+use Tollbooth\Tests\Fixtures\Inbound\FakeWorkflowTargets;
+use Tollbooth\Tests\Fixtures\Inbound\RecordingHandler;
 use Tollbooth\TollboothBundle;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
-final class TestKernel extends Kernel
+final class TestKernel extends Kernel implements CompilerPassInterface
 {
     use MicroKernelTrait;
 
@@ -70,7 +79,7 @@ final class TestKernel extends Kernel
         if (\in_array($this->environment, ['auth', 'roles'], true)) {
             yield new SecurityBundle();
         }
-        if (\in_array($this->environment, ['test', 'monitoring', 'roles'], true)) {
+        if (\in_array($this->environment, ['test', 'monitoring', 'roles', 'inbound'], true)) {
             yield new TwigBundle();
             yield new SwitchyardUiBundle();
             yield new SwitchyardKitBundle();
@@ -156,6 +165,78 @@ final class TestKernel extends Kernel
                 'health' => ['token' => 'probe-secret'],
             ],
             'roles' => ['path_prefix' => '/api', 'auth' => $open, 'dashboard' => ['access' => 'roles']],
+            'inbound' => [
+                'path_prefix' => '/api',
+                'auth' => $open,
+                'inbound' => [
+                    'enabled' => true,
+                    'connection' => 'tollbooth.test_connection',
+                    'local_directory' => self::inboundDirectory(),
+                    'sources' => [
+                        'carrier' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/carrier',
+                            'verify' => ['type' => 'hmac', 'header' => 'X-Signature', 'secret' => 'carrier-secret', 'prefix' => 'sha256='],
+                            'event_id' => 'id',
+                            'expect' => ['every' => '6 hours'],
+                            'handler' => RecordingHandler::class,
+                        ],
+                        'payments' => [
+                            'channel' => 'webhook',
+                            'partner' => 'bank',
+                            'path' => '/hooks/payments',
+                            'verify' => ['type' => 'hmac', 'header' => 'Pay-Signature', 'secret' => 'pay-secret', 'scheme' => 'timestamped', 'tolerance' => 300, 'allowed_ips' => ['127.0.0.0/8']],
+                            'event_id' => 'header:X-Event-Id',
+                            'max_body_size' => 64,
+                            'handler' => RecordingHandler::class,
+                            'retention' => ['content' => '1 day'],
+                        ],
+                        'warehouse' => [
+                            'channel' => 'files',
+                            'storage' => 'tollbooth.test_partner_storage',
+                            'path' => '/out',
+                            'pattern' => 'orders_*.csv',
+                            'after' => ['move_to' => '/archive'],
+                            'expect' => ['schedule' => '0 8 * * 1-5', 'grace' => '30 minutes', 'timezone' => 'Europe/Paris'],
+                            'credentials_expire_at' => '2026-12-05',
+                            'handler' => RecordingHandler::class,
+                        ],
+                        'catalog' => [
+                            'channel' => 'files',
+                            'storage' => 'tollbooth.test_partner_storage',
+                            'path' => '/catalog',
+                            'stable_for' => '5 minutes',
+                            'handler' => RecordingHandler::class,
+                        ],
+                        'prices' => [
+                            'channel' => 'mailbox',
+                            'partner' => 'supplier',
+                            'mailbox' => 'imaps://prices%40us.test:secret@imap.test',
+                            'from' => ['*@supplier.example'],
+                            'subject' => '/price list/i',
+                            'attachments' => '*.csv',
+                            'after' => ['move_to' => 'Processed'],
+                            'handler' => RecordingHandler::class,
+                        ],
+                        'orders' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/orders',
+                            'workflow' => 'orders_import',
+                        ],
+                        'unknown_workflow' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/nowhere',
+                            'workflow' => 'not_installed',
+                        ],
+                        'support' => [
+                            'channel' => 'mailbox',
+                            'mailbox' => ['dsn' => 'imaps://support:secret@imap.test', 'folder' => 'Support'],
+                            'after' => 'flag',
+                            'handler' => RecordingHandler::class,
+                        ],
+                    ],
+                ],
+            ],
             default => ['path_prefix' => '/api', 'auth' => $open, 'changes' => ['directory' => self::contractDirectory()]],
         });
 
@@ -194,6 +275,18 @@ final class TestKernel extends Kernel
             $services->load('Tollbooth\\Tests\\Fixtures\\Limited\\', __DIR__.'/Limited/');
             $services->set('clock', MockClock::class)->args([self::NOW, 'UTC'])->public();
         }
+        if ('inbound' === $this->environment) {
+            $services->set(RecordingHandler::class)->public();
+            $services->set(FakeWorkflowTargets::class)->tag('switchyard.schedulable_target_provider');
+            $services->set('tollbooth.test_partner_storage', Filesystem::class)
+                ->args([inline_service(LocalFilesystemAdapter::class)->args([self::partnerDirectory()])])
+                ->public();
+            $services->set('clock', MockClock::class)->args([self::NOW, 'UTC'])->public();
+            $services->set('tollbooth.test_connection', Connection::class)
+                ->factory([DriverManager::class, 'getConnection'])
+                ->args([['driver' => 'pdo_sqlite', 'path' => self::inboundDatabase()]])
+                ->public();
+        }
         if ('monitoring' === $this->environment) {
             $services->load('Tollbooth\\Tests\\Fixtures\\Health\\', __DIR__.'/Health/');
             $services->set(FakeWorkflows::class)
@@ -209,9 +302,24 @@ final class TestKernel extends Kernel
         }
     }
 
+    public static function partnerDirectory(): string
+    {
+        return sys_get_temp_dir().'/tollbooth-tests/partner';
+    }
+
+    public static function inboundDirectory(): string
+    {
+        return sys_get_temp_dir().'/tollbooth-tests/inbound';
+    }
+
     public static function contractDirectory(): string
     {
         return sys_get_temp_dir().'/tollbooth-tests/contract';
+    }
+
+    public static function inboundDatabase(): string
+    {
+        return sys_get_temp_dir().'/tollbooth-tests/inbound.sqlite';
     }
 
     public static function monitoringDatabase(): string
@@ -219,10 +327,18 @@ final class TestKernel extends Kernel
         return sys_get_temp_dir().'/tollbooth-tests/monitoring.sqlite';
     }
 
+    public function process(ContainerBuilder $container): void
+    {
+        if ('inbound' === $this->environment) {
+            $container->register(FakeMailboxConnector::class, FakeMailboxConnector::class);
+            $container->setAlias(MailboxConnectorInterface::class, FakeMailboxConnector::class);
+        }
+    }
+
     protected function configureRoutes(RoutingConfigurator $routes): void
     {
         $routes->import('.', 'tollbooth');
-        if (\in_array($this->environment, ['test', 'monitoring', 'roles'], true)) {
+        if (\in_array($this->environment, ['test', 'monitoring', 'roles', 'inbound'], true)) {
             $routes->import('.', 'switchyard');
         }
     }
