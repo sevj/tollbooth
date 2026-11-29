@@ -1,6 +1,7 @@
 dashboard:
   environment: Kernel environment
   nav:
+    home: Home
     apis: APIs
     label: Dashboard
     consumers: Consumers
@@ -45,6 +46,25 @@ dashboard:
       on_endpoints: '{1}on 1 endpoint of %total%|]1,Inf[on %count% endpoints of %total%'
       entries: Settings
       defaults: This API runs on the defaults of tollbooth.yaml.
+  home:
+    title: Home
+    crumb: home
+    summary: '%apis% API · %endpoints% endpoints · %sources% inbound sources · %keys% keys'
+    todo: To handle
+    worst_first: worst first
+    nothing: Nothing needs anyone right now.
+    open: open
+    all: all
+    apis: APIs
+    calls: '{0}no call|{1}1 call|]1,Inf[%count% calls'
+    err: errors
+    consumers: Busiest consumers
+    kpi:
+      calls: API calls · 24h
+      errors: API errors · 24h
+      received: Receptions · 24h
+      refused: Refused · 24h
+      keys: API keys
   search:
     label: Search
     placeholder: Search endpoints, models, consumers

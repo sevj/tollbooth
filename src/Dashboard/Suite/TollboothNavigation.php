@@ -20,6 +20,7 @@ final readonly class TollboothNavigation implements NavigationProviderInterface
     private const string ICON = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">%s</svg>';
 
     private const array ICONS = [
+        'home' => '<path d="M2 7.5 8 2.5l6 5M3.5 6.5v7h9v-7M6.5 13.5v-4h3v4"></path>',
         'apis' => '<path d="M2 3.5h12M2 8h12M2 12.5h12"></path><circle cx="4.5" cy="3.5" r="1"></circle><circle cx="4.5" cy="8" r="1"></circle><circle cx="4.5" cy="12.5" r="1"></circle>',
         'map' => '<rect x="1.5" y="1.5" width="5" height="5"></rect><rect x="9.5" y="1.5" width="5" height="5"></rect><rect x="1.5" y="9.5" width="5" height="5"></rect><path d="M6.5 4h3M4 6.5v3"></path>',
         'endpoints' => '<path d="M1.5 3h2M6 3h8.5M1.5 8h2M6 8h8.5M1.5 13h2M6 13h8.5"></path>',
@@ -59,6 +60,7 @@ final readonly class TollboothNavigation implements NavigationProviderInterface
 
         return [
             new NavSection([
+                $item('home', Routes::HOME, [Routes::HOME]),
                 $item('apis', Routes::APIS, Routes::API_SCREENS, $breaking > 0 ? $breaking : null, Tone::Bad, $this->shell->apis() > 0),
                 $item('consumers', Routes::CONSUMERS, [Routes::CONSUMERS, Routes::CONSUMER, Routes::KEY_NEW, Routes::KEY_ROTATE, Routes::KEY_PLAN, Routes::KEY_REVOKE]),
                 ...(null === $this->inbound ? [] : [$item('inbound', Routes::INBOUND, [Routes::INBOUND, Routes::INBOUND_SOURCE, Routes::INBOUND_POLL, Routes::INBOUND_RECEPTIONS, Routes::INBOUND_RECEPTION, Routes::INBOUND_REPLAY], ($problems = $this->problems()) > 0 ? $problems : null, Tone::Bad)]),

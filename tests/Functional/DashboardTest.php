@@ -22,11 +22,17 @@ final class DashboardTest extends FunctionalTestCase
 {
     private const int NOW = 1795615325;
 
-    public function testTheHomePageOpensTheApisAndASingleApiOpensStraightOnItsMap(): void
+    public function testTheHomePageIsTheEntryPointAndOnlyLinks(): void
     {
         $client = self::createClient();
-        $client->request('GET', '/switchyard/tollbooth');
-        self::assertResponseRedirects('/switchyard/tollbooth/apis');
+        $client->request('GET', '/switchyard/tollbooth', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertResponseIsSuccessful();
+        $html = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('<a class="sy-nav on" href="/switchyard/tollbooth" aria-current="page">', $html);
+        self::assertStringContainsString('To handle', $html);
+        self::assertStringContainsString('data-refresh-region="home"', $html);
+        self::assertStringContainsString('href="/switchyard/tollbooth/apis/default/map"', $html);
+        self::assertStringNotContainsString('<form', $html, 'Nothing is done from the home page.');
 
         $client->request('GET', '/switchyard/tollbooth/apis');
         self::assertResponseRedirects('/switchyard/tollbooth/apis/default/map');

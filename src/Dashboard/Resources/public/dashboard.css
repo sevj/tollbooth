@@ -341,3 +341,21 @@ a.sy-stat:hover .v{color:var(--sy-accent)}
 .api-tabs .n { font: 11px var(--sy-mono); color: var(--sy-faint); }
 .api-tabs .n.bad { color: var(--sy-bad); }
 }
+
+/* Home page: what needs someone, then lists that only link to the screens. */
+@layer tollbooth {
+.home-todo, .home-list { list-style: none; margin: 0; padding: 0; }
+.home-todo li { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--sy-line-soft); font: 12px var(--sy-mono); color: var(--sy-text-soft); }
+.home-todo li:last-child { border-bottom: 0; }
+.home-todo li.bad { background: var(--sy-row-bad); }
+.home-todo li.warning { background: var(--sy-row-warn); }
+.home-todo .what { flex: 1; min-width: 0; }
+.home-todo strong, .home-list strong { color: var(--sy-text-strong); font-weight: 500; }
+.home-todo .go { white-space: nowrap; color: var(--sy-accent-soft, var(--sy-accent)); }
+.home-list a { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--sy-line-soft); font: 12px var(--sy-mono); color: var(--sy-text-soft); text-decoration: none; }
+.home-list li:last-child a { border-bottom: 0; }
+.home-list a:hover { background: var(--sy-row-hover); }
+.home-list span { display: flex; flex-direction: column; gap: 3px; }
+.home-list .r { text-align: right; align-items: flex-end; }
+.home-list small.bad { color: var(--sy-bad); }
+}

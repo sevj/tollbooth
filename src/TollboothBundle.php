@@ -1033,7 +1033,18 @@ final class TollboothBundle extends AbstractBundle
         }
 
         $services->set(HomeController::class)
-            ->args([service(GroupCatalog::class), service('router')])
+            ->args([
+                service(GroupCatalog::class),
+                service(Shell::class),
+                service('twig'),
+                service('router'),
+                service('translator'),
+                service(ConsumerDirectory::class)->nullOnInvalid(),
+                service(TrafficReader::class)->nullOnInvalid(),
+                service(InboundBoard::class)->nullOnInvalid(),
+                service(TollboothSummaryProvider::class)->nullOnInvalid(),
+                service('clock')->nullOnInvalid(),
+            ])
             ->public()
             ->tag('controller.service_arguments');
         $services->set(ApisController::class)

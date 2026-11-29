@@ -9,6 +9,10 @@ of `README.md` for the definition of the public API.
 ## [Unreleased]
 
 ### Added
+- A home page, now the dashboard's entry point (`<path>`) and the first item of its menu: what needs someone
+  (inbound sources in trouble, breaking changes, failing endpoints, keys about to expire), the figures of
+  the last 24 hours, the APIs, the busiest consumers and the inbound sources. It refreshes itself (live
+  indicator) and only links to the screens: nothing is done from it. `<path>/apis` stays the list of APIs.
 - Pull sources: with `pull: true` (also on `#[Webhook]`), a source's receptions wait to be read in
   batches by a workflow step instead of being handled one by one. With switchyard-contracts ^1.4,
   `ReceptionFeed` implements `ReceptionFeedInterface` (tag `switchyard.reception_feed`): claim with a

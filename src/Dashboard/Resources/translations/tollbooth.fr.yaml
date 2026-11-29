@@ -1,6 +1,7 @@
 dashboard:
   environment: Environnement du kernel
   nav:
+    home: Accueil
     apis: API
     label: Tableau de bord
     consumers: Consommateurs
@@ -45,6 +46,25 @@ dashboard:
       on_endpoints: '{1}sur 1 endpoint sur %total%|]1,Inf[sur %count% endpoints sur %total%'
       entries: Réglages
       defaults: Cette API tourne avec les valeurs par défaut de tollbooth.yaml.
+  home:
+    title: Accueil
+    crumb: accueil
+    summary: '%apis% API · %endpoints% endpoints · %sources% sources entrantes · %keys% clés'
+    todo: À traiter
+    worst_first: le plus grave d'abord
+    nothing: Rien ne demande personne pour l'instant.
+    open: ouvrir
+    all: tout
+    apis: API
+    calls: '{0}aucun appel|{1}1 appel|]1,Inf[%count% appels'
+    err: d'erreurs
+    consumers: Consommateurs les plus actifs
+    kpi:
+      calls: Appels API · 24 h
+      errors: Erreurs API · 24 h
+      received: Réceptions · 24 h
+      refused: Refusées · 24 h
+      keys: Clés d'API
   search:
     label: Rechercher
     placeholder: Rechercher endpoints, modèles, consommateurs
