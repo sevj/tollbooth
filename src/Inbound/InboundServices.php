@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tollbooth\Inbound;
+
+use Doctrine\DBAL\Connection;
+use League\Flysystem\Filesystem;
+use League\Flysystem\Local\LocalFilesystemAdapter;
+use Symfony\Component\Console\Application;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Tollbooth\Core\Routing\RouteProviderInterface;
+use Tollbooth\Inbound\Command\PruneCommand;
+use Tollbooth\Inbound\Command\ReplayCommand;
+use Tollbooth\Inbound\Command\SetupCommand;
+use Tollbooth\Inbound\Doctrine\DoctrineReceptionStore;
+use Tollbooth\Inbound\Messenger\HandleReceptionHandler;
+use Tollbooth\Inbound\Storage\ContentStoreInterface;
+use Tollbooth\Inbound\Storage\FlysystemContentStore;
+use Tollbooth\Inbound\Webhook\WebhookController;
+use Tollbooth\Inbound\Webhook\WebhookRouteProvider;
+use Tollbooth\Inbound\Webhook\WebhookVerification;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service_locator;
+
+/**
+ * @internal
+ *
+ * @phpstan-import-type InboundConfig from InboundConfiguration
+ */
+final class InboundServices
+{
+    private const string LOCAL_FILESYSTEM = 'tollbooth.inbound.local_filesystem';
+
+    /**
+     * @param InboundConfig $config
+     */
+    public static function load(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
+    {
+        if (!class_exists(Connection::class)) {
+            throw new \LogicException('Tollbooth inbound stores its receptions with Doctrine DBAL. Run "composer require doctrine/dbal", or disable tollbooth.inbound.');
+        }
+        if (!interface_exists(\League\Flysystem\FilesystemOperator::class)) {
+            throw new \LogicException('Tollbooth inbound keeps raw contents with Flysystem. Run "composer require league/flysystem", or disable tollbooth.inbound.');
+        }
+
+        $services = $container->services();
+        $connection = $config['connection'];
+
+        $handlers = [];
+        $verifiers = [];
+        $webhooks = [];
+        foreach ($config['sources'] as $name => $source) {
+            if (null !== $source['handler']) {
+                $handlers[$source['handler']] = service($source['handler']);
+            }
+            if (null !== $source['verify']['service']) {
+                $verifiers[$source['verify']['service']] = service($source['verify']['service']);
+            }
+            if ('webhook' === $source['channel'] && null !== $source['path']) {
+                $webhooks[$name] = $source['path'];
+            }
+        }
+        $container->parameters()->set(WebhookRouteProvider::PATHS_PARAMETER, $webhooks);
+
+        $services->set(SourceRegistry::class)
+            ->args([$config['sources'], $config['retention']['content'], $config['retention']['receptions']]);
+
+        $services->set(DoctrineReceptionStore::class)
+            ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $config['table_prefix']]);
+        $services->alias(ReceptionStoreInterface::class, DoctrineReceptionStore::class);
+
+        if (null === $config['storage']) {
+            $services->set(self::LOCAL_FILESYSTEM, Filesystem::class)
+                ->args([inline_service(LocalFilesystemAdapter::class)->args([$config['local_directory']])]);
+        }
+        $services->set(FlysystemContentStore::class)
+            ->args([service($config['storage'] ?? self::LOCAL_FILESYSTEM)]);
+        $services->alias(ContentStoreInterface::class, FlysystemContentStore::class);
+
+        $services->set(ReceptionHandling::class)
+            ->args([
+                service(ReceptionStoreInterface::class),
+                service(SourceRegistry::class),
+                service(ContentStoreInterface::class),
+                service_locator($handlers),
+                null,
+                service('clock')->nullOnInvalid(),
+            ]);
+
+        $messenger = interface_exists(MessageBusInterface::class);
+        $services->set(ReceptionDispatcher::class)
+            ->args([
+                service_locator([ReceptionHandling::class => service(ReceptionHandling::class)]),
+                $messenger ? service(MessageBusInterface::class)->nullOnInvalid() : null,
+            ]);
+        if ($messenger) {
+            $services->set(HandleReceptionHandler::class)
+                ->args([service(ReceptionHandling::class)])
+                ->tag('messenger.message_handler');
+        }
+
+        $services->set(Receiver::class)
+            ->args([service(ReceptionStoreInterface::class), service(ContentStoreInterface::class), service(ReceptionDispatcher::class), service('clock')->nullOnInvalid()]);
+
+        $services->set(Pruner::class)
+            ->args([service(ReceptionStoreInterface::class), service(SourceRegistry::class), service(ContentStoreInterface::class), service('clock')->nullOnInvalid()]);
+
+        $services->set(WebhookVerification::class)
+            ->args([service_locator($verifiers)]);
+        $services->set(WebhookController::class)
+            ->args([service(SourceRegistry::class), service(WebhookVerification::class), service(Receiver::class), service('clock')->nullOnInvalid()])
+            ->tag('controller.service_arguments');
+        $services->set(WebhookRouteProvider::class)
+            ->args([$webhooks])
+            ->tag(RouteProviderInterface::TAG);
+
+        if (class_exists(Application::class)) {
+            $services->set(SetupCommand::class)->args([service(ReceptionStoreInterface::class)])->tag('console.command');
+            $services->set(ReplayCommand::class)->args([service(ReceptionHandling::class)])->tag('console.command');
+            $services->set(PruneCommand::class)->args([service(Pruner::class)])->tag('console.command');
+        }
+    }
+}

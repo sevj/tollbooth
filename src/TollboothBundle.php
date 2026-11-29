@@ -112,6 +112,8 @@ use Tollbooth\Health\ExposureFindings;
 use Tollbooth\Health\HealthController;
 use Tollbooth\Health\HealthRouteProvider;
 use Tollbooth\Health\HealthRunner;
+use Tollbooth\Inbound\InboundConfiguration;
+use Tollbooth\Inbound\InboundServices;
 use Tollbooth\Monitoring\AutoRollup;
 use Tollbooth\Monitoring\CallBreakdownInterface;
 use Tollbooth\Monitoring\CallIdListener;
@@ -143,6 +145,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
 /**
  * @phpstan-import-type GroupConfig from GroupResolver
  * @phpstan-import-type ApiKeyConfig from InMemoryApiKeyProvider
+ * @phpstan-import-type InboundConfig from InboundConfiguration
  *
  * @phpstan-type AuthConfig array{default: list<string>, api_key_header: string, api_key_provider: ?string, api_keys: array<string, ApiKeyConfig>, doctrine_keys: array{enabled: bool, connection: string, table_prefix: string}}
  * @phpstan-type MonitoringConfig array{enabled: bool, connection: string, table_prefix: string, calls_retention_days: int, aggregates_retention_days: int, auto_maintenance: bool, cache_pool: string}
@@ -322,6 +325,7 @@ final class TollboothBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->append(InboundConfiguration::node())
                 ->arrayNode('changes')
                     ->canBeDisabled()
                     ->children()
@@ -511,7 +515,7 @@ final class TollboothBundle extends AbstractBundle
     }
 
     /**
-     * @param array{path_prefix: string, output: array{envelope: string, case: string, etag: bool}, groups: array<string, GroupConfig>, auth: AuthConfig, rate_limit: RateLimitConfig, docs: DocsConfig, monitoring: MonitoringConfig, health: HealthConfig, changes: ChangesConfig, dashboard: DashboardConfig} $config
+     * @param array{path_prefix: string, output: array{envelope: string, case: string, etag: bool}, groups: array<string, GroupConfig>, auth: AuthConfig, rate_limit: RateLimitConfig, docs: DocsConfig, monitoring: MonitoringConfig, health: HealthConfig, changes: ChangesConfig, dashboard: DashboardConfig, inbound: InboundConfig} $config
      */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
@@ -541,6 +545,9 @@ final class TollboothBundle extends AbstractBundle
         }
         if ($config['changes']['enabled'] && $config['docs']['enabled']) {
             $this->loadChanges($config, $container);
+        }
+        if ($config['inbound']['enabled']) {
+            InboundServices::load($config['inbound'], $container, $builder);
         }
         if ($config['dashboard']['enabled']) {
             if ($builder->hasParameter(self::DASHBOARD_AVAILABLE) && false === $builder->getParameter(self::DASHBOARD_AVAILABLE)) {

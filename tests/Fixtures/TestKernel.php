@@ -18,6 +18,7 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 use Tollbooth\Tests\Fixtures\Correlation\FakeWorkflows;
+use Tollbooth\Tests\Fixtures\Inbound\RecordingHandler;
 use Tollbooth\TollboothBundle;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
@@ -156,6 +157,34 @@ final class TestKernel extends Kernel
                 'health' => ['token' => 'probe-secret'],
             ],
             'roles' => ['path_prefix' => '/api', 'auth' => $open, 'dashboard' => ['access' => 'roles']],
+            'inbound' => [
+                'path_prefix' => '/api',
+                'auth' => $open,
+                'inbound' => [
+                    'enabled' => true,
+                    'connection' => 'tollbooth.test_connection',
+                    'local_directory' => self::inboundDirectory(),
+                    'sources' => [
+                        'carrier' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/carrier',
+                            'verify' => ['type' => 'hmac', 'header' => 'X-Signature', 'secret' => 'carrier-secret', 'prefix' => 'sha256='],
+                            'event_id' => 'id',
+                            'handler' => RecordingHandler::class,
+                        ],
+                        'payments' => [
+                            'channel' => 'webhook',
+                            'partner' => 'bank',
+                            'path' => '/hooks/payments',
+                            'verify' => ['type' => 'hmac', 'header' => 'Pay-Signature', 'secret' => 'pay-secret', 'scheme' => 'timestamped', 'tolerance' => 300, 'allowed_ips' => ['127.0.0.0/8']],
+                            'event_id' => 'header:X-Event-Id',
+                            'max_body_size' => 64,
+                            'handler' => RecordingHandler::class,
+                            'retention' => ['content' => '1 day'],
+                        ],
+                    ],
+                ],
+            ],
             default => ['path_prefix' => '/api', 'auth' => $open, 'changes' => ['directory' => self::contractDirectory()]],
         });
 
@@ -194,6 +223,14 @@ final class TestKernel extends Kernel
             $services->load('Tollbooth\\Tests\\Fixtures\\Limited\\', __DIR__.'/Limited/');
             $services->set('clock', MockClock::class)->args([self::NOW, 'UTC'])->public();
         }
+        if ('inbound' === $this->environment) {
+            $services->set(RecordingHandler::class)->public();
+            $services->set('clock', MockClock::class)->args([self::NOW, 'UTC'])->public();
+            $services->set('tollbooth.test_connection', Connection::class)
+                ->factory([DriverManager::class, 'getConnection'])
+                ->args([['driver' => 'pdo_sqlite', 'path' => self::inboundDatabase()]])
+                ->public();
+        }
         if ('monitoring' === $this->environment) {
             $services->load('Tollbooth\\Tests\\Fixtures\\Health\\', __DIR__.'/Health/');
             $services->set(FakeWorkflows::class)
@@ -209,9 +246,19 @@ final class TestKernel extends Kernel
         }
     }
 
+    public static function inboundDirectory(): string
+    {
+        return sys_get_temp_dir().'/tollbooth-tests/inbound';
+    }
+
     public static function contractDirectory(): string
     {
         return sys_get_temp_dir().'/tollbooth-tests/contract';
+    }
+
+    public static function inboundDatabase(): string
+    {
+        return sys_get_temp_dir().'/tollbooth-tests/inbound.sqlite';
     }
 
     public static function monitoringDatabase(): string

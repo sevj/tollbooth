@@ -8,6 +8,27 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Added
+- An optional **inbound** module (`tollbooth.inbound`, off by default) for what partners send outside
+  your APIs. Each source is declared in configuration; each item it receives becomes a *reception*
+  with its raw content kept in a Flysystem storage (a local folder by default) and its state:
+  received, handled, failed, quarantined, duplicate or rejected.
+- Webhook sources: one route per source (`path`), outside the API groups. The request is checked by
+  an HMAC signature (`plain` with an optional prefix such as `sha256=`, or `timestamped` like Stripe's
+  `t=…,v1=…` with a tolerance), by a host `InboundVerifierInterface`, and by an optional IP allow list.
+  Refused requests are kept as `rejected` receptions without their body and answer 401 or 403; bodies
+  over `max_body_size` answer 413. A delivery already received (same `event_id`, read from a JSON path
+  or a header, or same content) answers 200 and is not handled again; a new one answers 202.
+- Receptions are handled by the source's `handler`, a service implementing `InboundHandlerInterface`,
+  on Messenger when the host routes `Tollbooth\Inbound\Messenger\HandleReception` to a transport, right
+  away otherwise. Throwing `UnreadableReception` quarantines the reception; any other exception marks it
+  failed. Every attempt is recorded.
+- Commands: `tollbooth:inbound:setup` creates the tables (`--dump-sql` for a migration),
+  `tollbooth:inbound:replay <id>` handles a failed, quarantined or handled reception again from its kept
+  original, `tollbooth:inbound:prune` deletes contents and receptions past their retention
+  (`retention: { content: 30 days, receptions: 90 days }`, overridable per source).
+- Requires `doctrine/dbal` and `league/flysystem` when the module is enabled (both suggested).
+
 ## [0.29.1] - 2026-11-28
 
 ### Fixed

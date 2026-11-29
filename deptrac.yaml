@@ -34,17 +34,22 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Tollbooth\\Changes\\.*
+    - name: Inbound
+      collectors:
+        - type: classLike
+          value: ^Tollbooth\\Inbound\\.*
     - name: Dashboard
       collectors:
         - type: classLike
           value: ^Tollbooth\\Dashboard\\.*
   ruleset:
-    Bundle: [Core, Auth, Docs, RateLimit, Monitoring, Health, Changes, Dashboard]
+    Bundle: [Core, Auth, Docs, RateLimit, Monitoring, Health, Changes, Inbound, Dashboard]
     Core: ~
     Auth: [Core]
     Docs: [Core]
     RateLimit: [Core, Auth]
     Monitoring: [Core, Auth]
     Health: [Core]
+    Inbound: [Core]
     Changes: [Core, Docs, Monitoring]
-    Dashboard: [Core, Auth, Docs, RateLimit, Monitoring, Health, Changes]
+    Dashboard: [Core, Auth, Docs, RateLimit, Monitoring, Health, Changes, Inbound]

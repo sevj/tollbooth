@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tollbooth\Inbound;
+
+use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
+use Symfony\Component\Config\Definition\Builder\TreeBuilder;
+
+/**
+ * @internal
+ *
+ * @phpstan-import-type SourceConfig from Source
+ *
+ * @phpstan-type InboundConfig array{enabled: bool, connection: string, table_prefix: string, storage: ?string, local_directory: string, retention: array{content: string, receptions: string}, sources: array<string, SourceConfig>}
+ */
+final class InboundConfiguration
+{
+    public static function node(): ArrayNodeDefinition
+    {
+        $node = new TreeBuilder('inbound')->getRootNode();
+        $node
+            ->canBeEnabled()
+            ->info('Everything partners send that is not a call to an API: webhooks, files, mails.')
+            ->children()
+                ->scalarNode('connection')
+                    ->defaultValue('default')
+                    ->info('Doctrine DBAL connection name or service id holding the receptions.')
+                ->end()
+                ->scalarNode('table_prefix')->defaultValue('tollbooth_')->end()
+                ->scalarNode('storage')
+                    ->defaultNull()
+                    ->info('Flysystem storage (a FilesystemOperator service id) keeping the raw contents. Without it, a local folder.')
+                ->end()
+                ->scalarNode('local_directory')
+                    ->defaultValue('%kernel.project_dir%/var/tollbooth/inbound')
+                    ->info('Folder keeping the raw contents when no storage is set.')
+                ->end()
+                ->arrayNode('retention')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('content')->defaultValue('30 days')->info('How long raw contents are kept, for replays. Shorten it when partners send personal data.')->end()
+                        ->scalarNode('receptions')->defaultValue('90 days')->info('How long the receptions themselves are listed.')->end()
+                    ->end()
+                ->end()
+                ->arrayNode('sources')
+                    ->useAttributeAsKey('name')
+                    ->validate()
+                        ->ifTrue(static fn (array $sources): bool => [] !== array_filter(array_keys($sources), static fn (int|string $name): bool => 1 !== preg_match('/^[a-z][a-z0-9_-]*$/', (string) $name)))
+                        ->thenInvalid('Inbound source names are lower-case slugs ([a-z][a-z0-9_-]*): %s')
+                    ->end()
+                    ->arrayPrototype()
+                        ->validate()
+                            ->ifTrue(static fn (array $source): bool => 'webhook' === $source['channel'] && null === $source['path'])
+                            ->thenInvalid('A webhook source needs a path: %s')
+                        ->end()
+                        ->validate()
+                            ->ifTrue(static fn (array $source): bool => null === $source['handler'] && null === $source['workflow'])
+                            ->thenInvalid('An inbound source needs a handler (a service implementing Tollbooth\Inbound\InboundHandlerInterface) or a workflow: %s')
+                        ->end()
+                        ->validate()
+                            ->ifTrue(static fn (array $source): bool => 'hmac' === self::verify($source, 'type') && (null === self::verify($source, 'header') || null === self::verify($source, 'secret')))
+                            ->thenInvalid('An hmac verification needs a header and a secret: %s')
+                        ->end()
+                        ->validate()
+                            ->ifTrue(static fn (array $source): bool => 'provider' === self::verify($source, 'type') && null === self::verify($source, 'service'))
+                            ->thenInvalid('A provider verification needs a service implementing Tollbooth\Inbound\Webhook\InboundVerifierInterface: %s')
+                        ->end()
+                        ->children()
+                            ->enumNode('channel')->values(['webhook', 'files', 'mailbox'])->isRequired()->end()
+                            ->scalarNode('partner')
+                                ->defaultNull()
+                                ->info('The partner key, the same in every Switchyard product. Defaults to the source name.')
+                                ->validate()->ifTrue(static fn (mixed $key): bool => \is_string($key) && 1 !== preg_match('/^[a-z][a-z0-9_-]*$/', $key))->thenInvalid('Partner keys are lower-case slugs ([a-z][a-z0-9_-]*): %s')->end()
+                            ->end()
+                            ->scalarNode('path')->defaultNull()->info('Webhook path, outside the API groups: /hooks/stripe.')->end()
+                            ->arrayNode('verify')
+                                ->addDefaultsIfNotSet()
+                                ->beforeNormalization()->ifString()->then(static fn (string $type): array => ['type' => $type])->end()
+                                ->children()
+                                    ->enumNode('type')->values(['none', 'hmac', 'provider'])->defaultValue('none')->end()
+                                    ->scalarNode('header')->defaultNull()->end()
+                                    ->scalarNode('secret')->defaultNull()->end()
+                                    ->enumNode('algorithm')->values(['sha256', 'sha512', 'sha1'])->defaultValue('sha256')->end()
+                                    ->enumNode('encoding')->values(['hex', 'base64'])->defaultValue('hex')->end()
+                                    ->scalarNode('prefix')->defaultValue('')->info('Text before the signature in the header: "sha256=".')->end()
+                                    ->enumNode('scheme')->values(['plain', 'timestamped'])->defaultValue('plain')->info('timestamped: a "t=…,v1=…" header signing "timestamp.body", as Stripe does.')->end()
+                                    ->integerNode('tolerance')->defaultValue(300)->min(1)->end()
+                                    ->scalarNode('service')->defaultNull()->end()
+                                    ->arrayNode('allowed_ips')->scalarPrototype()->end()->end()
+                                ->end()
+                            ->end()
+                            ->scalarNode('event_id')->defaultNull()->info('Where the partner\'s event id is, for deduplication: a JSON path ("data.id") or "header:X-Event-Id".')->end()
+                            ->integerNode('max_body_size')->defaultValue(1048576)->min(1)->end()
+                            ->scalarNode('handler')->defaultNull()->info('Service implementing Tollbooth\Inbound\InboundHandlerInterface.')->end()
+                            ->scalarNode('workflow')->defaultNull()->info('Fluxx workflow started for each reception, with the reception as its cause.')->end()
+                            ->arrayNode('retention')
+                                ->addDefaultsIfNotSet()
+                                ->children()
+                                    ->scalarNode('content')->defaultNull()->end()
+                                    ->scalarNode('receptions')->defaultNull()->end()
+                                ->end()
+                            ->end()
+                        ->end()
+                    ->end()
+                ->end()
+            ->end();
+
+        return $node;
+    }
+
+    /**
+     * @param array<mixed> $source
+     */
+    private static function verify(array $source, string $key): mixed
+    {
+        return \is_array($source['verify'] ?? null) ? ($source['verify'][$key] ?? null) : null;
+    }
+}
