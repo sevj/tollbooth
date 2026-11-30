@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-01
+
 ### Changed
 - What an API call or a reception started in the other Switchyard products (the Fluxx runs its handler launched,
   and now Signalbox calls and Flagman alerts once those products report them) comes from switchyard-kit's shared
