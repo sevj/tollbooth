@@ -36,7 +36,7 @@ Register `Tollbooth\TollboothBundle` in `config/bundles.php` if Flex did not, an
 - Every module except Core can be disabled under `tollbooth.*`, and a disabled module registers no service. Optional modules also turn themselves off when their dependency is missing (Twig and Translation for the dashboard, Doctrine DBAL for monitoring and stored keys or plans). Check [configuration.md](configuration.md) before assuming a service exists.
 - Never put secrets in endpoint code or logs. API keys are stored hashed and shown once; request bodies are never stored by monitoring.
 - `/_tollbooth` (dashboard, health report, docs) is not protected by Tollbooth. Put it behind the application firewall, with a role reserved to operators. See [dashboard.md](dashboard.md).
-- With several servers, the rate limit cache pool, the lock factory and the monitoring database must be shared. See [guides/multiple-servers.md](guides/multiple-servers.md).
+- With several servers, the rate limit counters (`rate_limit.redis`, or a shared cache pool and lock factory) and the monitoring database must be shared. See [guides/multiple-servers.md](guides/multiple-servers.md).
 
 ## Migrating an existing API
 

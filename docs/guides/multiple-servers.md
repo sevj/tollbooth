@@ -18,8 +18,8 @@ When several PHP servers (or containers, or pods) answer the same API, some of T
 
 | State | Where it lives | Default | With several servers |
 | --- | --- | --- | --- |
-| Rate limit counters | `tollbooth.rate_limit.cache_pool` | `cache.app` (usually the filesystem of each server) | **Shared** cache pool, Redis for instance |
-| Locks around counters and monitoring maintenance | Symfony's `lock.factory` | the store of `framework.lock` (usually `flock`, local) | **Shared** lock store, Redis for instance |
+| Rate limit counters | `tollbooth.rate_limit.redis`, or else `tollbooth.rate_limit.cache_pool` | `cache.app` (usually the filesystem of each server) | **Redis** (`rate_limit.redis`), or a **shared** cache pool |
+| Locks around pool counters and monitoring maintenance | Symfony's `lock.factory` | the store of `framework.lock` (usually `flock`, local) | **Shared** lock store, Redis for instance; counters on Redis need none |
 | Stored plans (`rate_limit.doctrine_plans`) | A table, cached 60 s in `rate_limit.cache_pool` | | **Shared** database; shared pool to see changes at once |
 | Stored API keys (`auth.doctrine_keys`) | A table | | **Shared** database |
 | Monitoring calls and aggregates | `tollbooth.monitoring.connection` | | **Shared** database |
@@ -31,7 +31,26 @@ When several PHP servers (or containers, or pods) answer the same API, some of T
 
 ## Rate limit counters
 
-Each limit is a counter per consumer and per clock-aligned window, stored in the cache pool named by `tollbooth.rate_limit.cache_pool`. With the default `cache.app` on the filesystem, every server counts on its own: with 4 servers behind a round-robin load balancer, a consumer limited to `600/minute` can make up to 2,400 calls a minute. Point the setting at a pool every server shares:
+Each limit is a counter per consumer and per clock-aligned window. With the default `cache.app` on the filesystem, every server counts on its own: with 4 servers behind a round-robin load balancer, a consumer limited to `600/minute` can make up to 2,400 calls a minute.
+
+### With Redis (recommended)
+
+Give Tollbooth the Redis every server reaches:
+
+```yaml
+# config/packages/tollbooth.yaml
+tollbooth:
+    rate_limit:
+        redis: '%env(REDIS_URL)%'       # or { client: <service id> } to reuse a connection
+```
+
+Each limit is then counted by one Lua script that Redis runs atomically, in one round trip per limit: no lock is taken, so the counters need **no shared lock store**, and two servers counting the same consumer at the same moment cannot lose an increment. Windows slide, so a consumer cannot get twice its quota around a window boundary either. Keys are prefixed `tollbooth_rl:` and expire on their own; on Redis, avoid an eviction policy that may drop keys before they expire (`maxmemory-policy noeviction` or a `volatile-*` policy with enough memory). The health check `rate_limit_storage` runs a script on every report and turns critical when Redis cannot be reached; meanwhile calls go through uncounted. Needs `ext-redis` or `predis/predis`. See [rate-limiting.md](../rate-limiting.md#counting-on-redis).
+
+`rate_limit.cache_pool` still caches the [stored plans](#stored-plans): share it too if you use them.
+
+### With a shared cache pool
+
+Without Redis, point `cache_pool` at a pool every server shares, and share the lock store (see [Locks](#locks)):
 
 ```yaml
 # config/packages/cache.yaml
@@ -58,7 +77,9 @@ The counters themselves are described in [rate-limiting.md](../rate-limiting.md)
 
 ## Locks
 
-A counter update reads the current value, checks it against the limit and writes the new value. Tollbooth wraps this in a lock from Symfony's `lock.factory` (one lock per counter key), or in a local file lock when the application configures none. The lock store must be shared too: with a local store (`flock`, `semaphore`), two servers can read the same value at the same moment and one increment is lost, which lets a consumer slightly exceed its limit under load.
+With counters on Redis (`rate_limit.redis`), skip this for rate limiting: the script needs no lock. The lock store still guards [monitoring maintenance](#monitoring).
+
+In a cache pool, a counter update reads the current value, checks it against the limit and writes the new value. Tollbooth wraps this in a lock from Symfony's `lock.factory` (one lock per counter key), or in a local file lock when the application configures none. The lock store must be shared too: with a local store (`flock`, `semaphore`), two servers can read the same value at the same moment and one increment is lost, which lets a consumer slightly exceed its limit under load.
 
 ```yaml
 # config/packages/lock.yaml
@@ -218,7 +239,8 @@ tollbooth:
             enabled: true
             connection: default
     rate_limit:
-        cache_pool: tollbooth.shared
+        redis: '%env(REDIS_URL)%'         # counters: one atomic script per limit, no lock
+        cache_pool: tollbooth.shared      # the stored plans, cached 60 s
         doctrine_plans:
             enabled: true
             connection: default
@@ -254,7 +276,7 @@ Each accepts `--dump-sql` to put the SQL in a migration instead. See [configurat
 
 ## Checking it
 
-- `bin/console tollbooth:health` on each server: the `rate_limit` fact names the counter pool, and the checks cover the counter storage, the plan and key tables and the monitoring lag.
+- `bin/console tollbooth:health` on each server: the `rate_limit` fact reads `redis · sliding windows` (or names the counter pool), and the checks cover the counter storage, the plan and key tables and the monitoring lag.
 - Send more calls than a limit allows through the load balancer: the 429 must come at the limit, not at a multiple of it.
 - Change a plan in the dashboard and call the API through another server: the new `RateLimit-Policy` must appear at once.
 - Create an API key from the dashboard several times in a row: if a submission is refused with 403, check `APP_SECRET` and the trusted proxies.

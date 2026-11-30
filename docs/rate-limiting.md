@@ -1,6 +1,6 @@
 # Rate limiting
 
-Tollbooth limits how many calls each [consumer](authentication.md#the-consumer) makes. A **plan** is a named set of limits counted per consumer across every endpoint; a consumer gets the plan of its API key, or the default plan, and anonymous callers get the anonymous plan. Groups and endpoints can add limits of their own on top. Windows are fixed and aligned on the clock, so the reset time sent to clients is exact. Every response of a limited endpoint reports every limit in the IETF `RateLimit-Policy` and `RateLimit` headers, and a refused call answers `429` with `Retry-After` and the state of each limiter. Plans can be declared in YAML or kept in a database table edited from the dashboard.
+Tollbooth limits how many calls each [consumer](authentication.md#the-consumer) makes. A **plan** is a named set of limits counted per consumer across every endpoint; a consumer gets the plan of its API key, or the default plan, and anonymous callers get the anonymous plan. Groups and endpoints can add limits of their own on top. By default, counters live in a cache pool over fixed windows aligned on the clock, so the reset time sent to clients is exact; with Redis, each limit is counted by one atomic script over sliding windows, without locks and without the burst of twice the quota around a window boundary. Every response of a limited endpoint reports every limit in the IETF `RateLimit-Policy` and `RateLimit` headers, and a refused call answers `429` with `Retry-After` and the state of each limiter. Plans can be declared in YAML or kept in a database table edited from the dashboard.
 
 ## Contents
 
@@ -139,7 +139,7 @@ final class ImportOrders
 Rate limiting runs on `kernel.request` at priority 6, right after [authentication](authentication.md#how-a-call-is-authenticated), for requests routed to an endpoint:
 
 1. The limits of the call are, in this order: the consumer's plan limits, the group's limits, the endpoint's limits. If there are none, nothing is counted and no header is sent.
-2. Each limit is hit once for the consumer. A limit whose counter has reached its count refuses the hit and is not incremented.
+2. Each limit is hit once for the consumer. A limit whose counter has reached its count (on Redis, whose weighted count has) refuses the hit and is not incremented.
 3. If any limit refused, the hits already granted to the other limits of this call are given back: **a refused call is counted against no limit**. The call answers 429.
 4. Otherwise the call proceeds, and the states are kept for the response headers.
 
@@ -158,7 +158,19 @@ A window starts at a multiple of its length since the Unix epoch, in UTC:
 | 5 minutes | :00, :05, :10… |
 | 7 hours | every 25200 seconds since the epoch, which is not aligned on days |
 
-Choose windows that divide a day (or an hour) if clients reason in local calendar units. Because windows are fixed, a client can make up to twice the limit across a window boundary (the end of one window and the start of the next); add a short `burst` limit if that matters.
+Choose windows that divide a day (or an hour) if clients reason in local calendar units. Because windows are fixed, a client can make up to twice the limit across a window boundary (the end of one window and the start of the next); add a short `burst` limit if that matters, or [count on Redis](#sliding-windows-on-redis), whose windows slide.
+
+### Sliding windows on Redis
+
+With [`rate_limit.redis`](#counting-on-redis), windows slide: a call is accepted while
+
+```
+calls of the previous window × (share of the previous window still within the last <window> seconds) + calls of the current window < limit
+```
+
+The windows themselves stay aligned on the clock as above; the previous one fades out linearly as the current one goes by. 15 seconds into a minute, the previous minute still weighs 75 %: with `10/minute` and 10 calls in the previous minute, the weighted count starts at 7.5, so 3 calls pass (7.5, 8.5 and 9.5 are below 10) and the fourth is refused.
+
+A client that spends its whole quota at the end of one window no longer gets a second one at the start of the next: one second into it, its calls still weigh 9.83 and a single call passes; the quota then comes back gradually, as the previous window fades out. This is the approximation Cloudflare and others use. It assumes the calls of the previous window were spread evenly, so over an exact span of `<window>` seconds the count can be somewhat off, but the burst of twice the quota around a boundary is gone.
 
 ### Counter keys
 
@@ -170,12 +182,17 @@ A counter is identified by the consumer id, the limit's scope (plan, `group:<nam
 
 ## Counter storage
 
-Counters live in the PSR-6 cache pool named by `rate_limit.cache_pool` (`cache.app` by default). Each update runs under a lock from the `lock.factory` service when it exists (Symfony's `framework.lock`), held at most 5 seconds; without one, Tollbooth locks with local files (`FlockStore`), which is right for a single server.
+Tollbooth counts either in a cache pool (the default) or on Redis, chosen when the container is built:
 
 | Setup | Use |
 | --- | --- |
 | One server | The default `cache.app` (filesystem) works. |
-| Several servers | A shared pool, for instance Redis, and a shared lock store; otherwise each server counts on its own and a consumer gets the limit once per server. See [guides/multiple-servers.md](guides/multiple-servers.md). |
+| Several servers, Redis available | [`rate_limit.redis`](#counting-on-redis): one atomic script per limit, no lock, sliding windows. |
+| Several servers, no Redis | A shared pool (Memcached, a database pool) and a shared lock store; otherwise each server counts on its own and a consumer gets the limit once per server. See [guides/multiple-servers.md](guides/multiple-servers.md). |
+
+### Counting in a cache pool
+
+Counters live in the PSR-6 cache pool named by `rate_limit.cache_pool` (`cache.app` by default), over [fixed windows](#clock-aligned-fixed-windows). Each update reads the counter, checks it and writes it back under a lock from the `lock.factory` service when it exists (Symfony's `framework.lock`), held at most 5 seconds; without one, Tollbooth locks with local files (`FlockStore`), which is right for a single server. That is about four round trips to the storage per limit and per call.
 
 ```yaml
 framework:
@@ -193,6 +210,25 @@ tollbooth:
 
 Items expire one second after their window ends. Clearing the pool resets every counter.
 
+### Counting on Redis
+
+```yaml
+tollbooth:
+    rate_limit:
+        redis: '%env(REDIS_URL)%'          # a DSN, connected with Symfony's RedisAdapter::createConnection()
+        # or reuse a client the application already has:
+        # redis: { client: app.redis }     # a \Redis, \RedisCluster or Predis client service
+```
+
+Each limit of a call is then counted by one Lua script that Redis runs atomically: it reads the counters of the current and previous windows, decides with the [sliding window](#sliding-windows-on-redis) and increments the current one, in a single round trip and without any lock. Since Redis runs one script at a time, two servers counting the same consumer at the same moment cannot both read the same value and lose an increment. Giving back a call (when another limit refused it) is a decrement in the same way, which never goes below zero.
+
+- Needs `ext-redis` (phpredis) or `predis/predis`, and `symfony/cache`, which FrameworkBundle already requires. A DSN with `ext-redis` missing and Predis absent fails the build.
+- Redis Cluster works (`redis_cluster=1` in the DSN, or a `\RedisCluster` client): both windows of a counter share a hash tag, so they live on one slot. A DSN listing several hosts without the cluster option gives a `\RedisArray`, which cannot run scripts and is refused.
+- Keys are named `tollbooth_rl:{<hash>}:<window start>` and expire on their own one second after the end of the window that follows theirs, the last moment they still weigh. Use a Redis whose eviction policy does not drop them earlier (`noeviction` or a `volatile-*` policy with enough memory).
+- The connection is lazy. If Redis cannot be reached or refuses the script, the call goes through uncounted, an error is logged (*Tollbooth could not count rate limit "…" on Redis*) and the [`rate_limit_storage` check](#health-checks) turns critical: as with an unreachable cache pool, an outage of the counter store does not take the API down.
+- `cache_pool` still caches the [stored plans](#caching).
+- Switching between the cache pool and Redis starts every counter from zero.
+
 ## Response headers
 
 Every response of a call that went through rate limiting with at least one limit carries both headers, errors included (a 422, a 404 or the 429 itself):
@@ -206,10 +242,19 @@ RateLimit: "burst";r=97;t=4, "minute";r=581;t=34, "day";r=46020;t=35869
 | --- | --- | --- |
 | `q` | `RateLimit-Policy` | Quota: the limit's count. |
 | `w` | `RateLimit-Policy` | Window, in seconds. |
-| `r` | `RateLimit` | Remaining calls in the current window. |
-| `t` | `RateLimit` | Seconds until the window resets, at least 1. |
+| `r` | `RateLimit` | Calls that can still be made now. |
+| `t` | `RateLimit` | Seconds until the quota resets, at least 1 (see below). |
 
 Limits appear in counting order: plan, group, endpoint. Responses to calls refused at 401 or 403 carry no rate limit header.
+
+What `t` measures depends on the counter:
+
+| Counter | `r` | `t` |
+| --- | --- | --- |
+| Cache pool, fixed windows | Calls left in the current window. | Seconds until the current window ends, when `r` goes back to `q`. |
+| Redis, sliding windows | Calls accepted from now on if made at once: `q` minus the weighted count, rounded up. | When `r` is 0: seconds until the next call is accepted, assuming no other call is counted meanwhile (this is also `Retry-After`). Otherwise: seconds until every counted call stops weighing and `r` is back to `q`, which is the end of the next window when this window holds calls (so up to twice `w`), and the end of this window when only the previous one does. |
+
+Either way, `t` answers the question a client asks: with nothing left, when to try again; with calls left, when the whole quota is back. On Redis, a fresh client calling at 14:02:05 under `3/10 seconds` gets `r=2;t=15`: its call weighs until the end of the next window, 14:02:20.
 
 ### Legacy headers
 
@@ -250,7 +295,7 @@ RateLimit: "burst";r=0;t=4, "minute";r=581;t=34
 }
 ```
 
-- `Retry-After` is the longest reset among the refusing limits, in seconds.
+- `Retry-After` is the longest reset among the refusing limits, in seconds. On Redis, it is when the sliding window accepts a call again, which can be before or after the end of the current window.
 - `detail` names the first refusing limit, with its window written as `second`, `N seconds`, `minute`, `N minutes`, `hour`, `N hours`, `day` or `N days`.
 - `limiters` lists every limit of the call, with its state after the refund.
 - The `limiters` member and its fields (`name`, `limit`, `remaining`, `reset`) are written as shown whatever the group's `output.case`. Problem details are never wrapped in an envelope (see [http-contract.md](http-contract.md)).
@@ -318,7 +363,7 @@ Without `doctrine_plans`, the screen lists the declared plans read-only.
 
 | Check | Registered when | Result |
 | --- | --- | --- |
-| `rate_limit_storage` | rate limiting enabled with `plans` or `doctrine_plans` | Writes then reads a probe item in `cache_pool`. Critical when the value read back differs (*does not keep what is written to it*); ok with the round-trip time. |
+| `rate_limit_storage` | rate limiting enabled with `plans` or `doctrine_plans` | Writes then reads a probe item in `cache_pool`. Critical when the value read back differs (*does not keep what is written to it*); ok with the round-trip time. With `redis`, runs a one-line script instead: critical when Redis cannot be reached or does not run it (*Redis does not run the rate limit script (…): calls are let through without being counted.*); ok with *Redis answers in <t> ms.* |
 | `plan_storage` | `doctrine_plans` on | Critical when the table cannot be read (the declared plans apply meanwhile); warning when it is out of date (run `tollbooth:plan:setup`) or empty; ok with the number of plans and the default plan. |
 
 See [health.md](health.md).

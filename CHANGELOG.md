@@ -8,6 +8,29 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Added
+- Rate limits can be counted on Redis: set `tollbooth.rate_limit.redis` to a DSN (`'%env(REDIS_URL)%'`, connected
+  lazily with Symfony's `RedisAdapter`) or to `{client: <service id>}` to reuse a `\Redis`, `\RedisCluster` or Predis
+  client. Each limit of a call is then counted by one Lua script that Redis runs atomically: one round trip per
+  limit instead of about four, no lock, and no increment lost between servers, so several servers share their
+  counters with no lock store to set up. Windows slide: the previous window weighs by the share of it still within
+  the last `w` seconds, so a consumer can no longer get twice its quota around a window boundary. A call given back
+  because another limit refused it is decremented atomically, never below zero, and the keys
+  (`tollbooth_rl:{…}:<window start>`) expire on their own. Needs `ext-redis` or `predis/predis`; the build stops
+  with a message when a DSN is given without either.
+- On Redis, the `RateLimit` header's `t` (and the problem's `reset`) is the number of seconds until the next call
+  is accepted when `r` is 0, which is also `Retry-After`, and until the whole quota is back otherwise (up to twice the
+  window, since a call weighs until the end of the next window). `r` is the number of calls accepted if made at once.
+  The headers, their names and the problem body are unchanged.
+- With Redis, the `rate_limit_storage` health check runs a one-line script and turns critical when Redis cannot be
+  reached or refuses scripts; meanwhile calls go through uncounted and an error is logged, as with an unreachable
+  cache pool. The health report's `rate_limit` fact reads `redis · sliding windows`. The dashboard hides the DSN,
+  which may hold a password.
+
+### Changed
+- Without `rate_limit.redis`, nothing changes: counters stay in `rate_limit.cache_pool` under a lock, over fixed
+  windows. The counter is chosen when the container is built, not on each call.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added
