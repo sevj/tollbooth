@@ -17,6 +17,7 @@ use Switchyard\Kit\Link\LinkOriginProviderInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Switchyard\Ui\Form\FormGuard;
+use Symfony\Component\Cache\Adapter\RedisAdapter;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Console\Application;
@@ -149,14 +150,18 @@ use Tollbooth\Monitoring\Health\MonitoringCheck;
 use Tollbooth\Monitoring\Health\TrafficFindings;
 use Tollbooth\Monitoring\RollupInterface;
 use Tollbooth\RateLimit\Command\SetupPlansCommand;
+use Tollbooth\RateLimit\CounterInterface;
 use Tollbooth\RateLimit\Doctrine\DoctrinePlanStore;
 use Tollbooth\RateLimit\Doctrine\PlanSchema;
+use Tollbooth\RateLimit\FixedWindowCounter;
 use Tollbooth\RateLimit\Health\CounterStorageCheck;
 use Tollbooth\RateLimit\Health\PlanStoreCheck;
+use Tollbooth\RateLimit\Health\RedisCounterStorageCheck;
 use Tollbooth\RateLimit\PlanRegistry;
 use Tollbooth\RateLimit\Plans;
 use Tollbooth\RateLimit\RateLimitListener;
-use Tollbooth\RateLimit\WindowCounter;
+use Tollbooth\RateLimit\Redis\RedisScripts;
+use Tollbooth\RateLimit\Redis\SlidingWindowCounter;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
@@ -174,7 +179,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
  * @phpstan-type ChangesConfig array{enabled: bool, directory: string, impact_days: int, gone_after_sunset: bool}
  * @phpstan-type HealthConfig array{enabled: bool, probe_path: string, token: ?string, error_rate: float, unused_days: int, key_expiry_days: int, max_lag_minutes: int}
  * @phpstan-type DashboardConfig array{enabled: bool, path: string, locale: ?string, access: string}
- * @phpstan-type RateLimitConfig array{enabled: bool, plans: array<string, list<string>|array<string, string>>, default_plan: ?string, anonymous_plan: ?string, cache_pool: string, legacy_headers: bool, doctrine_plans: array{enabled: bool, connection: string, table_prefix: string}}
+ * @phpstan-type RateLimitConfig array{enabled: bool, plans: array<string, list<string>|array<string, string>>, default_plan: ?string, anonymous_plan: ?string, cache_pool: string, redis: array{dsn: ?string, client: ?string}, legacy_headers: bool, doctrine_plans: array{enabled: bool, connection: string, table_prefix: string}}
  */
 final class TollboothBundle extends AbstractBundle
 {
@@ -464,7 +469,29 @@ final class TollboothBundle extends AbstractBundle
                         ->end()
                         ->scalarNode('cache_pool')
                             ->defaultValue('cache.app')
-                            ->info('Cache pool holding the counters. Use a shared one (Redis) when several servers answer.')
+                            ->info('Cache pool holding the counters (unless "redis" is set) and the stored plans. Use a shared one when several servers answer.')
+                        ->end()
+                        ->arrayNode('redis')
+                            ->addDefaultsIfNotSet()
+                            ->info('Count on Redis instead, over sliding windows: one atomic script per limit, no lock. A DSN such as "redis://redis:6379", or {client: <service id>}.')
+                            ->beforeNormalization()
+                                ->ifString()
+                                ->then(static fn (string $dsn): array => ['dsn' => $dsn])
+                            ->end()
+                            ->children()
+                                ->scalarNode('dsn')
+                                    ->defaultNull()
+                                    ->info('Redis DSN, connected with Symfony\'s RedisAdapter::createConnection() (ext-redis or predis/predis).')
+                                ->end()
+                                ->scalarNode('client')
+                                    ->defaultNull()
+                                    ->info('Service id of a \Redis, \RedisCluster or Predis client, to share a connection the application already has.')
+                                ->end()
+                            ->end()
+                            ->validate()
+                                ->ifTrue(static fn (array $redis): bool => null !== $redis['dsn'] && null !== $redis['client'])
+                                ->thenInvalid('Give "tollbooth.rate_limit.redis" either a "dsn" or a "client", not both.')
+                            ->end()
                         ->end()
                         ->booleanNode('legacy_headers')
                             ->defaultFalse()
@@ -496,6 +523,14 @@ final class TollboothBundle extends AbstractBundle
     private static function rateLimited(array $rateLimit): bool
     {
         return $rateLimit['enabled'] && ([] !== $rateLimit['plans'] || $rateLimit['doctrine_plans']['enabled']);
+    }
+
+    /**
+     * @param RateLimitConfig $rateLimit
+     */
+    private static function countsOnRedis(array $rateLimit): bool
+    {
+        return $rateLimit['enabled'] && (null !== $rateLimit['redis']['dsn'] || null !== $rateLimit['redis']['client']);
     }
 
     private static function isLimitList(mixed $value): bool
@@ -789,9 +824,15 @@ final class TollboothBundle extends AbstractBundle
             ->tag(self::INTERNAL_CHECK, ['priority' => 100]);
 
         if (self::rateLimited($config['rate_limit'])) {
-            $services->set(CounterStorageCheck::class)
-                ->args([service($config['rate_limit']['cache_pool']), $config['rate_limit']['cache_pool']])
-                ->tag(self::INTERNAL_CHECK, ['priority' => 80]);
+            if (self::countsOnRedis($config['rate_limit'])) {
+                $services->set(RedisCounterStorageCheck::class)
+                    ->args([service(RedisScripts::class)])
+                    ->tag(self::INTERNAL_CHECK, ['priority' => 80]);
+            } else {
+                $services->set(CounterStorageCheck::class)
+                    ->args([service($config['rate_limit']['cache_pool']), $config['rate_limit']['cache_pool']])
+                    ->tag(self::INTERNAL_CHECK, ['priority' => 80]);
+            }
         }
 
         if ($config['rate_limit']['enabled'] && $config['rate_limit']['doctrine_plans']['enabled']) {
@@ -1189,6 +1230,8 @@ final class TollboothBundle extends AbstractBundle
         $settings = $config;
         $settings['auth']['api_keys'] = [];
         $settings['health']['token'] = null === $config['health']['token'] ? null : '••••••';
+        // A DSN may hold the Redis password.
+        $settings['rate_limit']['redis']['dsn'] = null === $config['rate_limit']['redis']['dsn'] ? null : '••••••';
         if ($config['rate_limit']['doctrine_plans']['enabled']) {
             unset($settings['rate_limit']['default_plan'], $settings['rate_limit']['anonymous_plan']);
         }
@@ -1253,7 +1296,11 @@ final class TollboothBundle extends AbstractBundle
             'php' => \PHP_VERSION.(\function_exists('opcache_get_status') && false !== @opcache_get_status(false) ? ' · opcache on' : ''),
             'environment' => '%kernel.environment%',
             'conventions' => $config['output']['envelope'].' · '.$config['output']['case'].' · problem+json',
-            'rate_limit' => self::rateLimited($config['rate_limit']) ? 'cache pool '.$config['rate_limit']['cache_pool'] : 'off',
+            'rate_limit' => match (true) {
+                !self::rateLimited($config['rate_limit']) => 'off',
+                self::countsOnRedis($config['rate_limit']) => 'redis · sliding windows',
+                default => 'cache pool '.$config['rate_limit']['cache_pool'],
+            },
             'monitoring' => $config['monitoring']['enabled'] ? 'doctrine · '.$config['monitoring']['connection'] : 'off',
         ]);
     }
@@ -1331,8 +1378,29 @@ final class TollboothBundle extends AbstractBundle
 
         $services = $container->services();
 
-        $services->set(WindowCounter::class)
-            ->args([service($rateLimit['cache_pool']), service('lock.factory')->nullOnInvalid(), service('clock')->nullOnInvalid()]);
+        // The counter is chosen here, once: the request path only sees CounterInterface.
+        $redis = $rateLimit['redis'];
+        if (null !== $redis['dsn']) {
+            if (!class_exists(RedisAdapter::class) || (!\extension_loaded('redis') && !class_exists(\Predis\Client::class))) {
+                throw new \LogicException('Tollbooth counts rate limits on Redis with ext-redis or predis/predis and symfony/cache. Install them, or remove tollbooth.rate_limit.redis.');
+            }
+            $services->set(RedisScripts::class)
+                ->factory([RedisScripts::class, 'connect'])
+                ->args([$redis['dsn']]);
+        } elseif (null !== $redis['client']) {
+            $services->set(RedisScripts::class)
+                ->args([service($redis['client'])]);
+        }
+
+        if (self::countsOnRedis($rateLimit)) {
+            $services->set(SlidingWindowCounter::class)
+                ->args([service(RedisScripts::class), service('clock')->nullOnInvalid(), service('logger')->nullOnInvalid()]);
+            $services->alias(CounterInterface::class, SlidingWindowCounter::class);
+        } else {
+            $services->set(FixedWindowCounter::class)
+                ->args([service($rateLimit['cache_pool']), service('lock.factory')->nullOnInvalid(), service('clock')->nullOnInvalid()]);
+            $services->alias(CounterInterface::class, FixedWindowCounter::class);
+        }
 
         $stored = $rateLimit['doctrine_plans']['enabled'];
         if ($stored) {
@@ -1367,7 +1435,7 @@ final class TollboothBundle extends AbstractBundle
             ->args([service(Plans::class)]);
 
         $services->set(RateLimitListener::class)
-            ->args([service(PlanRegistry::class), service(WindowCounter::class), $rateLimit['legacy_headers']])
+            ->args([service(PlanRegistry::class), service(CounterInterface::class), $rateLimit['legacy_headers']])
             ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'onRequest', 'priority' => 5])
             ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'onResponse']);
     }

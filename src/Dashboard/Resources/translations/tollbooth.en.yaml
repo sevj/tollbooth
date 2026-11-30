@@ -604,6 +604,8 @@ dashboard:
       rate_limit_storage:
         lost: 'The cache pool "%pool%" does not keep what is written to it: rate limits cannot be counted.'
         ok: 'Cache pool "%pool%" answers in %ms% ms.'
+        redis_ok: 'Redis answers in %ms% ms.'
+        redis_down: 'Redis does not run the rate limit script (%error%): calls are let through without being counted.'
       plan_storage:
         unreadable: 'The table of rate limit plans cannot be read: only the plans declared in the configuration apply. Run tollbooth:plan:setup, or check the connection.'
         outdated: The table of rate limit plans is out of date. Run tollbooth:plan:setup.

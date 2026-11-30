@@ -604,6 +604,8 @@ dashboard:
       rate_limit_storage:
         lost: 'Le pool de cache « %pool% » ne garde pas ce qu''on y écrit : les limites ne peuvent pas être comptées.'
         ok: 'Le pool de cache « %pool% » répond en %ms% ms.'
+        redis_ok: 'Redis répond en %ms% ms.'
+        redis_down: 'Redis n''exécute pas le script de limitation (%error%) : les appels passent sans être comptés.'
       plan_storage:
         unreadable: 'La table des plans de limitation est illisible : seuls les plans déclarés dans la configuration s''appliquent. Lancez tollbooth:plan:setup, ou vérifiez la connexion.'
         outdated: La table des plans de limitation n'est pas à jour. Lancez tollbooth:plan:setup.

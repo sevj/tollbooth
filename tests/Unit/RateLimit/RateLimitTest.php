@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Clock\MockClock;
 use Tollbooth\Core\Metadata\Limit;
-use Tollbooth\RateLimit\WindowCounter;
+use Tollbooth\RateLimit\FixedWindowCounter;
 
 final class RateLimitTest extends TestCase
 {
@@ -52,7 +52,7 @@ final class RateLimitTest extends TestCase
     public function testWindowsAreAlignedOnTheClock(): void
     {
         $clock = new MockClock('2026-11-25 23:59:30', 'UTC');
-        $counter = new WindowCounter(new ArrayAdapter(), null, $clock);
+        $counter = new FixedWindowCounter(new ArrayAdapter(), null, $clock);
         $day = Limit::parse('2/day', 'plan');
 
         $first = $counter->hit('acme', $day);
@@ -70,7 +70,7 @@ final class RateLimitTest extends TestCase
 
     public function testConsumersAndScopesAreCountedApart(): void
     {
-        $counter = new WindowCounter(new ArrayAdapter(), null, new MockClock('2026-11-25 10:00:00', 'UTC'));
+        $counter = new FixedWindowCounter(new ArrayAdapter(), null, new MockClock('2026-11-25 10:00:00', 'UTC'));
         $plan = Limit::parse('1/minute', 'plan');
         $endpoint = Limit::parse('1/minute', 'endpoint:default.search');
 
