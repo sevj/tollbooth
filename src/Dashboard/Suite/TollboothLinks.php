@@ -89,7 +89,8 @@ final readonly class TollboothLinks implements LinkProviderInterface, LinkActivi
             try {
                 foreach ($this->calls->totals($from, $to, 'consumer', new CallQuery(group: $group)) as $stats) {
                     $consumer = $this->consumers[$stats->key] ?? null;
-                    if (null === $consumer || 0 === $stats->calls) {
+                    // A key used on another API than its own is refused (403) on every call: no track, no traffic.
+                    if (null === $consumer || 0 === $stats->calls || $consumer['api'] !== $group) {
                         continue;
                     }
                     $last = $this->calls->recent(new CallQuery(group: $group, consumerId: $stats->key, limit: 1))[0] ?? null;
