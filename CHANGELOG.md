@@ -12,8 +12,8 @@ of `README.md` for the definition of the public API.
 - The suite's links (switchyard-contracts' experimental `Link`, drawn by switchyard-kit's yard plan), with no code
   to write: each source declares that its partner delivers to it, the Fluxx workflow it starts (`workflow`) and the
   sends its outcomes answer (`outcomes`: the Signalbox file channel of the same partner, or Signalbox for mails
-  and calls). An API consumer gets three optional keys: `partner` (the Switchyard partner it belongs to) or `system` (the host's own system it is, from switchyard.systems), and `apis`
-  (the groups it calls, all by default), so its calls are drawn from that partner. Tollbooth tells what went
+  and calls). An API key gets two optional keys, `partner` (the Switchyard partner it belongs to) or `system` (the host's own system it is, from switchyard.systems),
+  so its calls are drawn from that partner or system to the one API the key opens. Tollbooth tells what went
   through: the receptions of each source and the calls of each consumer tied to a partner, server errors counting
   as failures. A `#[Link]` on a handler or an outcome reader starts from the sources it serves, and
   `tollbooth:source:<name>` and `tollbooth:api:<group>` resolve to their pages.

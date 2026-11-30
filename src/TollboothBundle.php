@@ -327,10 +327,6 @@ final class TollboothBundle extends AbstractBundle
                                             ->thenInvalid('%s is not a system key: a lower-case slug such as "roastery_erp".')
                                         ->end()
                                     ->end()
-                                    ->arrayNode('apis')
-                                        ->info('The API groups this consumer calls, for the yard plan. Empty: every group.')
-                                        ->scalarPrototype()->end()
-                                    ->end()
                                 ->end()
                             ->end()
                         ->end()
@@ -939,7 +935,7 @@ final class TollboothBundle extends AbstractBundle
             foreach ($config['auth']['api_keys'] as $key) {
                 $end = null !== ($key['partner'] ?? null) ? 'partner:'.$key['partner'] : (null !== ($key['system'] ?? null) ? 'system:'.$key['system'] : null);
                 if (null !== $end) {
-                    $consumers[$key['id']] = ['end' => $end, 'apis' => $key['apis'] ?? []];
+                    $consumers[$key['id']] = ['end' => $end, 'api' => $key['api']];
                 }
             }
             $inbound = $config['inbound']['enabled'];

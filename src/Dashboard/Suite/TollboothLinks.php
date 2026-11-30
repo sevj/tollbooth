@@ -39,8 +39,8 @@ final readonly class TollboothLinks implements LinkProviderInterface, LinkActivi
     public const string PRODUCT = 'tollbooth';
 
     /**
-     * @param list<string>                                          $groups    the API groups
-     * @param array<string, array{end: string, apis: list<string>}> $consumers by consumer id: the partner or host system it belongs to ("partner:x", "system:x") and the APIs it calls (all when empty)
+     * @param list<string>                                   $groups    the API groups
+     * @param array<string, array{end: string, api: string}> $consumers by consumer id: the partner or host system it belongs to ("partner:x", "system:x") and the one API its key opens
      */
     public function __construct(
         private array $groups,
@@ -66,9 +66,7 @@ final readonly class TollboothLinks implements LinkProviderInterface, LinkActivi
         }
 
         foreach ($this->consumers as $consumer) {
-            foreach ([] === $consumer['apis'] ? $this->groups : $consumer['apis'] as $group) {
-                yield new Link(LinkEnd::fromString($consumer['end']), self::api($group), LinkKind::Delivers, self::PRODUCT);
-            }
+            yield new Link(LinkEnd::fromString($consumer['end']), self::api($consumer['api']), LinkKind::Delivers, self::PRODUCT);
         }
     }
 
