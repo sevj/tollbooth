@@ -66,7 +66,8 @@ final readonly class HomeStatus
         }
 
         $problems = [];
-        foreach ($this->calls->totals(ConsumerDirectory::startOfDay($now->getTimestamp()), $now->getTimestamp() + 60, 'endpoint') as $stats) {
+        $today = ConsumerDirectory::startOfDay($now->getTimestamp());
+        foreach ($this->calls->totals($today, $now->getTimestamp() + 60, 'endpoint') as $stats) {
             if (!$this->thresholds->failing($stats) || !$this->groups->has($stats->label)) {
                 continue;
             }
@@ -75,7 +76,7 @@ final readonly class HomeStatus
                 if ($endpoint->routeName() !== $stats->key) {
                     continue;
                 }
-                $error = $this->lastError($stats);
+                $error = $this->lastError($stats, $today);
                 $problems[] = new HomeProblemView(
                     $endpoint->method.' '.$this->groups->publicPath($endpoint),
                     null === $error ? null : $this->short(trim($error->status.' '.($error->error ?? ''))),
@@ -90,18 +91,21 @@ final readonly class HomeStatus
     }
 
     /**
-     * The last call of an endpoint that ended in error: a server error first, else a client one.
+     * The last call of an endpoint that ended in error today, client or server: both count in its error rate.
+     *
+     * @param int $today the start of the day, in seconds
      */
-    private function lastError(Stats $stats): ?CallRecord
+    private function lastError(Stats $stats, int $today): ?CallRecord
     {
+        $last = null;
         foreach ([5, 4] as $class) {
-            $call = $this->calls?->recent(new CallQuery(endpoint: $stats->key, group: $stats->label, statusClass: $class, limit: 1))[0] ?? null;
-            if (null !== $call) {
-                return $call;
+            $call = $this->calls?->recent(new CallQuery(endpoint: $stats->key, group: $stats->label, statusClass: $class, since: $today * 1000, limit: 1))[0] ?? null;
+            if (null !== $call && (null === $last || $call->occurredAt > $last->occurredAt)) {
+                $last = $call;
             }
         }
 
-        return null;
+        return $last;
     }
 
     /**
@@ -117,7 +121,11 @@ final readonly class HomeStatus
                 if (HealthStatus::Critical !== $finding['status'] && 'to_replay' !== $finding['key']) {
                     continue;
                 }
-                $at = 'poll_failed' === $finding['key'] && null !== $row['poll'] ? $row['poll']->polledAt : ($row['last'] ?? $now);
+                $at = match (true) {
+                    'poll_failed' === $finding['key'] && null !== $row['poll'] => $row['poll']->polledAt,
+                    'to_replay' === $finding['key'] => $this->inbound?->lastFailedAt($row['source']->name),
+                    default => null,
+                } ?? $row['last'] ?? $now;
                 $problems[] = new HomeProblemView(
                     $row['source']->name,
                     $this->short($this->translator->trans('dashboard.inbound.finding.'.$finding['key'], $finding['parameters'], 'tollbooth')),

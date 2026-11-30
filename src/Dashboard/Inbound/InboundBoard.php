@@ -9,6 +9,7 @@ use Tollbooth\Core\Health\CheckResult;
 use Tollbooth\Core\Health\HealthStatus;
 use Tollbooth\Inbound\Expectation\Expectations;
 use Tollbooth\Inbound\Health\InboundSourceCheck;
+use Tollbooth\Inbound\ReceptionQuery;
 use Tollbooth\Inbound\ReceptionState;
 use Tollbooth\Inbound\ReceptionStoreInterface;
 use Tollbooth\Inbound\Source;
@@ -58,6 +59,16 @@ final readonly class InboundBoard
         }
 
         return $problems;
+    }
+
+    /**
+     * When the last reception of a source that failed or went to quarantine came in, over the last 24 hours.
+     */
+    public function lastFailedAt(string $source): ?\DateTimeImmutable
+    {
+        $now = $this->clock?->now() ?? new \DateTimeImmutable();
+
+        return ($this->store->find(new ReceptionQuery($source, [ReceptionState::Failed, ReceptionState::Quarantined], $now->modify('-24 hours'), 1))[0] ?? null)?->receivedAt;
     }
 
     public function has(string $name): bool
