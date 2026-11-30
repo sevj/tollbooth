@@ -15,9 +15,10 @@ use Tollbooth\Auth\ApiKey\ApiKeyAuthenticator;
 use Tollbooth\Auth\ApiKey\ApiKeyFormat;
 use Tollbooth\Auth\ApiKey\ListableApiKeyProviderInterface;
 use Tollbooth\Auth\Consumer;
+use Tollbooth\Auth\Health\ApiKeyApiCheck;
 use Tollbooth\Auth\Health\ApiKeyFindings;
 use Tollbooth\Auth\TokenConsumerResolver;
-use Tollbooth\Core\Health\Finding;
+use Tollbooth\Core\Health\HealthStatus;
 use Tollbooth\Core\Routing\EndpointRouteLoader;
 
 final class KeyApiTest extends TestCase
@@ -53,18 +54,22 @@ final class KeyApiTest extends TestCase
 
     public function testHealthCallsAKeyWithoutApiOrWithAGoneOneCritical(): void
     {
-        $findings = new ApiKeyFindings($this->keys(
-            new ApiKey('nokey0000001', 'legacy', 'h'),
-            new ApiKey('gone00000001', 'old-partner', 'h', api: 'v1'),
-            new ApiKey('fine00000001', 'web-shop', 'h', api: 'shop'),
-        ), apis: ['default', 'shop']);
+        $fine = new ApiKey('fine00000001', 'web-shop', 'h', api: 'shop');
+        $none = new ApiKey('nokey0000001', 'legacy', 'h');
+        $gone = new ApiKey('gone00000001', 'old-partner', 'h', api: 'v1');
+        $apis = ['default', 'shop'];
 
-        $messages = array_map(static fn (Finding $finding): string => ($finding->warning ? 'warning: ' : 'critical: ').$finding->message, [...$findings->findings()]);
+        $result = (new ApiKeyApiCheck($this->keys($fine, $none, $gone), $apis))->check();
+        self::assertSame(HealthStatus::Critical, $result->status, 'a key that opens no API cuts its consumer off');
+        self::assertSame('legacy gives access to no API, so every call with it is refused: give each one an API on its consumer page.', $result->summary);
 
-        self::assertSame([
-            'critical: The API key of "legacy" gives access to no API, so it is refused: give it one on its consumer page.',
-            'critical: The API key of "old-partner" gives access to the API "v1", which no longer exists, so it is refused.',
-        ], $messages);
+        $result = (new ApiKeyApiCheck($this->keys($fine, $gone), $apis))->check();
+        self::assertSame(HealthStatus::Critical, $result->status);
+        self::assertSame('api_key_api.gone', $result->messageKey);
+
+        $result = (new ApiKeyApiCheck($this->keys($fine), $apis))->check();
+        self::assertSame(HealthStatus::Ok, $result->status);
+        self::assertSame([], [...(new ApiKeyFindings($this->keys($none)))->findings()], 'no more a finding: a finding is never critical');
     }
 
     private function call(?string $keyApi, string $group): Request

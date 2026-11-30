@@ -604,6 +604,7 @@ dashboard:
       rate_limit_storage: Stockage des limites
       plan_storage: Plans de limitation
       api_key_storage: Stockage des clés d'API
+      api_key_api: API des clés
     detail:
       inbound: *inbound_findings
       failed: 'La vérification a échoué avec %exception%.'
@@ -631,6 +632,11 @@ dashboard:
         unreadable: 'La table des clés d''API est illisible : les appels avec une clé non déclarée dans la configuration échouent. Lancez tollbooth:api-key:setup, ou vérifiez la connexion.'
         outdated: La table des clés d'API n'est pas à jour. Lancez tollbooth:api-key:setup.
         ok: '{0}Aucune clé stockée.|{1}1 clé stockée.|]1,Inf[%count% clés stockées.'
+      api_key_api:
+        unlisted: Le fournisseur de clés ne sait pas les lister.
+        none: '{1}%keys% n''ouvre aucune API, donc chaque appel avec elle est refusé : donnez-lui une API sur sa fiche.|]1,Inf[%keys% n''ouvrent aucune API, donc chaque appel avec elles est refusé : donnez une API à chacune sur sa fiche.'
+        gone: '{1}%keys% ouvre une API qui n''existe plus, donc chaque appel avec elle est refusé.|]1,Inf[%keys% ouvrent une API qui n''existe plus, donc chaque appel avec elles est refusé.'
+        ok: '{0}Aucune clé.|{1}La clé ouvre une API.|]1,Inf[Chacune des %count% clés ouvre une API.'
   consumers:
     api_filter: Restreindre à une API
     every_api: Toutes les API
