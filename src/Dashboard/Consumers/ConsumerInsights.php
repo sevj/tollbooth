@@ -32,7 +32,7 @@ final readonly class ConsumerInsights
     ) {
     }
 
-    public function flow(string $group, string $others): FlowDiagram
+    public function flow(?string $group, string $others): FlowDiagram
     {
         $now = $this->now();
         $resources = $this->resources($group);
@@ -87,7 +87,7 @@ final readonly class ConsumerInsights
         return FlowDiagram::build($calls, $ids);
     }
 
-    public function page(string $group, string $id): ?ConsumerPage
+    public function page(?string $group, string $id): ?ConsumerPage
     {
         $consumer = $this->directory->find($group, $id);
         if (null === $consumer) {
@@ -209,12 +209,14 @@ final readonly class ConsumerInsights
     /**
      * @return array<string, string>
      */
-    private function resources(string $group): array
+    private function resources(?string $group): array
     {
-        $prefixes = $this->groups->localPrefixes($group);
         $resources = [];
-        foreach ($this->groups->endpoints($group) as $endpoint) {
-            $resources[$endpoint->routeName()] = ResourceGrouper::resourceOf(ResourceGrouper::localPath($endpoint->path, $prefixes));
+        foreach (null === $group ? $this->groups->names() : [$group] as $name) {
+            $prefixes = $this->groups->localPrefixes($name);
+            foreach ($this->groups->endpoints($name) as $endpoint) {
+                $resources[$endpoint->routeName()] = ResourceGrouper::resourceOf(ResourceGrouper::localPath($endpoint->path, $prefixes));
+            }
         }
 
         return $resources;

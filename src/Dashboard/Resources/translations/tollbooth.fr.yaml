@@ -1,22 +1,78 @@
 dashboard:
   environment: Environnement du kernel
   nav:
+    home: Accueil
+    apis: API
     label: Tableau de bord
-    switch_group: Changer d'API
-    map: Carte
-    endpoints: Endpoints
-    models: Modèles
-    requests: Requêtes
     consumers: Consommateurs
-    changes: Changements
     inbound: Entrant
-    health: Santé
-    openapi: Spécification OpenAPI
     configuration: Configuration
     collector:
       ok: collecteur opérationnel
       warning: collecteur en retard
       critical: collecteur hors service
+  apis:
+    title: API
+    crumb: api
+    summary: '{1}1 API · %endpoints% endpoints|]1,Inf[%count% API · %endpoints% endpoints'
+    list: API exposées
+    none: Cette application ne déclare encore aucun endpoint.
+    breaking: '{1}1 cassant|]1,Inf[%count% cassants'
+    col:
+      api: API
+      mount: Montée sur
+      endpoints: Endpoints
+      models: Modèles
+      changes: Changements
+  api:
+    tabs_label: "Écrans de l'API %api%"
+    tab:
+      map: Carte
+      endpoints: Endpoints
+      models: Modèles
+      requests: Requêtes
+      changes: Changements
+      settings: Configuration
+      docs: Documentation
+    settings:
+      title: Configuration
+      crumb: configuration
+      limits: Limites de cette API
+      plans: Plans de quotas
+      limits_explain: Ces limites sont comptées par consommateur, en plus du plan du consommateur. Les plans sont communs à toutes les API.
+      limits_explain_default: "Ces limites sont comptées par consommateur, en plus du plan du consommateur (%plan% par défaut). Les plans sont communs à toutes les API."
+      no_limit: Cette API n'ajoute aucune limite aux plans.
+      on_endpoints: '{1}sur 1 endpoint sur %total%|]1,Inf[sur %count% endpoints sur %total%'
+      entries: Réglages
+      defaults: Cette API tourne avec les valeurs par défaut de tollbooth.yaml.
+  home:
+    title: Accueil
+    crumb: accueil
+    failing:
+      title: '{1}Un échec.|{2}Deux échecs.|{3}Trois échecs.|{4}Quatre échecs.|{5}Cinq échecs.|]5,Inf[%count% échecs.'
+      since: Depuis %time%.
+      see: Voir les échecs
+    calm:
+      title: Tout passe.
+      apis: Aucune API en erreur.
+      sources: Aucune source entrante en échec.
+      both: Aucune API en erreur, aucune source entrante en échec.
+      last_call: 'Dernier appel :'
+      last_reception: 'Dernière réception :'
+      at: à %time%.
+      nothing_yet: Rien n'est encore arrivé.
+    empty:
+      title: Rien à laisser passer.
+      text: Aucune API ni source entrante déclarée pour l'instant.
+  signal:
+    api: API
+    endpoint: Endpoint
+    consumer: Consommateur
+    errors: Erreurs serveur d'un endpoint (15 dernières min)
+    latency: Latence p95 d'un endpoint (15 dernières min)
+    quota: Appels refusés pour le quota d'un consommateur (15 dernières min)
+  alert:
+    create: Créer une alerte…
   search:
     label: Rechercher
     placeholder: Rechercher endpoints, modèles, consommateurs
@@ -71,9 +127,18 @@ dashboard:
       deprecated: DÉPRÉCIÉ
     throttled_title: '%count% appels refusés en 429'
     no_monitoring: Activez tollbooth.monitoring pour voir le trafic, les erreurs et la latence sur la carte.
+    consumers:
+      title: Consommateurs de cette API
+      all: tous ses consommateurs
+      none: 'Aucune clé n''ouvre encore cette API.'
+      calls: '{0}aucun appel · 24 h|{1}1 appel · 24 h|]1,Inf[%count% appels · 24 h'
     attention:
       title: À surveiller
       none: Rien à signaler sur les dernières %range%.
+      col:
+        kind: signal
+        endpoint: endpoint
+        what: ce qui se passe
       kind:
         deprecated: DÉPRÉCIÉ
         errors: ERREURS
@@ -87,6 +152,43 @@ dashboard:
       slow: p95 %p95%, en hausse de %increase% sur les 7 derniers jours
       open: Voir l'endpoint
   inbound:
+    step:
+      size: Taille
+      ip: Adresse
+      signature: Signature
+      dedup: Doublons
+      store: Conservation
+      handle: Traitement
+    pipeline:
+      title: Pipeline du webhook
+      subtitle: chaque appel passe ces contrôles, puis il est traité après la réponse
+      note: Au bas de chaque étape, le code qu'elle renvoie quand elle arrête l'appel.
+      note_traffic: Au bas de chaque étape, le code qu'elle renvoie quand elle arrête l'appel, et la part des appels des dernières %range% qui s'y sont arrêtés.
+      size: '≤ %size%'
+      pull: lue par lots par un workflow
+      any_address: toute adresse
+      provider: vérificateur du fournisseur
+      unsigned: non signé
+      no_event_id: pas d'id d'événement
+      event_id: "id d'événement : %path%"
+      kept: 'contenu gardé %days% j'
+      workflow: 'workflow %workflow%'
+      handled: '24 h : %handled% traités · %failed% à rejouer'
+    no_monitoring: Les appels de ce webhook sont comptés une fois tollbooth.monitoring activé.
+    kpi:
+      refused: Refusés
+    tabs:
+      label: Vues du webhook
+      receptions: Réceptions
+    calls:
+      title: Derniers appels
+      latest: '{0}aucun|{1}le dernier|]1,Inf[les %count% derniers'
+      col:
+        at: Reçu à (UTC)
+        status: Réponse
+        duration: Durée
+        ip: Adresse
+        refusal: Refus
     title: Entrant
     crumb: entrant
     summary: '{0}Aucune source|{1}1 source : ce que les partenaires envoient hors de l''API|]1,Inf[%count% sources : ce que les partenaires envoient hors de l''API'
@@ -125,6 +227,7 @@ dashboard:
       mailbox: boîte mail
     state:
       received: reçu
+      claimed: réservée par un run
       handled: traité
       failed: en échec
       quarantined: en quarantaine
@@ -144,6 +247,7 @@ dashboard:
       access_expired: 'L''accès donné par %partner% a expiré le %date%.'
       access_expires: '{1}L''accès donné par %partner% expire demain (%date%).|]1,Inf[L''accès donné par %partner% expire dans %count% jours (%date%).'
       rejected: '%count% envois refusés la dernière heure : %partner% a-t-il changé son secret ?'
+      waiting: '{1}1 réception en attente depuis %hours% h : le workflow qui les lit est-il planifié ?|]1,Inf[%count% réceptions en attente depuis %hours% h : le workflow qui les lit est-il planifié ?'
       to_replay: '{1}1 réception en échec ou en quarantaine ces dernières 24 h, à rejouer.|]1,Inf[%count% réceptions en échec ou en quarantaine ces dernières 24 h, à rejouer.'
       expect:
         none: '%count% reçus ces dernières 24 h.'
@@ -175,6 +279,7 @@ dashboard:
       whole_mail: le mail entier
       after: Ensuite
       poll: Relevé toutes les
+      pull: lue par lots par un step de workflow (pull)
       handling: Traité par
       expect: Attendu
       every: 'au moins un toutes les %span%'
@@ -199,7 +304,7 @@ dashboard:
     log: Journal
     all_sources: Toutes les sources
     all_states: Tous les états
-    filter: Filtrer
+    clear: 'Retirer le filtre %filter%'
     no_reception: Rien reçu pour l'instant.
     started: a lancé un workflow
     received_at: 'reçu le %date%'
@@ -210,6 +315,7 @@ dashboard:
     confirm_replay_text: 'Son original conservé repart vers le traitement de %source%.'
     confirm_replay_handled: 'Elle a déjà été traitée : %source% va la traiter une deuxième fois, ce qui peut dupliquer ce qu''elle a fait.'
     confirm_replay_ack: Je comprends qu'elle sera traitée deux fois
+    replayed_pull: "De retour dans la file : le prochain run du workflow qui lit cette source la reprendra."
     replayed: 'Rejouée : la réception est maintenant %state%.'
     reception: Réception
     external_id: Id chez le partenaire
@@ -344,7 +450,6 @@ dashboard:
   models:
     title: Modèles
     crumb: modèles
-    intro: Les classes de données que l'API reçoit et renvoie, lues depuis vos types PHP
     summary: '{1}1 modèle|]1,Inf[%count% modèles'
     list_uses: endpoints
     used_by_endpoints: '{1}utilisé par 1 endpoint|]1,Inf[utilisé par %count% endpoints'
@@ -391,8 +496,6 @@ dashboard:
     consumer_calls: (filtrer ses appels)
     title: Requêtes
     crumb: requêtes
-    subtitle: chaque appel tel que reçu · corps, en-têtes et query strings ne sont jamais stockés
-    live: Direct
     export: Exporter · NDJSON
     filter: Filtrer les requêtes
     any: tous
@@ -439,6 +542,10 @@ dashboard:
     started: Lancé
     started_note: lancé par cet appel dans les autres produits
   changes:
+    col:
+      element: élément
+      change: changement
+      impact: effet sur les consommateurs
     kind:
       breaking: cassant
       risky: risqué
@@ -447,7 +554,6 @@ dashboard:
       deprecated: déprécié
     title: Changements
     crumb: changements
-    subtitle: le contrat de l'API comparé entre deux versions, lu depuis les métadonnées compilées
     current: code actuel
     no_snapshot: Pas encore de snapshot du contrat. Enregistrez-en un à chaque release, cet écran comparera le code avec lui.
     next: Prochaine version
@@ -466,30 +572,14 @@ dashboard:
     unchanged: aucun changement
     breaking_count: "{0}0 cassant|{1}1 cassant|]1,Inf[%count% cassants"
   health:
-    title: Santé
-    crumb: santé
-    status:
-      ok: En bonne santé
-      warning: Dégradé
-      critical: En panne
-    summary: "%warnings% avertissement · %criticals% critique · %checks% vérifications"
-    checked: "vérifié à %time% UTC"
-    copy_probe: Copier l'URL de la sonde
-    run: Relancer
-    checks: Vérifications
-    checks_sub: seuils sous tollbooth.health
-    source:
-      tollbooth: tollbooth
-      application: application · HealthCheckInterface
-    findings: Constats
-    findings_sub: à regarder, ils ne changent pas le statut
-    no_findings: Rien à signaler.
-    facts: Faits
-    probes: Sondes
-    probes_sub: pour les outils de disponibilité et les orchestrateurs
-    live: 200 tant que PHP répond
-    ready: 503 seulement si critique
-    token: le détail n'est montré qu'à une sonde qui envoie le jeton
+    finding: Constat
+    headline:
+      apis: '{0}aucune API|{1}1 API|]1,Inf[%count% API'
+      sources: '{0}aucune source entrante|{1}1 source entrante|]1,Inf[%count% sources entrantes'
+    probe:
+      live: 200 tant que PHP répond
+      ready: 503 seulement quand un contrôle est critique
+      report: 'le rapport, avec son détail pour une sonde qui envoie le jeton'
     label:
       inbound: 'Entrant · %source%'
       metadata: Métadonnées des endpoints
@@ -497,6 +587,7 @@ dashboard:
       rate_limit_storage: Stockage des limites
       plan_storage: Plans de limitation
       api_key_storage: Stockage des clés d'API
+      api_key_api: API des clés
     detail:
       inbound: *inbound_findings
       failed: 'La vérification a échoué avec %exception%.'
@@ -524,7 +615,14 @@ dashboard:
         unreadable: 'La table des clés d''API est illisible : les appels avec une clé non déclarée dans la configuration échouent. Lancez tollbooth:api-key:setup, ou vérifiez la connexion.'
         outdated: La table des clés d'API n'est pas à jour. Lancez tollbooth:api-key:setup.
         ok: '{0}Aucune clé stockée.|{1}1 clé stockée.|]1,Inf[%count% clés stockées.'
+      api_key_api:
+        unlisted: Le fournisseur de clés ne sait pas les lister.
+        none: '{1}%keys% n''ouvre aucune API, donc chaque appel avec elle est refusé : donnez-lui une API sur sa fiche.|]1,Inf[%keys% n''ouvrent aucune API, donc chaque appel avec elles est refusé : donnez une API à chacune sur sa fiche.'
+        gone: '{1}%keys% ouvre une API qui n''existe plus, donc chaque appel avec elle est refusé.|]1,Inf[%keys% ouvrent une API qui n''existe plus, donc chaque appel avec elles est refusé.'
+        ok: '{0}Aucune clé.|{1}La clé ouvre une API.|]1,Inf[Chacune des %count% clés ouvre une API.'
   consumers:
+    api_filter: Restreindre à une API
+    every_api: Toutes les API
     manage_plans: Gérer les plans
     title: Consommateurs et quotas
     crumb: consommateurs
@@ -532,7 +630,7 @@ dashboard:
     plans: '{0}aucun plan|{1}1 plan|]1,Inf[%count% plans'
     default_plan: par défaut
     keys: '{0}aucune clé|{1}1 clé|]1,Inf[%count% clés'
-    no_cap: sans plafond
+    no_cap: illimité
     fixed_window: fenêtres alignées sur l'horloge
     flow: Qui appelle quoi
     flow_sub: 'part de %count% appels en 24 h · consommateur → ressource'
@@ -547,6 +645,7 @@ dashboard:
       idle: inactifs
     col:
       consumer: consommateur
+      api: API
       key: clé
       plan: plan
       calls: appels 24h
@@ -554,12 +653,15 @@ dashboard:
       peak: pic / min
       errors: erreurs
       seen: vu
-    anonymous: '{1}anonyme · 1 IP|]1,Inf[anonyme · %count% IP'
+    anonymous: '{1}1 IP|]1,Inf[%count% IP'
+    keyless: sans clé
     never: jamais
+    no_api: aucune API
     none: Aucun consommateur ne correspond à ce filtre.
     shown: '%shown% sur %count% consommateurs'
   consumer:
     key_id: clé %id%
+    api: API
     expires: expire le %date%
     requests: Voir les requêtes
     kpi:
@@ -571,12 +673,10 @@ dashboard:
     of: '% de %count%'
     quota: Quota journalier
     quota_sub: remise à zéro à 00:00 UTC · fenêtre alignée sur l'horloge
-    quota_none: pas de limite journalière sur ce plan
     quota_label: Appels depuis minuit, %count% pour l'instant
     exhausted: Le quota s'est épuisé à %time%. Chaque appel reçoit ensuite un 429 jusqu'à minuit.
     runs_out: À ce rythme, le quota s'épuise vers %time%. Chaque appel recevra ensuite un 429 jusqu'à minuit.
     within: "%count% appels aujourd'hui, dans le quota à ce rythme."
-    today: "%count% appels aujourd'hui."
     minute: Limiteur à la minute
     minute_sub: dernière heure
     minute_label: Appels par minute sur la dernière heure
@@ -610,6 +710,9 @@ dashboard:
     new_sub: La clé n'est affichée qu'une fois, seul son hachage est conservé.
     name: Nom
     name_help: Le nom du consommateur, tel qu'il apparaît dans le monitoring et le tableau de bord.
+    api: API
+    choose_api: choisir une API
+    api_help: La seule API que la clé ouvre. Elle est refusée sur toute autre.
     plan: Plan
     no_plan: plan par défaut
     scopes: Scopes
@@ -625,6 +728,7 @@ dashboard:
       name_format: 'Lettres, chiffres, points, tirets et soulignés, 64 au plus.'
       name_taken: Une clé porte déjà ce nom.
       plan_unknown: Ce plan n'existe pas.
+      api_unknown: 'Choisissez l''API que la clé ouvre.'
       scope_format: Un scope contient des caractères non autorisés.
       expires_format: Utilisez une date comme 2027-03-01.
       expires_past: La date doit être dans le futur.
@@ -633,6 +737,7 @@ dashboard:
     created: Clé créée pour %name%
     rotated: Nouvelle clé pour %name%
     once: Copiez-la maintenant. Elle n'est pas stockée et ne pourra plus être affichée.
+    opens: 'Elle ouvre l''API %api%.'
     copy: Copier la clé
     created_note: Transmettez-la au consommateur par un canal sûr.
     rotated_note: L'ancienne clé a cessé de fonctionner dès la création de celle-ci. Envoyez-la au consommateur maintenant.
@@ -640,6 +745,7 @@ dashboard:
     back: Retour aux consommateurs
     rotate: Renouveler la clé
     change_plan: Changer de plan
+    give_api: Lui donner une API
     revoke: Révoquer
     confirm_rotate: "Renouveler la clé de %name% ? La clé actuelle cessera aussitôt de fonctionner."
     confirm_revoke: "Révoquer la clé de %name% ? Tous les appels avec elle seront refusés."
@@ -680,6 +786,7 @@ dashboard:
       plan: plan
       limits: limites
       keys: clés
+      actions: actions
     form_sub: "Les limites s'appliquent à chaque consommateur du plan, sur des fenêtres alignées sur l'horloge."
     name: Nom
     name_help: Lettres minuscules, chiffres, tirets et tirets bas. Il ne pourra plus changer.

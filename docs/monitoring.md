@@ -80,6 +80,12 @@ One `Tollbooth\Monitoring\CallRecord` per request routed to an endpoint, whateve
 | `steps` | `array<string, float>` | Milliseconds spent in each step that ran: `auth`, `rate_limit`, `hydrate`, `handler`, `serialize`. A call refused at authentication has only `auth`. |
 | `limiters` | `?list<array{name, limit, window, remaining, reset}>` | Each rate limit as sent in the `RateLimit-Policy` and `RateLimit` response headers; `null` when the response had none. |
 
+### Webhook calls
+
+With [inbound](inbound.md) enabled, each call to a webhook source is recorded too, accepted, duplicate or refused (401, 403, 413): `group` is `CallRecord::WEBHOOKS` (`@webhooks`, which no API can be named), `endpoint` the source name, `consumerId` `partner:<partner>`, `consumerName` the partner, `authMethod` the verification (`hmac`, `provider`, `none`) and `error` the refusal (`signature mismatch`, `body too large`…). They have no `steps` nor `limiters`.
+
+A `CallQuery` without a `group` reads the API calls only, so the webhooks never weigh on the API figures, the consumers or the findings. Name the group to read them: `new CallQuery(endpoint: 'payments', group: CallRecord::WEBHOOKS)`. The dashboard shows them on the page of each webhook source.
+
 `CallRecord::minute()` returns the start of the call's minute, in seconds. `CallRecord::newId(int $occurredAt)` builds an id from a millisecond timestamp.
 
 Examples of `error`:
@@ -124,8 +130,8 @@ What is stored can still be personal data: the client IP, the consumer name (an 
 | `ip` | string(45), nullable |
 | `response_size` | integer, nullable |
 | `error` | string(255), nullable |
-| `steps` | text, JSON object |
-| `limiters` | text, JSON list, nullable |
+| `steps` | json, object |
+| `limiters` | json, list, nullable |
 
 Indexes: `(minute)`, `(occurred_at)`, `(endpoint, occurred_at)`, `(consumer_id, occurred_at)`.
 

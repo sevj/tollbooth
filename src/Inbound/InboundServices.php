@@ -8,6 +8,7 @@ use Cron\CronExpression;
 use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
+use Switchyard\Contracts\Inbound\ReceptionFeedInterface;
 use Switchyard\Contracts\Outcome\DeferredOutcome;
 use Switchyard\Contracts\Schedule\RecurringTaskProviderInterface;
 use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
@@ -23,7 +24,9 @@ use Tollbooth\Inbound\Command\PruneCommand;
 use Tollbooth\Inbound\Command\ReplayCommand;
 use Tollbooth\Inbound\Command\SetupCommand;
 use Tollbooth\Inbound\Doctrine\DoctrineReceptionStore;
+use Tollbooth\Inbound\Doctrine\InboundSchema;
 use Tollbooth\Inbound\Expectation\Expectations;
+use Tollbooth\Inbound\Feed\ReceptionFeed;
 use Tollbooth\Inbound\Files\FilePoller;
 use Tollbooth\Inbound\Health\InboundSourceCheck;
 use Tollbooth\Inbound\Mail\ImapConnector;
@@ -49,10 +52,32 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
  * @internal
  *
  * @phpstan-import-type InboundConfig from InboundConfiguration
+ * @phpstan-import-type SourceConfig from Source
  */
 final class InboundServices
 {
     private const string LOCAL_FILESYSTEM = 'tollbooth.inbound.local_filesystem';
+    public const string CHECK_PREFIX = 'tollbooth.inbound.check.';
+
+    /**
+     * What the configuration tree cannot check about a source: its cron schedule and the packages it needs.
+     *
+     * @param SourceConfig $source
+     */
+    public static function check(string $name, array $source): void
+    {
+        if (null !== $source['expect']['schedule']) {
+            if (!class_exists(CronExpression::class)) {
+                throw new \LogicException(\sprintf('The expectation of inbound source "%s" is a cron schedule: run "composer require dragonmantank/cron-expression".', $name));
+            }
+            if (!CronExpression::isValidExpression($source['expect']['schedule'])) {
+                throw new \LogicException(\sprintf('The expectation of inbound source "%s" is not a valid cron expression: "%s".', $name, $source['expect']['schedule']));
+            }
+        }
+        if ($source['outcomes']['enabled'] && !class_exists(DeferredOutcome::class)) {
+            throw new \LogicException(\sprintf('Inbound source "%s" publishes outcomes: run "composer require sevj/switchyard-contracts:^1.3".', $name));
+        }
+    }
 
     /**
      * @param InboundConfig $config
@@ -75,27 +100,15 @@ final class InboundServices
         $webhooks = [];
         $storages = [];
         foreach ($config['sources'] as $name => $source) {
-            if (null !== $source['expect']['schedule']) {
-                if (!class_exists(CronExpression::class)) {
-                    throw new \LogicException(\sprintf('The expectation of inbound source "%s" is a cron schedule: run "composer require dragonmantank/cron-expression".', $name));
-                }
-                if (!CronExpression::isValidExpression($source['expect']['schedule'])) {
-                    throw new \LogicException(\sprintf('The expectation of inbound source "%s" is not a valid cron expression: "%s".', $name, $source['expect']['schedule']));
-                }
-            }
+            self::check($name, $source);
             if (null !== $source['storage']) {
                 $storages[$source['storage']] = service($source['storage']);
             }
             if (null !== $source['handler']) {
                 $handlers[$source['handler']] = service($source['handler']);
             }
-            if ($source['outcomes']['enabled']) {
-                if (!class_exists(DeferredOutcome::class)) {
-                    throw new \LogicException(\sprintf('Inbound source "%s" publishes outcomes: run "composer require sevj/switchyard-contracts:^1.3".', $name));
-                }
-                if (null !== $source['outcomes']['reader']) {
-                    $readers[$source['outcomes']['reader']] = service($source['outcomes']['reader']);
-                }
+            if ($source['outcomes']['enabled'] && null !== $source['outcomes']['reader']) {
+                $readers[$source['outcomes']['reader']] = service($source['outcomes']['reader']);
             }
             if (null !== $source['verify']['service']) {
                 $verifiers[$source['verify']['service']] = service($source['verify']['service']);
@@ -112,6 +125,9 @@ final class InboundServices
         $services->set(DoctrineReceptionStore::class)
             ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $config['table_prefix']]);
         $services->alias(ReceptionStoreInterface::class, DoctrineReceptionStore::class);
+        $services->set(InboundSchema::class)
+            ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $config['table_prefix']])
+            ->tag('switchyard.schema');
 
         if (null === $config['storage']) {
             $services->set(self::LOCAL_FILESYSTEM, Filesystem::class)
@@ -144,6 +160,13 @@ final class InboundServices
         if (interface_exists(SchedulableTargetProviderInterface::class)) {
             $services->set(SuiteWorkflowStarter::class)
                 ->args([tagged_iterator('switchyard.schedulable_target_provider')]);
+        }
+        // The pull sources, read in batches by a workflow step (switchyard-contracts ^1.4).
+        if (interface_exists(ReceptionFeedInterface::class)) {
+            $services->set(ReceptionFeed::class)
+                ->args([service(SourceRegistry::class), service(ReceptionStoreInterface::class), service(ContentStoreInterface::class), service(ReceptionHandling::class), service('clock')->nullOnInvalid()])
+                ->tag('switchyard.reception_feed')
+                ->public();
         }
         $services->set(Receptions::class)
             ->args([service(ReceptionStoreInterface::class), service(ContentStoreInterface::class)])
@@ -194,7 +217,7 @@ final class InboundServices
         $services->set(Expectations::class)
             ->args([service(ReceptionStoreInterface::class), service('clock')->nullOnInvalid()]);
         foreach (array_keys($config['sources']) as $name) {
-            $services->set('tollbooth.inbound.check.'.$name, InboundSourceCheck::class)
+            $services->set(self::CHECK_PREFIX.$name, InboundSourceCheck::class)
                 ->args([$name, service(SourceRegistry::class), service(ReceptionStoreInterface::class), service(Expectations::class), service('clock')->nullOnInvalid()])
                 ->tag(HealthCheckInterface::TAG);
         }

@@ -98,6 +98,16 @@ final readonly class InboundSourceCheck implements HealthCheckInterface
             }
         }
 
+        // A pull source waits for a workflow step: receptions piling up mean no run comes to read them.
+        if ($source->pull) {
+            $waiting = $this->store->waiting($source->name);
+            $threshold = max(3600, 3 * ($period ?? 0));
+            if (null !== $waiting['oldest'] && $now->getTimestamp() - $waiting['oldest']->getTimestamp() > $threshold) {
+                $hours = intdiv($now->getTimestamp() - $waiting['oldest']->getTimestamp(), 3600);
+                $findings[] = self::finding(HealthStatus::Warning, 'waiting', ['%count%' => $waiting['count'], '%hours%' => $hours], \sprintf('%d reception%s waiting for %d h: is the workflow that reads them scheduled?', $waiting['count'], 1 === $waiting['count'] ? '' : 's', $hours));
+            }
+        }
+
         $rejected = $lastHour[ReceptionState::Rejected->value] ?? 0;
         if ($rejected >= self::REJECTED_PER_HOUR) {
             $findings[] = self::finding(HealthStatus::Critical, 'rejected', $partner + ['%count%' => $rejected], \sprintf('%d deliveries refused in the last hour: did %s change its secret?', $rejected, $source->partner));

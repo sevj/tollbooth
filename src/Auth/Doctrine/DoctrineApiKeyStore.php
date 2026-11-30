@@ -5,17 +5,27 @@ declare(strict_types=1);
 namespace Tollbooth\Auth\Doctrine;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Types\Types;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 use Symfony\Contracts\Service\ResetInterface;
 use Tollbooth\Auth\ApiKey\ApiKey;
 use Tollbooth\Auth\ApiKey\ManageableApiKeyProviderInterface;
+use Tollbooth\Core\Doctrine\StoredValue;
 
 /**
  * @internal
  */
 final class DoctrineApiKeyStore implements ManageableApiKeyProviderInterface, ResetInterface
 {
+    private const array TYPES = [
+        'scopes' => Types::JSON,
+        'expires_at' => UtcDateTimeImmutableType::NAME,
+        'allowed_ips' => Types::JSON,
+        'created_at' => UtcDateTimeImmutableType::NAME,
+        'test' => Types::BOOLEAN,
+    ];
+
+    private ApiKeySchema $schema;
     private string $table;
 
     /**
@@ -27,7 +37,8 @@ final class DoctrineApiKeyStore implements ManageableApiKeyProviderInterface, Re
         private readonly Connection $connection,
         string $tablePrefix = 'tollbooth_',
     ) {
-        $this->table = $tablePrefix.'api_key';
+        $this->schema = new ApiKeySchema($connection, $tablePrefix);
+        $this->table = $this->schema->table();
     }
 
     public function find(string $id): ?ApiKey
@@ -40,7 +51,7 @@ final class DoctrineApiKeyStore implements ManageableApiKeyProviderInterface, Re
                 ->setParameter('id', $id)
                 ->executeQuery()
                 ->fetchAssociative();
-            $this->found[$id] = false === $row ? null : self::hydrate($row);
+            $this->found[$id] = false === $row ? null : $this->hydrate($row);
         }
 
         return $this->found[$id];
@@ -55,7 +66,7 @@ final class DoctrineApiKeyStore implements ManageableApiKeyProviderInterface, Re
             ->executeQuery()
             ->fetchAllAssociative();
 
-        return array_map(self::hydrate(...), $rows);
+        return array_map($this->hydrate(...), $rows);
     }
 
     public function save(ApiKey $key): void
@@ -63,18 +74,19 @@ final class DoctrineApiKeyStore implements ManageableApiKeyProviderInterface, Re
         $row = [
             'name' => $key->name,
             'hash' => $key->hash,
-            'scopes' => json_encode($key->scopes, \JSON_THROW_ON_ERROR),
+            'scopes' => $key->scopes,
             'plan' => $key->plan,
-            'expires_at' => $key->expiresAt?->getTimestamp(),
-            'allowed_ips' => json_encode($key->allowedIps, \JSON_THROW_ON_ERROR),
-            'created_at' => ($key->createdAt ?? new \DateTimeImmutable())->getTimestamp(),
-            'test' => $key->test ? 1 : 0,
+            'expires_at' => $key->expiresAt,
+            'allowed_ips' => $key->allowedIps,
+            'created_at' => $key->createdAt ?? new \DateTimeImmutable(),
+            'test' => $key->test,
+            'api' => $key->api,
         ];
 
         if ($this->manages($key->id)) {
-            $this->connection->update($this->table, $row, ['id' => $key->id]);
+            $this->connection->update($this->table, $row, ['id' => $key->id], self::TYPES);
         } else {
-            $this->connection->insert($this->table, ['id' => $key->id, ...$row]);
+            $this->connection->insert($this->table, ['id' => $key->id, ...$row], self::TYPES);
         }
         $this->found[$key->id] = $key;
     }
@@ -95,45 +107,12 @@ final class DoctrineApiKeyStore implements ManageableApiKeyProviderInterface, Re
         return null !== $this->find($id);
     }
 
-    public function schema(): Schema
-    {
-        $schema = new Schema();
-        $table = $schema->createTable($this->table);
-        $table->addColumn('id', Types::STRING, ['length' => 32]);
-        $table->addColumn('name', Types::STRING, ['length' => 190]);
-        $table->addColumn('hash', Types::STRING, ['length' => 128]);
-        $table->addColumn('scopes', Types::TEXT);
-        $table->addColumn('plan', Types::STRING, ['length' => 64, 'notnull' => false]);
-        $table->addColumn('expires_at', Types::BIGINT, ['notnull' => false]);
-        $table->addColumn('allowed_ips', Types::TEXT);
-        $table->addColumn('created_at', Types::BIGINT);
-        $table->addColumn('test', Types::SMALLINT, ['default' => 0]);
-        $table->setPrimaryKey(['id']);
-        $table->addUniqueIndex(['name'], $this->table.'_name');
-
-        return $schema;
-    }
-
     /**
      * @return list<string>
      */
     public function setupSql(): array
     {
-        $manager = $this->connection->createSchemaManager();
-        $platform = $this->connection->getDatabasePlatform();
-        $sql = [];
-        foreach ($this->schema()->getTables() as $table) {
-            if (!$manager->tablesExist([$table->getName()])) {
-                $sql = [...$sql, ...$platform->getCreateTableSQL($table)];
-                continue;
-            }
-            $diff = $manager->createComparator()->compareTables($manager->introspectTable($table->getName()), $table);
-            if (!$diff->isEmpty()) {
-                $sql = [...$sql, ...$platform->getAlterTableSQL($diff)];
-            }
-        }
-
-        return $sql;
+        return $this->schema->pendingSql();
     }
 
     /**
@@ -141,32 +120,25 @@ final class DoctrineApiKeyStore implements ManageableApiKeyProviderInterface, Re
      */
     public function setup(): array
     {
-        $sql = $this->setupSql();
-        foreach ($sql as $statement) {
-            $this->connection->executeStatement($statement);
-        }
-
-        return $sql;
+        return $this->schema->apply();
     }
 
     /**
      * @param array<string, mixed> $row
      */
-    private static function hydrate(array $row): ApiKey
+    private function hydrate(array $row): ApiKey
     {
-        $expires = $row['expires_at'] ?? null;
-        $created = $row['created_at'] ?? null;
-
         return new ApiKey(
             id: self::string($row['id'] ?? ''),
             name: self::string($row['name'] ?? ''),
             hash: self::string($row['hash'] ?? ''),
             scopes: self::list($row['scopes'] ?? '[]'),
             plan: null === ($row['plan'] ?? null) ? null : self::string($row['plan']),
-            expiresAt: is_numeric($expires) ? new \DateTimeImmutable('@'.(int) $expires) : null,
+            expiresAt: StoredValue::time($row['expires_at'] ?? null),
             allowedIps: self::list($row['allowed_ips'] ?? '[]'),
-            createdAt: is_numeric($created) ? new \DateTimeImmutable('@'.(int) $created) : null,
-            test: (bool) ($row['test'] ?? false),
+            createdAt: StoredValue::time($row['created_at'] ?? null),
+            test: StoredValue::flag($row['test'] ?? false),
+            api: null === ($row['api'] ?? null) || '' === $row['api'] ? null : self::string($row['api']),
         );
     }
 

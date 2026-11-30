@@ -5,69 +5,72 @@
 
 {% block title %}{{ 'dashboard.changes.title'|trans }} · {{ group }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.changes.crumb'|trans }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_apis') }}">{{ 'dashboard.apis.crumb'|trans }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.changes.crumb'|trans }}</span>{% endblock %}
 
 {% macro version_menu(name, current, versions, other, group, allow_current) %}
-<details class="chip">
-<summary class="sy-btn"><span class="sy-m" style="font-size: 12px">{{ current == 'current' ? 'dashboard.changes.current'|trans({}, 'tollbooth') : current }}</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="stroke: var(--sy-muted)" stroke-width="1.5" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"></path></svg></summary>
-<ul>
-{% if allow_current %}<li><a href="{{ path('tollbooth_dashboard_changes', {group: group}|merge(other)) }}"{% if current == 'current' %} aria-current="true"{% endif %}>{{ 'dashboard.changes.current'|trans({}, 'tollbooth') }}</a></li>{% endif %}
-{% for version in versions %}<li><a href="{{ path('tollbooth_dashboard_changes', {group: group}|merge(other)|merge({(name): version})) }}"{% if current == version %} aria-current="true"{% endif %}>{{ version }}</a></li>{% endfor %}
-</ul>
+<details class="tb-menu" data-menu>
+<summary class="sy-flt on"><b>{{ current == 'current' ? 'dashboard.changes.current'|trans({}, 'tollbooth') : current }}</b><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"></path></svg></summary>
+<div class="sy-menu">
+{% if allow_current %}<a href="{{ path('tollbooth_dashboard_changes', {group: group}|merge(other)) }}"{% if current == 'current' %} aria-current="true"{% endif %}>{{ 'dashboard.changes.current'|trans({}, 'tollbooth') }}</a>{% endif %}
+{% for version in versions %}<a href="{{ path('tollbooth_dashboard_changes', {group: group}|merge(other)|merge({(name): version})) }}"{% if current == version %} aria-current="true"{% endif %}>{{ version }}</a>{% endfor %}
+</div>
 </details>
 {% endmacro %}
 
 {% block body %}
 <div class="sy-head">
 <div>
-<h1>{{ 'dashboard.changes.title'|trans }}</h1>
-<div class="sub">{{ 'dashboard.changes.subtitle'|trans }}</div>
+<h1>{{ shell.group }}</h1>
+<div class="sub"><span class="sy-m">{{ shell.mount }}</span></div>
 </div>
 {% if comparison %}
-<div class="sy-actions" style="align-items: center">
+<div class="sy-actions tb-center">
 {{ _self.version_menu('base', comparison.base, versions, comparison.target == 'current' ? {} : {target: comparison.target}, group, false) }}
 <span class="sy-m sy-mu">→</span>
 {{ _self.version_menu('target', comparison.target, versions, {base: comparison.base}, group, true) }}
 </div>
 {% endif %}
 </div>
-
+{% include '@TollboothDashboard/_api_tabs.html.twig' %}
 {% if not comparison %}
 <section class="sy-panel"><div class="sy-empty">{{ 'dashboard.changes.no_snapshot'|trans }}</div>
 <pre class="sy-code"><span class="sy-mu">$</span> bin/console tollbooth:contract:snapshot 1.0.0</pre></section>
 {% else %}
 <div class="sy-stats">
 {% for kind in kinds %}
-<div class="sy-stat"><div class="sy-th">{{ ('dashboard.changes.kind.' ~ kind.value)|trans }}</div><div class="v kc-{{ kind.value }}">{{ report.count(kind) }}</div></div>
+<div class="sy-stat"><div class="sy-th">{{ ('dashboard.changes.kind.' ~ kind.value)|trans }}</div><div class="v tb-kc-{{ kind.value }}">{{ report.count(kind) }}</div></div>
 {% endfor %}
 <div class="sy-stat"><div class="sy-th">{{ 'dashboard.changes.next'|trans }}</div><div class="v">{{ comparison.target == 'current' ? (next ?? '—') : comparison.target }}</div></div>
 </div>
 
-<div class="sy-cols">
-<section class="sy-panel" style="flex: 1.5 1 560px; min-width: 0" aria-labelledby="diff-title">
-<div class="sy-ph"><h2 id="diff-title">{{ comparison.base }} → {{ comparison.target == 'current' ? 'dashboard.changes.current'|trans : comparison.target }}</h2>{% if impact_days %}<span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.changes.impact_from'|trans({'%count%': impact_days}) }}</span>{% endif %}</div>
+<div class="sy-split">
+<section class="sy-panel" aria-labelledby="diff-title">
+<div class="sy-ph"><h2 id="diff-title">{{ comparison.base }} → {{ comparison.target == 'current' ? 'dashboard.changes.current'|trans : comparison.target }}</h2>{% if impact_days %}<span class="sub">{{ 'dashboard.changes.impact_from'|trans({'%count%': impact_days}) }}</span>{% endif %}</div>
 {% if changes is empty %}
 <div class="sy-empty"><span class="sy-dot ok"></span> {{ 'dashboard.changes.none'|trans }}</div>
 {% else %}
-<div style="overflow-x: auto"><div style="min-width: 640px">
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(200px, 1.1fr) minmax(180px, 1.3fr) minmax(160px, 1fr); --min: 640px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.changes.col.element'|trans }}</span><span role="columnheader">{{ 'dashboard.changes.col.change'|trans }}</span><span role="columnheader">{{ 'dashboard.changes.col.impact'|trans }}</span></div>
 {% for kind, items in changes %}
-<div class="gh kc-{{ kind }}"><span class="sq"></span>{{ ('dashboard.changes.kind.' ~ kind)|trans|upper }}<span class="sy-mu" style="margin-left: auto; font-weight: 400">{{ items|length }}</span></div>
+<div class="sy-group tb-kc-{{ kind }}" role="row"><span class="tb-sq" aria-hidden="true"></span><span role="rowheader">{{ ('dashboard.changes.kind.' ~ kind)|trans|upper }}</span><span class="n">{{ items|length }}</span></div>
 {% for item in items %}
 {% set change = item.change %}
-<div class="ch">
-<span class="el">{{ change.element|replace({"Attributes.": "."}) }}</span>
-<span>{{ change.message }}</span>
-<span class="sy-mu">{% if item.impact is not null %}{% if item.impact.calls > 0 %}{% set impact = item.impact %}{% set links = [] %}{% for consumer in impact.consumers|slice(0, 3) %}{% set links = links|merge(['<a href="' ~ path('tollbooth_dashboard_consumer', {group: group, consumer: impact.consumer_ids[loop.index0]})|e ~ '">' ~ consumer|e ~ '</a>']) %}{% endfor %}{{ 'dashboard.changes.impact'|trans({'%calls%': impact.calls|sy_number|e, '%consumers%': links|join(', ') ~ (impact.consumers|length > 3 ? ' +' ~ (impact.consumers|length - 3) : '')})|raw }}{% else %}{{ 'dashboard.changes.no_impact'|trans }}{% endif %}{% else %}{{ 'dashboard.changes.operations'|trans({'%count%': change.operations|length}) }}{% endif %}</span>
+<div class="sy-tr" role="row">
+<span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.changes.col.element'|trans }}</span><span>{{ change.element|replace({"Attributes.": "."}) }}</span></span>
+<span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.changes.col.change'|trans }}</span><span>{{ change.message }}</span></span>
+<span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.changes.col.impact'|trans }}</span><span class="sy-mu">{% if item.impact is not null %}{% if item.impact.calls > 0 %}{% set impact = item.impact %}{% set links = [] %}{% for consumer in impact.consumers|slice(0, 3) %}{% set links = links|merge(['<a href="' ~ path('tollbooth_dashboard_consumer', {consumer: impact.consumer_ids[loop.index0]})|e ~ '">' ~ consumer|e ~ '</a>']) %}{% endfor %}{{ 'dashboard.changes.impact'|trans({'%calls%': impact.calls|sy_number|e, '%consumers%': links|join(', ') ~ (impact.consumers|length > 3 ? ' +' ~ (impact.consumers|length - 3) : '')})|raw }}{% else %}{{ 'dashboard.changes.no_impact'|trans }}{% endif %}{% else %}{{ 'dashboard.changes.operations'|trans({'%count%': change.operations|length}) }}{% endif %}</span></span>
 </div>
 {% endfor %}
 {% endfor %}
-</div></div>
+</div>
+</div>
 {% endif %}
 </section>
 
-<div class="sy-col" style="flex: 1 1 400px">
+<div>
 <section class="sy-panel" aria-labelledby="ci-title">
-<div class="sy-ph"><h2 id="ci-title">{{ 'dashboard.changes.ci'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.changes.ci_sub'|trans }}</span></div>
+<div class="sy-ph"><h2 id="ci-title">{{ 'dashboard.changes.ci'|trans }}</h2><span class="sub">{{ 'dashboard.changes.ci_sub'|trans }}</span></div>
 <pre class="sy-code"><span class="sy-mu">$</span> bin/console tollbooth:diff {{ comparison.base }}{% if comparison.target != 'current' %} --target={{ comparison.target }}{% endif %} --fail-on=breaking
 
  {{ report.count(constant('Tollbooth\\Changes\\ChangeKind::Breaking')) }} breaking · {{ report.count(constant('Tollbooth\\Changes\\ChangeKind::Risky')) }} risky · {{ report.count(constant('Tollbooth\\Changes\\ChangeKind::Added')) }} added · {{ report.count(constant('Tollbooth\\Changes\\ChangeKind::Changed')) }} changed · {{ report.count(constant('Tollbooth\\Changes\\ChangeKind::Deprecated')) }} deprecated
@@ -83,10 +86,14 @@
 </section>
 
 <section class="sy-panel" aria-labelledby="rel-title">
-<div class="sy-ph"><h2 id="rel-title">{{ 'dashboard.changes.releases'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.changes.releases_sub'|trans }}</span></div>
+<div class="sy-ph"><h2 id="rel-title">{{ 'dashboard.changes.releases'|trans }}</h2><span class="sub">{{ 'dashboard.changes.releases_sub'|trans }}</span></div>
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(80px, max-content) minmax(0, 1fr) auto">
 {% for release in releases %}
-<a class="rel" href="{{ path('tollbooth_dashboard_changes', {group: group, base: release.version}) }}"><span>{{ release.version }}</span><span class="sy-mu">{{ release.createdAt ? release.createdAt|date('Y-m-d') : '' }}</span>{% if release.breaking is null %}<span class="sy-mu">{{ 'dashboard.changes.first'|trans }}</span>{% elseif release.breaking > 0 %}<span class="bad">{{ 'dashboard.changes.breaking_count'|trans({'%count%': release.breaking}) }}</span>{% elseif release.changes == 0 %}<span class="sy-mu">{{ 'dashboard.changes.unchanged'|trans }}</span>{% else %}<span class="ok">{{ 'dashboard.changes.breaking_count'|trans({'%count%': 0}) }}</span>{% endif %}</a>
+<a class="sy-tr" role="row" href="{{ path('tollbooth_dashboard_changes', {group: group, base: release.version}) }}"><span role="cell">{{ release.version }}</span><span role="cell"><span class="sy-mu">{{ release.createdAt ? release.createdAt|date('Y-m-d') : '' }}</span></span><span role="cell" class="r">{% if release.breaking is null %}<span class="sy-mu">{{ 'dashboard.changes.first'|trans }}</span>{% elseif release.breaking > 0 %}<span class="sy-text-bad">{{ 'dashboard.changes.breaking_count'|trans({'%count%': release.breaking}) }}</span>{% elseif release.changes == 0 %}<span class="sy-mu">{{ 'dashboard.changes.unchanged'|trans }}</span>{% else %}<span class="sy-text-ok">{{ 'dashboard.changes.breaking_count'|trans({'%count%': 0}) }}</span>{% endif %}</span></a>
 {% endfor %}
+</div>
+</div>
 </section>
 </div>
 </div>

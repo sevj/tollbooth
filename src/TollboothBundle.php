@@ -7,13 +7,18 @@ namespace Tollbooth;
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
 use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
+use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
+use Switchyard\Contracts\Signal\SignalStateProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
+use Switchyard\Kit\Health\ProductHealthDetailsProviderInterface;
+use Switchyard\Kit\Link\LinkOriginProviderInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Switchyard\Ui\Form\FormGuard;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Console\Application;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
@@ -33,7 +38,9 @@ use Tollbooth\Auth\Command\GenerateApiKeyCommand;
 use Tollbooth\Auth\Command\SetupApiKeysCommand;
 use Tollbooth\Auth\ConsumerValueResolver;
 use Tollbooth\Auth\DependencyInjection\ManageableKeyProviderPass;
+use Tollbooth\Auth\Doctrine\ApiKeySchema;
 use Tollbooth\Auth\Doctrine\DoctrineApiKeyStore;
+use Tollbooth\Auth\Health\ApiKeyApiCheck;
 use Tollbooth\Auth\Health\ApiKeyFindings;
 use Tollbooth\Auth\Health\ApiKeyStoreCheck;
 use Tollbooth\Auth\TokenConsumerResolver;
@@ -72,6 +79,7 @@ use Tollbooth\Dashboard\Changes\ContractChanges;
 use Tollbooth\Dashboard\Configuration\Settings;
 use Tollbooth\Dashboard\Consumers\ConsumerDirectory;
 use Tollbooth\Dashboard\Consumers\ConsumerInsights;
+use Tollbooth\Dashboard\Controller\ApisController;
 use Tollbooth\Dashboard\Controller\ChangesController;
 use Tollbooth\Dashboard\Controller\ConfigurationController;
 use Tollbooth\Dashboard\Controller\ConsumersController;
@@ -88,6 +96,7 @@ use Tollbooth\Dashboard\DashboardRouteProvider;
 use Tollbooth\Dashboard\Endpoint\EndpointPageBuilder;
 use Tollbooth\Dashboard\Endpoints\EndpointList;
 use Tollbooth\Dashboard\GroupCatalog;
+use Tollbooth\Dashboard\Home\HomeStatus;
 use Tollbooth\Dashboard\Inbound\InboundBoard;
 use Tollbooth\Dashboard\Inbound\InboundDashboard;
 use Tollbooth\Dashboard\Map\MapBuilder;
@@ -95,8 +104,12 @@ use Tollbooth\Dashboard\Map\Thresholds;
 use Tollbooth\Dashboard\Models\ModelCatalogFactory;
 use Tollbooth\Dashboard\Requests\StartedObjects;
 use Tollbooth\Dashboard\Shell;
+use Tollbooth\Dashboard\Suite\ApiSignals;
 use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
+use Tollbooth\Dashboard\Suite\TollboothHealthDetails;
 use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
+use Tollbooth\Dashboard\Suite\TollboothLinkReferences;
+use Tollbooth\Dashboard\Suite\TollboothLinks;
 use Tollbooth\Dashboard\Suite\TollboothNavigation;
 use Tollbooth\Dashboard\Suite\TollboothProduct;
 use Tollbooth\Dashboard\Suite\TollboothReferenceResolver;
@@ -114,8 +127,12 @@ use Tollbooth\Health\ExposureFindings;
 use Tollbooth\Health\HealthController;
 use Tollbooth\Health\HealthRouteProvider;
 use Tollbooth\Health\HealthRunner;
+use Tollbooth\Inbound\Attribute\Webhook;
 use Tollbooth\Inbound\InboundConfiguration;
 use Tollbooth\Inbound\InboundServices;
+use Tollbooth\Inbound\ReceptionStoreInterface;
+use Tollbooth\Inbound\SourceRegistry;
+use Tollbooth\Inbound\WebhookPass;
 use Tollbooth\Monitoring\AutoRollup;
 use Tollbooth\Monitoring\CallBreakdownInterface;
 use Tollbooth\Monitoring\CallIdListener;
@@ -126,12 +143,14 @@ use Tollbooth\Monitoring\Command\MaintenanceCommand;
 use Tollbooth\Monitoring\Command\SetupCommand;
 use Tollbooth\Monitoring\CurrentCallCause;
 use Tollbooth\Monitoring\Doctrine\DoctrineCallStorage;
+use Tollbooth\Monitoring\Doctrine\MonitoringSchema;
 use Tollbooth\Monitoring\Health\DeprecatedUsageFindings;
 use Tollbooth\Monitoring\Health\MonitoringCheck;
 use Tollbooth\Monitoring\Health\TrafficFindings;
 use Tollbooth\Monitoring\RollupInterface;
 use Tollbooth\RateLimit\Command\SetupPlansCommand;
 use Tollbooth\RateLimit\Doctrine\DoctrinePlanStore;
+use Tollbooth\RateLimit\Doctrine\PlanSchema;
 use Tollbooth\RateLimit\Health\CounterStorageCheck;
 use Tollbooth\RateLimit\Health\PlanStoreCheck;
 use Tollbooth\RateLimit\PlanRegistry;
@@ -161,6 +180,8 @@ final class TollboothBundle extends AbstractBundle
 {
     private const string INTERNAL_CHECK = 'tollbooth.health_check.internal';
     private const string DASHBOARD_AVAILABLE = '.tollbooth.dashboard_available';
+    /** The APIs a key may give access to: "default" and the declared groups. */
+    private const string APIS_PARAMETER = '.tollbooth.apis';
 
     protected string $extensionAlias = 'tollbooth';
 
@@ -280,6 +301,11 @@ final class TollboothBundle extends AbstractBundle
                                 ->children()
                                     ->scalarNode('id')->isRequired()->cannotBeEmpty()->end()
                                     ->scalarNode('hash')->isRequired()->cannotBeEmpty()->end()
+                                    ->scalarNode('api')
+                                        ->isRequired()
+                                        ->cannotBeEmpty()
+                                        ->info('The one API (group) the key gives access to, such as "shop"; "default" for the endpoints of no group. The key is refused on any other.')
+                                    ->end()
                                     ->arrayNode('scopes')->scalarPrototype()->end()->end()
                                     ->scalarNode('plan')->defaultNull()->end()
                                     ->scalarNode('expires_at')
@@ -291,6 +317,22 @@ final class TollboothBundle extends AbstractBundle
                                     ->end()
                                     ->arrayNode('allowed_ips')->scalarPrototype()->end()->end()
                                     ->booleanNode('test')->defaultFalse()->info('Whether the key starts with tb_test_ rather than tb_live_.')->end()
+                                    ->scalarNode('partner')
+                                        ->defaultNull()
+                                        ->info('The partner this consumer belongs to (a Switchyard partner key): its calls are drawn from that partner on the suite\'s yard plan.')
+                                        ->validate()
+                                            ->ifTrue(static fn (mixed $key): bool => !\is_string($key) || 1 !== preg_match('/^[a-z][a-z0-9_-]{0,63}$/', $key))
+                                            ->thenInvalid('%s is not a partner key: a lower-case slug such as "web-shop".')
+                                        ->end()
+                                    ->end()
+                                    ->scalarNode('system')
+                                        ->defaultNull()
+                                        ->info('Or the host\'s own system this consumer is (a key of switchyard.systems), when it is not a partner: the application\'s own front end, its ERP.')
+                                        ->validate()
+                                            ->ifTrue(static fn (mixed $key): bool => !\is_string($key) || 1 !== preg_match('/^[a-z][a-z0-9_-]{0,63}$/', $key))
+                                            ->thenInvalid('%s is not a system key: a lower-case slug such as "roastery_erp".')
+                                        ->end()
+                                    ->end()
                                 ->end()
                             ->end()
                         ->end()
@@ -532,6 +574,15 @@ final class TollboothBundle extends AbstractBundle
             ->set(EndpointPass::GROUPS_PARAMETER, $config['groups'])
             ->set(EndpointPass::AUTH_PARAMETER, $config['auth']['default']);
 
+        // A key opens one API: one the application declares, or "default" for the endpoints of no group.
+        $apis = [Group::DEFAULT, ...array_keys($config['groups'])];
+        foreach ($config['auth']['api_keys'] as $name => $key) {
+            if (!\in_array($key['api'], $apis, true)) {
+                throw new InvalidConfigurationException(\sprintf('The API key "%s" gives access to the API "%s", which no group declares. Give it one of: %s.', $name, $key['api'], implode(', ', $apis)));
+            }
+        }
+        $container->parameters()->set(self::APIS_PARAMETER, $apis);
+
         $this->loadAuth($config['auth'], $container);
         if ($config['rate_limit']['enabled']) {
             $this->loadRateLimit($config['rate_limit'], $container);
@@ -612,11 +663,18 @@ final class TollboothBundle extends AbstractBundle
                 $definition->addTag('controller.service_arguments');
             },
         );
+        $builder->registerAttributeForAutoconfiguration(
+            Webhook::class,
+            static function (ChildDefinition $definition): void {
+                $definition->addTag(WebhookPass::TAG);
+            },
+        );
     }
 
     public function build(ContainerBuilder $container): void
     {
         $container->addCompilerPass(new EndpointPass());
+        $container->addCompilerPass(new WebhookPass());
         $container->addCompilerPass(new ApplicationNormalizersPass(array_map(self::serializerName(...), NameCase::cases())), PassConfig::TYPE_BEFORE_OPTIMIZATION, 1);
         $container->addCompilerPass(new ManageableKeyProviderPass());
     }
@@ -646,6 +704,9 @@ final class TollboothBundle extends AbstractBundle
             $services->set(DoctrineApiKeyStore::class)
                 ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $auth['doctrine_keys']['table_prefix']])
                 ->tag('kernel.reset', ['method' => 'reset']);
+            $services->set(ApiKeySchema::class)
+                ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $auth['doctrine_keys']['table_prefix']])
+                ->tag('switchyard.schema');
             $services->set(ChainApiKeyProvider::class)
                 ->args([service(InMemoryApiKeyProvider::class), service(DoctrineApiKeyStore::class)]);
             $services->alias(ManageableApiKeyProviderInterface::class, ChainApiKeyProvider::class);
@@ -667,7 +728,7 @@ final class TollboothBundle extends AbstractBundle
 
         if (class_exists(Application::class)) {
             $services->set(GenerateApiKeyCommand::class)
-                ->args([service(ManageableApiKeyProviderInterface::class)->nullOnInvalid(), service(Plans::class)->nullOnInvalid()])
+                ->args([service(ManageableApiKeyProviderInterface::class)->nullOnInvalid(), service(Plans::class)->nullOnInvalid(), param(self::APIS_PARAMETER)])
                 ->tag('console.command');
             if ($stored) {
                 $services->set(SetupApiKeysCommand::class)
@@ -760,6 +821,10 @@ final class TollboothBundle extends AbstractBundle
         $services->set(ApiKeyFindings::class)
             ->args([service(ApiKeyProviderInterface::class), $health['key_expiry_days'], service('clock')->nullOnInvalid()])
             ->tag(FindingProviderInterface::TAG);
+        // A key that opens no API, or one that is gone, cuts its consumer off: a critical check.
+        $services->set(ApiKeyApiCheck::class)
+            ->args([service(ApiKeyProviderInterface::class), param(self::APIS_PARAMETER)])
+            ->tag(self::INTERNAL_CHECK, ['priority' => 50]);
 
         $exposed = ['health report' => rtrim($config['health']['probe_path'], '/').'.json'];
         if ($config['docs']['enabled']) {
@@ -878,15 +943,53 @@ final class TollboothBundle extends AbstractBundle
         $services->set(TollboothProduct::class)
             ->args([self::version()])
             ->tag('switchyard.product');
+        if (interface_exists(LinkProviderInterface::class) && interface_exists(LinkOriginProviderInterface::class)) {
+            $consumers = [];
+            foreach ($config['auth']['api_keys'] as $key) {
+                $end = null !== ($key['partner'] ?? null) ? 'partner:'.$key['partner'] : (null !== ($key['system'] ?? null) ? 'system:'.$key['system'] : null);
+                if (null !== $end) {
+                    $consumers[$key['id']] = ['end' => $end, 'api' => $key['api']];
+                }
+            }
+            $inbound = $config['inbound']['enabled'];
+            $services->set(TollboothLinks::class)
+                ->args([
+                    array_keys($config['groups']),
+                    $consumers,
+                    $inbound ? service(SourceRegistry::class) : null,
+                    $inbound ? service(ReceptionStoreInterface::class) : null,
+                    $monitoring ? service(CallReaderInterface::class) : null,
+                    service('logger')->nullOnInvalid(),
+                ])
+                ->tag('switchyard.link_provider')
+                ->tag('switchyard.link_activity_provider')
+                ->tag('switchyard.link_origin_provider');
+            $services->set(TollboothLinkReferences::class)
+                ->args([array_keys($config['groups']), service('router'), $inbound ? service(SourceRegistry::class) : null])
+                ->tag('switchyard.reference_resolver');
+        }
         $services->set(TollboothNavigation::class)
-            ->args([service(Shell::class), service('request_stack'), $config['inbound']['enabled'] ? service(InboundBoard::class) : null])
+            ->args([service(Shell::class), $config['inbound']['enabled'] ? service(InboundBoard::class) : null])
             ->tag('switchyard.navigation');
         if ($config['health']['enabled'] && interface_exists(HealthCheckProviderInterface::class)) {
             $services->set(TollboothHealthProvider::class)
-                ->args([service(HealthRunner::class), service(GroupCatalog::class), service('router'), service('translator')])
+                ->args([service(HealthRunner::class), service('router'), service('translator')])
                 ->tag('switchyard.health');
         }
+        // Tollbooth's block of the suite's general page, where its health page went.
+        if (interface_exists(ProductHealthDetailsProviderInterface::class)) {
+            $services->set(TollboothHealthDetails::class)
+                ->args([service(GroupCatalog::class), service('router'), service('translator'), service(HealthRunner::class)->nullOnInvalid(), service(InboundBoard::class)->nullOnInvalid()])
+                ->tag('switchyard.health_details');
+        }
         $changes = $config['changes']['enabled'] && $config['docs']['enabled'] ? service(ContractChanges::class) : null;
+        // The API states an alerting product watches: error rate, latency, quotas. They read the recorded calls.
+        if ($config['monitoring']['enabled'] && interface_exists(SignalStateProviderInterface::class)) {
+            $services->set(ApiSignals::class)
+                ->args([service(GroupCatalog::class), service(CallReaderInterface::class), service('clock')->nullOnInvalid()])
+                ->tag('switchyard.alert_type_provider')
+                ->tag('switchyard.signal_state_provider');
+        }
         if (interface_exists(ProductSummaryProviderInterface::class)) {
             $services->set(TollboothSummaryProvider::class)
                 ->args([
@@ -940,7 +1043,7 @@ final class TollboothBundle extends AbstractBundle
         }
         if ($config['health']['enabled']) {
             $services->set(DashboardHealthController::class)
-                ->args([service(HealthRunner::class), service(GroupCatalog::class), service(Shell::class), service('twig'), service('router')])
+                ->args([service('router')])
                 ->public()
                 ->tag('controller.service_arguments');
         }
@@ -979,8 +1082,8 @@ final class TollboothBundle extends AbstractBundle
             ->args([
                 service(ManageableApiKeyProviderInterface::class)->nullOnInvalid(),
                 service(ConsumerDirectory::class),
-                service(FormGuard::class),
                 service(GroupCatalog::class),
+                service(FormGuard::class),
                 service(Shell::class),
                 service('twig'),
                 service('router'),
@@ -1023,8 +1126,22 @@ final class TollboothBundle extends AbstractBundle
                 ->tag('controller.service_arguments');
         }
 
+        $services->set(HomeStatus::class)
+            ->args([
+                service(GroupCatalog::class),
+                service(Thresholds::class),
+                service('router'),
+                service('translator'),
+                $monitoring ? service(CallReaderInterface::class) : null,
+                service(InboundBoard::class)->nullOnInvalid(),
+                service('clock')->nullOnInvalid(),
+            ]);
         $services->set(HomeController::class)
-            ->args([service(GroupCatalog::class), service('router')])
+            ->args([service(HomeStatus::class), service(Shell::class), service('twig')])
+            ->public()
+            ->tag('controller.service_arguments');
+        $services->set(ApisController::class)
+            ->args([service(GroupCatalog::class), service(Shell::class), service('twig'), service('router')])
             ->public()
             ->tag('controller.service_arguments');
         $services->set(LegacyRedirectController::class)
@@ -1032,7 +1149,7 @@ final class TollboothBundle extends AbstractBundle
             ->public()
             ->tag('controller.service_arguments');
         $services->set(MapController::class)
-            ->args([service(MapBuilder::class), service(Shell::class), service('twig')])
+            ->args([service(MapBuilder::class), service(Shell::class), service('twig'), service(ApiKeyProviderInterface::class), service(ConsumerDirectory::class)->nullOnInvalid()])
             ->public()
             ->tag('controller.service_arguments');
         $services->set(EndpointList::class)
@@ -1160,6 +1277,9 @@ final class TollboothBundle extends AbstractBundle
         $services->alias(CallReaderInterface::class, DoctrineCallStorage::class);
         $services->alias(RollupInterface::class, DoctrineCallStorage::class);
         $services->alias(CallBreakdownInterface::class, DoctrineCallStorage::class);
+        $services->set(MonitoringSchema::class)
+            ->args([service($connection), $monitoring['table_prefix']])
+            ->tag('switchyard.schema');
 
         $services->set(AutoRollup::class)
             ->args([
@@ -1222,6 +1342,9 @@ final class TollboothBundle extends AbstractBundle
             $connection = $rateLimit['doctrine_plans']['connection'];
             $services->set(DoctrinePlanStore::class)
                 ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $rateLimit['doctrine_plans']['table_prefix']]);
+            $services->set(PlanSchema::class)
+                ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $rateLimit['doctrine_plans']['table_prefix']])
+                ->tag('switchyard.schema');
             if (class_exists(Application::class)) {
                 $services->set(SetupPlansCommand::class)
                     ->args([service(DoctrinePlanStore::class), service(Plans::class)])

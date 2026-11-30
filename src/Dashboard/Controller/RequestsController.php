@@ -61,7 +61,7 @@ final readonly class RequestsController
             'detail' => null === $selected ? null : new CallDetail($selected, $this->endpoint($group, $selected->endpoint)),
             'endpoints' => $this->groups->endpoints($group),
             'names' => $this->names($group),
-            'prefix' => $this->groups->pathPrefix(),
+            'prefix' => rtrim($this->groups->mount($group), '/'),
             'curl' => null === $selected ? null : $this->curl($request, $selected, $this->endpoint($group, $selected->endpoint)),
             'started' => null === $selected || null === $this->started ? [] : $this->started->of($selected),
             'last' => self::lastRecorded($rows),
@@ -83,7 +83,7 @@ final readonly class RequestsController
                 'filter' => $filter,
                 'group' => $group,
                 'names' => $this->names($group),
-                'prefix' => $this->groups->pathPrefix(),
+                'prefix' => rtrim($this->groups->mount($group), '/'),
                 'selected' => null,
             ]),
         ], headers: ['Cache-Control' => 'no-store']);

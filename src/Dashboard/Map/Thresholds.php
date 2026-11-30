@@ -26,6 +26,15 @@ final readonly class Thresholds
         return null !== $stats && $stats->calls >= $this->minimumCalls && $stats->errorRate() > $this->errorRate;
     }
 
+    /**
+     * Failing on its own side: only the server errors (5xx, a timeout included) count. A 401, 404 or 422 is the
+     * consumer's mistake, not the API down: the home page names only these, while the map counts both.
+     */
+    public function failingOnServer(?Stats $stats): bool
+    {
+        return null !== $stats && $stats->calls >= $this->minimumCalls && $stats->serverErrors / $stats->calls > $this->errorRate;
+    }
+
     public function throttling(?Stats $stats): bool
     {
         return null !== $stats && $stats->throttled >= $this->minimumThrottled && $stats->throttled / $stats->calls >= $this->throttledShare;

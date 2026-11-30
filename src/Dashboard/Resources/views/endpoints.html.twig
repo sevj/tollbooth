@@ -1,12 +1,13 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
+{% import '@TollboothDashboard/_http.html.twig' as http %}
 
 {% set group = shell.group %}
 {% set query = {group: group, range: range.value, filter: filter, sort: sort, dir: descending ? 'desc' : 'asc'} %}
 
 {% block title %}{{ 'dashboard.endpoints.title'|trans }} · {{ group }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.endpoints.crumb'|trans }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_apis') }}">{{ 'dashboard.apis.crumb'|trans }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.endpoints.crumb'|trans }}</span>{% endblock %}
 
 {% block toolbar %}
 {% if traffic %}
@@ -21,20 +22,20 @@
 {% macro sortable(label, key, query, sort, descending, class) %}
 {% set active = sort == key %}
 {% set dir = active ? (descending ? 'asc' : 'desc') : (key == 'path' ? 'asc' : 'desc') %}
-<a class="sort{{ class ? ' ' ~ class : '' }}{% if active %} on{% endif %}" href="{{ path('tollbooth_dashboard_endpoints', query|merge({sort: key, dir: dir})) }}"{% if active %} aria-sort="{{ descending ? 'descending' : 'ascending' }}"{% endif %}>{{ label }}{% if active %} {{ descending ? '↓' : '↑' }}{% endif %}</a>
+<span role="columnheader"{% if class %} class="{{ class }}"{% endif %}{% if active %} aria-sort="{{ descending ? 'descending' : 'ascending' }}"{% endif %}><a class="sy-sort{% if active %} on{% endif %}" href="{{ path('tollbooth_dashboard_endpoints', query|merge({sort: key, dir: dir})) }}">{{ label }}{% if active %} {{ descending ? '↓' : '↑' }}{% endif %}</a></span>
 {% endmacro %}
 
 {% block body %}
 <div class="sy-head">
 <div>
-<h1>{{ 'dashboard.endpoints.title'|trans }}</h1>
-<div class="sub">{{ 'dashboard.endpoints.summary'|trans({'%count%': total}) }}{% if traffic %} · {{ 'dashboard.endpoints.over'|trans({'%range%': range.value}) }}{% endif %}</div>
+<h1>{{ shell.group }}</h1>
+<div class="sub"><span class="sy-m">{{ shell.mount }}</span> · {{ 'dashboard.endpoints.summary'|trans({'%count%': total}) }}{% if traffic %} · {{ 'dashboard.endpoints.over'|trans({'%range%': range.value}) }}{% endif %}</div>
 </div>
 </div>
-
+{% include '@TollboothDashboard/_api_tabs.html.twig' %}
 <section class="sy-panel" aria-labelledby="list-title">
-<div class="sy-ph" style="padding: 12px 20px">
-<h2 id="list-title" style="margin-right: auto">{{ 'dashboard.endpoints.shown'|trans({'%count%': rows|length}) }}</h2>
+<div class="sy-ph">
+<h2 id="list-title">{{ 'dashboard.endpoints.shown'|trans({'%count%': rows|length}) }}</h2>
 <div class="sy-segs inset" role="group" aria-label="{{ 'dashboard.endpoints.filter'|trans }}">
 {% for option in filters %}<a class="sy-seg{% if filter == option %} sel{% endif %}" href="{{ path('tollbooth_dashboard_endpoints', query|merge({filter: option})) }}"{% if filter == option %} aria-current="true"{% endif %}>{{ ('dashboard.endpoints.show.' ~ option)|trans }}</a>{% endfor %}
 </div>
@@ -42,41 +43,43 @@
 {% if rows is empty %}
 <div class="sy-empty"><span class="sy-dot ok"></span> {{ 'dashboard.endpoints.none'|trans }}</div>
 {% else %}
-<div style="overflow-x: auto"><div class="epl-table{% if traffic %} live{% endif %}">
-<div class="epl sy-th">
-<span></span>
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="{% if traffic %}--cols: 64px minmax(240px, 2.4fr) minmax(110px, 1fr) minmax(90px, .8fr) 84px 76px 76px 60px; --min: 960px{% else %}--cols: 64px minmax(240px, 2.4fr) minmax(110px, 1fr) minmax(90px, .8fr) 80px; --min: 720px{% endif %}">
+<div class="sy-tr head" role="row">
+<span role="columnheader"><span class="sy-sr">{{ 'dashboard.requests.col.method'|trans }}</span></span>
 {{ _self.sortable('dashboard.endpoints.col.path'|trans, 'path', query, sort, descending, '') }}
-<span>{{ 'dashboard.endpoints.col.resource'|trans }}</span>
-<span>{{ 'dashboard.endpoints.col.auth'|trans }}</span>
+<span role="columnheader">{{ 'dashboard.endpoints.col.resource'|trans }}</span>
+<span role="columnheader">{{ 'dashboard.endpoints.col.auth'|trans }}</span>
 {% if traffic %}
 {{ _self.sortable('dashboard.endpoints.col.calls'|trans, 'calls', query, sort, descending, 'r') }}
 {{ _self.sortable('dashboard.endpoints.col.errors'|trans, 'errors', query, sort, descending, 'r') }}
 {{ _self.sortable('p95', 'p95', query, sort, descending, 'r') }}
 {{ _self.sortable('429', 'throttled', query, sort, descending, 'r') }}
 {% else %}
-<span class="r">{{ 'dashboard.endpoints.col.status'|trans }}</span>
+<span role="columnheader" class="r">{{ 'dashboard.endpoints.col.status'|trans }}</span>
 {% endif %}
 </div>
 {% for row in rows %}
 {% set endpoint = row.endpoint %}
 {% set meta = endpoint.metadata %}
 {% set p95 = endpoint.p95 %}
-<a class="epl{% if traffic and endpoint.failing %} failing{% endif %}" href="{{ path('tollbooth_dashboard_endpoint', {group: group, name: meta.name}) }}{% if traffic %}#stats{% endif %}" data-search-text="{{ (meta.method ~ ' ' ~ endpoint.path ~ ' ' ~ meta.name ~ ' ' ~ row.resource)|lower }}">
-<span class="me {{ meta.method }}">{{ meta.method }}</span>
-<span class="pa"><span{% if endpoint.deprecated %} class="gone"{% endif %}>{{ endpoint.path }}</span>{% if endpoint.deprecated %}<span class="tag sunset">{{ endpoint.sunset ? 'dashboard.map.tag.sunset'|trans : 'dashboard.map.tag.deprecated'|trans }}</span>{% endif %}<small>{{ meta.name }}</small></span>
-<span class="sy-mu">{{ row.resource }}</span>
-<span class="sy-mu">{{ meta.auth|map(a => ('dashboard.auth.' ~ a)|trans)|join(' · ') }}</span>
+<a class="sy-tr{% if traffic and endpoint.failing %} bad{% endif %}" role="row" href="{{ path('tollbooth_dashboard_endpoint', {group: group, name: meta.name}) }}{% if traffic %}#stats{% endif %}" data-search-text="{{ (meta.method ~ ' ' ~ endpoint.path ~ ' ' ~ meta.name ~ ' ' ~ row.resource)|lower }}">
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.requests.col.method'|trans }}</span>{{ http.method(meta.method) }}</span>
+<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'dashboard.endpoints.col.path'|trans }}</span><span class="tb-path"><span{% if endpoint.deprecated %} class="gone"{% endif %}>{{ endpoint.path }}</span>{% if endpoint.deprecated %} <span class="sy-badge running">{{ endpoint.sunset ? 'dashboard.map.tag.sunset'|trans : 'dashboard.map.tag.deprecated'|trans }}</span>{% endif %}</span><small>{{ meta.name }}</small></span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.endpoints.col.resource'|trans }}</span><span class="sy-mu">{{ row.resource }}</span></span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.endpoints.col.auth'|trans }}</span><span class="sy-mu">{{ meta.auth|map(a => ('dashboard.auth.' ~ a)|trans)|join(' · ') }}</span></span>
 {% if traffic %}
-<span class="r">{{ endpoint.calls > 0 ? endpoint.calls|sy_number : '—' }}</span>
-<span class="r{% if endpoint.failing %} bad{% elseif endpoint.calls == 0 or endpoint.stats.errorRate == 0 %} sy-mu{% endif %}">{{ endpoint.calls > 0 ? endpoint.stats.errorRate|sy_percent(1) : '—' }}</span>
-<span class="r{% if endpoint.slow %} warn{% endif %}">{% if p95 is not null %}{{ p95|round }}<small>ms</small>{% else %}<span class="sy-mu">—</span>{% endif %}</span>
-<span class="r{% if endpoint.throttling %} warn{% elseif (endpoint.stats.throttled ?? 0) == 0 %} sy-mu{% endif %}">{{ (endpoint.stats.throttled ?? 0)|sy_number }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.endpoints.col.calls'|trans }}</span>{{ endpoint.calls > 0 ? endpoint.calls|sy_number : '—' }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.endpoints.col.errors'|trans }}</span><span class="{% if endpoint.failing %}sy-text-bad{% elseif endpoint.calls == 0 or endpoint.stats.errorRate == 0 %}sy-mu{% endif %}">{{ endpoint.calls > 0 ? endpoint.stats.errorRate|sy_percent(1) : '—' }}</span></span>
+<span role="cell" class="r"><span class="sy-cell-label">p95</span>{% if p95 is not null %}<span{% if endpoint.slow %} class="sy-text-warn"{% endif %}>{{ p95|round }}<small>ms</small></span>{% else %}<span class="sy-mu">—</span>{% endif %}</span>
+<span role="cell" class="r"><span class="sy-cell-label">429</span><span class="{% if endpoint.throttling %}sy-text-warn{% elseif (endpoint.stats.throttled ?? 0) == 0 %}sy-mu{% endif %}">{{ (endpoint.stats.throttled ?? 0)|sy_number }}</span></span>
 {% else %}
-<span class="r">{{ meta.status }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.endpoints.col.status'|trans }}</span>{{ meta.status }}</span>
 {% endif %}
 </a>
 {% endfor %}
-</div></div>
+</div>
+</div>
 {% endif %}
 </section>
 {% endblock %}

@@ -10,24 +10,22 @@ final class TrafficProfile
         'mobile-app' => ['auth' => 'key', 'share' => 30, 'calls' => [
             'shop_get_product' => 22, 'shop_list_products' => 12, 'shop_add_cart_item' => 14, 'shop_get_cart' => 11, 'shop_create_cart' => 5,
             'shop_create_order' => 5, 'shop_pay_order' => 4, 'shop_get_order' => 7, 'shop_list_reviews' => 6, 'shop_track_shipment' => 3,
-            'mobile_feed' => 6, 'mobile_profile' => 3, 'mobile_list_favorites' => 3, 'mobile_add_favorite' => 1, 'mobile_list_addresses' => 2,
-            'mobile_get_notification_preferences' => 1, 'mobile_update_notification_preferences' => 0.3, 'shop_validate_coupon' => 1,
+            'shop_validate_coupon' => 1,
         ]],
         'web-front' => ['auth' => 'key', 'share' => 22, 'calls' => [
             'shop_get_product' => 20, 'shop_list_products' => 14, 'shop_search_products' => 10, 'shop_list_categories' => 4, 'shop_get_category' => 3,
             'shop_add_cart_item' => 11, 'shop_get_cart' => 9, 'shop_create_cart' => 4, 'shop_create_order' => 6, 'shop_pay_order' => 5,
             'shop_list_orders' => 4, 'shop_cancel_order' => 1, 'shop_remove_cart_item' => 3, 'shop_refund_payment' => 0.5,
             'shop_get_shipping_rates' => 4, 'shop_get_shipment' => 1.5, 'shop_list_reviews' => 4, 'shop_create_review' => 0.8, 'shop_validate_coupon' => 2,
-            'mobile_profile' => 1, 'mobile_add_address' => 0.4, 'mobile_remove_address' => 0.1, 'mobile_remove_favorite' => 0.3,
         ]],
         'acme-erp' => ['auth' => 'key', 'share' => 12, 'calls' => [
             'partner_list_catalog' => 40, 'partner_update_stock' => 22, 'partner_import_orders' => 2, 'partner_list_webhooks' => 2,
             'partner_list_warehouses' => 3, 'partner_get_warehouse_stock' => 12, 'partner_list_stock_movements' => 8,
-            'partner_record_stock_movement' => 8, 'partner_list_invoices' => 1, 'partner_get_invoice' => 1, 'shop_create_shipment' => 4,
+            'partner_record_stock_movement' => 8, 'partner_list_invoices' => 1, 'partner_get_invoice' => 1,
         ]],
         'shopify-sync' => ['auth' => 'key', 'share' => 6, 'calls' => ['partner_list_catalog' => 60, 'partner_update_stock' => 30, 'partner_get_warehouse_stock' => 10]],
         'legacy-ios' => ['auth' => 'key', 'share' => 5, 'calls' => ['legacy_get_user_v1' => 50, 'legacy_list_products_v1' => 35, 'legacy_get_order_v1' => 15]],
-        'zapier-hook' => ['auth' => 'key', 'share' => 1, 'calls' => ['shop_list_orders' => 45, 'partner_list_webhooks' => 35, 'partner_create_webhook' => 10, 'partner_delete_webhook' => 10]],
+        'zapier-hook' => ['auth' => 'key', 'share' => 1, 'calls' => ['partner_list_webhooks' => 80, 'partner_create_webhook' => 10, 'partner_delete_webhook' => 10]],
         'sandbox-test' => ['auth' => 'key', 'share' => 1, 'calls' => ['shop_list_products' => 30, 'shop_create_order' => 40, 'shop_get_order' => 30]],
         'old-integration' => ['auth' => 'key', 'share' => 0.3, 'calls' => ['shop_list_orders' => 100]],
         'admin' => ['auth' => 'user', 'share' => 0.8, 'calls' => [

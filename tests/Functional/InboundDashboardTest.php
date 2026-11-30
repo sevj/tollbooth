@@ -11,6 +11,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Tollbooth\Inbound\ReceptionQuery;
 use Tollbooth\Inbound\ReceptionState;
 use Tollbooth\Inbound\ReceptionStoreInterface;
+use Tollbooth\Monitoring\Doctrine\DoctrineCallStorage;
 use Tollbooth\Tests\Fixtures\Inbound\RecordingHandler;
 use Tollbooth\Tests\Fixtures\TestKernel;
 
@@ -25,6 +26,9 @@ final class InboundDashboardTest extends FunctionalTestCase
         RecordingHandler::$failing = false;
         $this->client = self::createClient(['environment' => 'inbound', 'debug' => false]);
         $this->store()->setup();
+        $calls = self::getContainer()->get(DoctrineCallStorage::class);
+        self::assertInstanceOf(DoctrineCallStorage::class, $calls);
+        $calls->setup();
     }
 
     #[Test]
@@ -32,17 +36,17 @@ final class InboundDashboardTest extends FunctionalTestCase
     {
         $this->carrier('{"id":"evt_d1"}');
 
-        $this->client->request('GET', '/switchyard/tollbooth/default/inbound', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $this->client->request('GET', '/switchyard/tollbooth/inbound', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $this->client->getResponse()->getContent();
         foreach (['carrier', 'payments', 'warehouse', 'catalog', 'prices', 'support', 'orders'] as $source) {
-            self::assertStringContainsString('/switchyard/tollbooth/default/inbound/sources/'.$source, $html);
+            self::assertStringContainsString('/switchyard/tollbooth/inbound/sources/'.$source, $html);
         }
         self::assertStringContainsString('Last received 0 s ago; one is expected every 6 h.', $html);
         self::assertStringContainsString('Never polled', $html);
         self::assertLessThan(strpos($html, 'inbound/sources/carrier'), strpos($html, 'inbound/sources/warehouse'));
 
-        $this->client->request('GET', '/switchyard/tollbooth/default/inbound', server: ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
+        $this->client->request('GET', '/switchyard/tollbooth/inbound', server: ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         self::assertStringContainsString('Dernier envoi il y a 0 s', (string) $this->client->getResponse()->getContent());
         self::assertStringContainsString('Entrant', (string) $this->client->getResponse()->getContent());
     }
@@ -55,13 +59,13 @@ final class InboundDashboardTest extends FunctionalTestCase
         $id = $this->store()->find(new ReceptionQuery('carrier'))[0]->id;
         RecordingHandler::$failing = false;
 
-        foreach (['/switchyard/tollbooth/default/inbound/sources/carrier', '/switchyard/tollbooth/default/inbound/receptions?state=replay', '/switchyard/tollbooth/default/inbound/receptions?source=carrier'] as $page) {
+        foreach (['/switchyard/tollbooth/inbound/sources/carrier', '/switchyard/tollbooth/inbound/receptions?state=replay', '/switchyard/tollbooth/inbound/receptions?source=carrier'] as $page) {
             $this->client->request('GET', $page, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
             self::assertResponseIsSuccessful($page);
             self::assertStringContainsString('/inbound/receptions/'.$id, (string) $this->client->getResponse()->getContent(), $page);
         }
 
-        $this->client->request('GET', '/switchyard/tollbooth/default/inbound/receptions/'.$id, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $this->client->request('GET', '/switchyard/tollbooth/inbound/receptions/'.$id, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString('The warehouse is down.', $html);
@@ -69,15 +73,15 @@ final class InboundDashboardTest extends FunctionalTestCase
         self::assertStringContainsString('data-confirm="Handle this reception again?"', $html);
         self::assertStringContainsString('[redacted]', $html);
 
-        $this->client->request('GET', '/switchyard/tollbooth/default/inbound/receptions/'.$id.'/content');
+        $this->client->request('GET', '/switchyard/tollbooth/inbound/receptions/'.$id.'/content');
         self::assertResponseIsSuccessful();
         self::assertSame('{"id":"evt_d2","sku":"A1"}', $this->client->getInternalResponse()->getContent());
 
-        $this->client->request('POST', '/switchyard/tollbooth/default/inbound/receptions/'.$id.'/replay', ['_token' => new FormGuard('test')->token('inbound_replay', $id)]);
-        self::assertResponseRedirects('/switchyard/tollbooth/default/inbound/receptions/'.$id.'?replayed=handled', 303);
+        $this->client->request('POST', '/switchyard/tollbooth/inbound/receptions/'.$id.'/replay', ['_token' => new FormGuard('test')->token('inbound_replay', $id)]);
+        self::assertResponseRedirects('/switchyard/tollbooth/inbound/receptions/'.$id.'?replayed=handled', 303);
         self::assertSame(ReceptionState::Handled, $this->store()->get($id)?->state);
 
-        $this->client->request('POST', '/switchyard/tollbooth/default/inbound/receptions/'.$id.'/replay', ['_token' => 'forged']);
+        $this->client->request('POST', '/switchyard/tollbooth/inbound/receptions/'.$id.'/replay', ['_token' => 'forged']);
         self::assertResponseStatusCodeSame(403);
     }
 
@@ -88,16 +92,16 @@ final class InboundDashboardTest extends FunctionalTestCase
         new Filesystem()->dumpFile($file, "id;qty\n7;1\n");
         touch($file, new \DateTimeImmutable(TestKernel::NOW)->getTimestamp() - 300);
 
-        $this->client->request('POST', '/switchyard/tollbooth/default/inbound/sources/warehouse/poll', ['_token' => new FormGuard('test')->token('inbound_poll', 'warehouse')]);
-        self::assertResponseRedirects('/switchyard/tollbooth/default/inbound/sources/warehouse?polled=1', 303);
+        $this->client->request('POST', '/switchyard/tollbooth/inbound/sources/warehouse/poll', ['_token' => new FormGuard('test')->token('inbound_poll', 'warehouse')]);
+        self::assertResponseRedirects('/switchyard/tollbooth/inbound/sources/warehouse?polled=1', 303);
         $this->client->followRedirect();
         self::assertStringContainsString('Polled: 1 new reception.', (string) $this->client->getResponse()->getContent());
 
         $reception = $this->store()->find(new ReceptionQuery('warehouse'))[0];
-        $this->client->request('GET', '/switchyard/tollbooth/default/inbound/receptions/'.$reception->id, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $this->client->request('GET', '/switchyard/tollbooth/inbound/receptions/'.$reception->id, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertStringContainsString('<span role="columnheader" class="sy-m">qty</span>', (string) $this->client->getResponse()->getContent());
 
-        $this->client->request('POST', '/switchyard/tollbooth/default/inbound/sources/carrier/poll', ['_token' => new FormGuard('test')->token('inbound_poll', 'carrier')]);
+        $this->client->request('POST', '/switchyard/tollbooth/inbound/sources/carrier/poll', ['_token' => new FormGuard('test')->token('inbound_poll', 'carrier')]);
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -124,7 +128,28 @@ final class InboundDashboardTest extends FunctionalTestCase
         self::assertStringContainsString('Inbound', $html);
         self::assertStringContainsString('carrier (webhook)', $html);
         self::assertStringContainsString('carrier · 1 reception failed or quarantined in the last 24 h, to replay.', $html);
-        self::assertStringContainsString('/switchyard/tollbooth/default/inbound/sources/carrier', $html);
+        self::assertStringContainsString('/switchyard/tollbooth/inbound/sources/carrier', $html);
+    }
+
+    #[Test]
+    public function aWebhookPageShowsItsCallsAsAnEndpointPageDoes(): void
+    {
+        $this->carrier('{"id":"evt_s1"}');
+        $this->client->request('POST', '/hooks/carrier', server: ['HTTP_X_SIGNATURE' => 'sha256=forged'], content: '{"id":"evt_s2"}');
+
+        $this->client->request('GET', '/switchyard/tollbooth/inbound/sources/carrier?range=1h', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertResponseIsSuccessful();
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('id="tab-stats"', $html);
+        self::assertMatchesRegularExpression('#Calls 1h</div><div class="v">2</div>#', $html);
+        self::assertMatchesRegularExpression('#Refused</div><div class="v bad">1</div>#', $html);
+        self::assertStringContainsString('Latest calls', $html);
+        self::assertStringContainsString('signature mismatch', $html);
+        self::assertStringNotContainsString('Top consumers', $html);
+
+        $this->client->request('GET', '/switchyard/tollbooth/inbound/sources/warehouse');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('id="tab-stats"', (string) $this->client->getResponse()->getContent());
     }
 
     private function carrier(string $body): void

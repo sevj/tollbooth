@@ -1,11 +1,10 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
 
-{% set group = shell.group %}
 
-{% block title %}{{ 'dashboard.configuration.title'|trans }} · {{ group }}{% endblock %}
+{% block title %}{{ 'dashboard.configuration.title'|trans }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.configuration.crumb'|trans }}</span>{% endblock %}
+{% block crumbs %}<span class="here">{{ 'dashboard.configuration.crumb'|trans }}</span>{% endblock %}
 
 {% block body %}
 <div class="sy-head">
@@ -20,33 +19,37 @@
 <section class="sy-panel" aria-labelledby="plans-title">
 <div class="sy-ph">
 <h2 id="plans-title">{{ 'dashboard.plans.title'|trans }}<span class="sy-m">{{ plans|length }}</span></h2>
-{% if editable and tb_can('admin') %}<a class="sy-btn pri sm" href="{{ path('tollbooth_dashboard_plan_new', {group: group}) }}"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9"></path></svg>{{ 'dashboard.plans.new'|trans }}</a>{% endif %}
+{% if editable and tb_can('admin') %}<a class="sy-btn pri sm" href="{{ path('tollbooth_dashboard_plan_new') }}"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9"></path></svg>{{ 'dashboard.plans.new'|trans }}</a>{% endif %}
 </div>
 {% if not rate_limited %}
 <div class="sy-empty">{{ 'dashboard.plans.disabled'|trans }}</div>
 {% else %}
-<p class="panel-note">{{ 'dashboard.plans.explain'|trans }}{% if not editable %} {{ 'dashboard.plans.read_only'|trans }}{% endif %}</p>
+<p class="tb-note">{{ 'dashboard.plans.explain'|trans }}{% if not editable %} {{ 'dashboard.plans.read_only'|trans }}{% endif %}</p>
 {% if plans is empty %}
 <div class="sy-empty">{{ 'dashboard.plans.none'|trans }}</div>
 {% else %}
-<div class="pt sy-th"><span>{{ 'dashboard.plans.col.plan'|trans }}</span><span>{{ 'dashboard.plans.col.limits'|trans }}</span><span class="r">{{ 'dashboard.plans.col.keys'|trans }}</span><span></span></div>
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(180px, 1fr) minmax(220px, 2fr) 70px minmax(150px, max-content); --min: 640px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.plans.col.plan'|trans }}</span><span role="columnheader">{{ 'dashboard.plans.col.limits'|trans }}</span><span role="columnheader" class="r">{{ 'dashboard.plans.col.keys'|trans }}</span><span role="columnheader"><span class="sy-sr">{{ 'dashboard.plans.col.actions'|trans }}</span></span></div>
 {% for plan in plans %}
-<div class="pt">
-<span><strong class="sy-m">{{ plan.name }}</strong>{% if plan.default %} <span class="tagk">{{ 'dashboard.plans.default'|trans }}</span>{% endif %}{% if plan.anonymous %} <span class="tagk">{{ 'dashboard.plans.anonymous'|trans }}</span>{% endif %}</span>
-<span class="sy-m">{% for limit in plan.limits %}{% if not loop.first %} <span class="dotsep">·</span> {% endif %}{% include '@TollboothDashboard/_limit.html.twig' %}{% endfor %}</span>
-<span class="r sy-m">{{ keys_listed ? plan.keys : '—' }}</span>
-<span class="pt-actions">{% if editable and tb_can('admin') %}<a class="sy-btn sm" href="{{ path('tollbooth_dashboard_plan_edit', {group: group, plan: plan.name}) }}">{{ 'dashboard.plans.edit'|trans }}</a>{% if plan.keys == 0 and not plan.default and not plan.anonymous %}<form method="post" action="{{ path('tollbooth_dashboard_plan_delete', {group: group, plan: plan.name}) }}" data-confirm="{{ 'dashboard.plans.confirm_delete'|trans({'%name%': plan.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('plan_delete', plan.name) }}"><button class="sy-btn sm dng" type="submit">{{ 'dashboard.plans.delete'|trans }}</button></form>{% endif %}{% endif %}</span>
+<div class="sy-tr" role="row">
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.plans.col.plan'|trans }}</span><span><strong class="sy-m">{{ plan.name }}</strong>{% if plan.default %} <span class="sy-badge neutral">{{ 'dashboard.plans.default'|trans }}</span>{% endif %}{% if plan.anonymous %} <span class="sy-badge neutral">{{ 'dashboard.plans.anonymous'|trans }}</span>{% endif %}</span></span>
+<span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.plans.col.limits'|trans }}</span><span>{% for limit in plan.limits %}{% if not loop.first %} <span class="tb-dotsep">·</span> {% endif %}{% include '@TollboothDashboard/_limit.html.twig' %}{% endfor %}</span></span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.plans.col.keys'|trans }}</span>{{ keys_listed ? plan.keys : '—' }}</span>
+<span role="cell" class="r">{% if editable and tb_can('admin') %}<a class="sy-btn sm" href="{{ path('tollbooth_dashboard_plan_edit', {plan: plan.name}) }}">{{ 'dashboard.plans.edit'|trans }}</a>{% if plan.keys == 0 and not plan.default and not plan.anonymous %}<form class="sy-inline-form" method="post" action="{{ path('tollbooth_dashboard_plan_delete', {plan: plan.name}) }}" data-confirm="{{ 'dashboard.plans.confirm_delete'|trans({'%name%': plan.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('plan_delete', plan.name) }}"><button class="sy-btn sm dng" type="submit">{{ 'dashboard.plans.delete'|trans }}</button></form>{% endif %}{% endif %}</span>
 </div>
 {% endfor %}
+</div>
+</div>
 {% endif %}
 {% endif %}
 </section>
 
-<div class="settings">
+<div class="tb-settings">
 {% for section in sections %}
 <section class="sy-panel" aria-labelledby="section-{{ section.section|replace({'.': '-'}) }}">
 <div class="sy-ph"><h2 id="section-{{ section.section|replace({'.': '-'}) }}">{{ ('dashboard.configuration.section.' ~ section.section)|trans }}</h2></div>
-<div class="sy-kv settings-kv">{% for row in section.rows %}<span>{{ row.key }}</span><span>{{ row.value }}</span>{% endfor %}</div>
+<div class="sy-kv sy-pad tb-settings-kv">{% for row in section.rows %}<span>{{ row.key|split('.')|map(part => part|e)|join('.<wbr>')|raw }}</span><span>{{ row.value }}</span>{% endfor %}</div>
 </section>
 {% endfor %}
 </div>

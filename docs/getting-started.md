@@ -31,7 +31,7 @@ Tollbooth is not on Packagist yet. Declare its repository in the application's `
 Then require it:
 
 ```
-composer require sevj/tollbooth:^0.26
+composer require sevj/tollbooth:^1.0
 ```
 
 ## 2. Register the bundle
@@ -190,7 +190,7 @@ If the container fails to build, the message names the endpoint class and the pr
 Endpoints require an API key by default. Generate one for yourself:
 
 ```
-bin/console tollbooth:api-key:generate my-laptop
+bin/console tollbooth:api-key:generate my-laptop --api=default
 ```
 
 The command prints the key once (`tb_live_` followed by a 12 character id, `_` and a 32 character secret) and the configuration to add. Add that configuration to `config/packages/tollbooth.yaml`:
@@ -203,6 +203,7 @@ tollbooth:
             my-laptop:
                 id: <id printed by the command>
                 hash: <hash printed by the command>
+                api: default          # the one API the key opens: "default" when no group is declared
 ```
 
 Only a SHA-256 hash of the secret is kept; the key cannot be shown again. Keep the printed key for the next step. Scopes, plans, expiry, allowed addresses and keys stored in a database are covered in [authentication.md](authentication.md).
@@ -293,6 +294,7 @@ tollbooth:
             my-laptop:
                 id: <id printed by the command>
                 hash: <hash printed by the command>
+                api: default          # the one API the key opens: "default" when no group is declared
 ```
 
 `connection` is a DBAL connection name (`default` is the one DoctrineBundle configures from `DATABASE_URL`). Create the tables once, or print the SQL for a migration with `--dump-sql`:

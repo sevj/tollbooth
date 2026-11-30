@@ -9,14 +9,20 @@ use Switchyard\Contracts\Signal\SignalEvent;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
+use Tollbooth\Inbound\Channel;
 use Tollbooth\Inbound\Pruner;
 use Tollbooth\Inbound\ReceptionHandling;
 use Tollbooth\Inbound\ReceptionQuery;
 use Tollbooth\Inbound\Receptions;
 use Tollbooth\Inbound\ReceptionState;
 use Tollbooth\Inbound\ReceptionStoreInterface;
+use Tollbooth\Inbound\SourceRegistry;
+use Tollbooth\Monitoring\CallQuery;
+use Tollbooth\Monitoring\CallRecord;
+use Tollbooth\Monitoring\Doctrine\DoctrineCallStorage;
 use Tollbooth\Tests\Fixtures\Inbound\FakeWorkflowTargets;
 use Tollbooth\Tests\Fixtures\Inbound\RecordingHandler;
+use Tollbooth\Tests\Fixtures\Inbound\RefundEventsHandler;
 use Tollbooth\Tests\Fixtures\TestKernel;
 
 final class InboundWebhookTest extends FunctionalTestCase
@@ -30,6 +36,9 @@ final class InboundWebhookTest extends FunctionalTestCase
         RecordingHandler::$failing = false;
         $this->client = self::createClient(['environment' => 'inbound', 'debug' => false]);
         $this->store()->setup();
+        $calls = self::getContainer()->get(DoctrineCallStorage::class);
+        self::assertInstanceOf(DoctrineCallStorage::class, $calls);
+        $calls->setup();
     }
 
     #[Test]
@@ -209,6 +218,66 @@ final class InboundWebhookTest extends FunctionalTestCase
         self::assertSame(['contents' => 1, 'receptions' => 0], $pruner->prune());
         self::assertNull($this->store()->get($payment)?->contentPath);
         self::assertNotNull($this->store()->get($carrier)?->contentPath);
+    }
+
+    #[Test]
+    public function aWebhookDeclaredOnItsHandlerIsASourceLikeTheConfiguredOnes(): void
+    {
+        RefundEventsHandler::$handled = [];
+        $sources = self::getContainer()->get(SourceRegistry::class);
+        self::assertInstanceOf(SourceRegistry::class, $sources);
+        $source = $sources->get('refund_events');
+        self::assertSame(Channel::Webhook, $source->channel);
+        self::assertSame('bank', $source->partner);
+        self::assertSame('/hooks/refunds', $source->path);
+        self::assertSame(7200, $source->expectEvery);
+
+        $body = '{"id":"rf_1","amount":12}';
+        $sign = static fn (string $secret): array => ['HTTP_X_REFUND_SIGNATURE' => hash_hmac('sha256', $body, $secret), 'CONTENT_TYPE' => 'application/json'];
+        $this->client->request('POST', '/hooks/refunds', server: $sign('wrong'), content: $body);
+        self::assertSame(401, $this->client->getResponse()->getStatusCode());
+        self::assertSame([], RefundEventsHandler::$handled);
+
+        $this->client->request('POST', '/hooks/refunds', server: $sign('refund-secret'), content: $body);
+        self::assertSame(202, $this->client->getResponse()->getStatusCode());
+        $this->client->request('POST', '/hooks/refunds', server: $sign('refund-secret'), content: $body);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode(), 'The event id deduplicates it.');
+
+        self::assertSame([['source' => 'refund_events', 'content' => $body]], RefundEventsHandler::$handled);
+        $handled = $this->store()->find(new ReceptionQuery('refund_events', [ReceptionState::Handled]));
+        self::assertCount(1, $handled);
+        self::assertSame('rf_1', $handled[0]->externalId);
+        self::assertSame('hmac ok', $handled[0]->verification);
+    }
+
+    #[Test]
+    public function everyWebhookCallIsCountedApartFromTheApiCalls(): void
+    {
+        $this->carrier('{"id":"evt_m1"}');
+        $this->carrier('{"id":"evt_m1"}');
+        $this->client->request('POST', '/hooks/carrier', server: ['HTTP_X_SIGNATURE' => 'sha256=forged', 'CONTENT_TYPE' => 'application/json'], content: '{"id":"evt_m2"}');
+        $this->client->request('POST', '/hooks/payments', server: ['CONTENT_TYPE' => 'application/json'], content: str_repeat('x', 100));
+
+        $calls = self::getContainer()->get(DoctrineCallStorage::class);
+        self::assertInstanceOf(DoctrineCallStorage::class, $calls);
+        $carrier = $calls->recent(new CallQuery(endpoint: 'carrier', group: CallRecord::WEBHOOKS));
+        $byStatus = [];
+        foreach ($carrier as $call) {
+            $byStatus[$call->status] = $call;
+        }
+        ksort($byStatus);
+        self::assertSame([200, 202, 401], array_keys($byStatus), 'Accepted, duplicate and refused calls are all counted.');
+        $refused = $byStatus[401];
+        self::assertSame(['partner:carrier', 'carrier', 'hmac', '/hooks/carrier', 'POST'], [$refused->consumerId, $refused->consumerName, $refused->authMethod, $refused->path, $refused->method]);
+        self::assertSame('signature mismatch', $refused->error);
+        self::assertNull($byStatus[202]->error);
+
+        $payments = $calls->recent(new CallQuery(endpoint: 'payments', group: CallRecord::WEBHOOKS));
+        self::assertSame([[413, 'body too large', 'partner:bank']], array_map(static fn (CallRecord $call): array => [$call->status, $call->error, $call->consumerId], $payments));
+
+        self::assertSame([], $calls->recent(new CallQuery()), 'A query naming no group reads the API calls only.');
+        self::assertSame([], $calls->totals(0, 4102444800, 'consumer'));
+        self::assertSame(4, array_sum(array_map(static fn ($stats): int => $stats->calls, $calls->totals(0, 4102444800, 'endpoint', new CallQuery(group: CallRecord::WEBHOOKS)))));
     }
 
     private function carrier(string $body): void

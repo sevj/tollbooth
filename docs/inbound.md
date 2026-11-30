@@ -15,8 +15,8 @@ composer require doctrine/dbal league/flysystem symfony/messenger
 ```
 
 - Doctrine DBAL stores the receptions (`tollbooth_inbound_reception`, `tollbooth_inbound_attempt`,
-  `tollbooth_inbound_source_state`). Create them with `bin/console tollbooth:inbound:setup`, or put the
-  output of `--dump-sql` in a migration.
+  `tollbooth_inbound_source_state`). Create them with `bin/console tollbooth:inbound:setup` (or `switchyard:setup`
+  for every Switchyard product), or put the output of `--dump-sql` in a migration.
 - Flysystem keeps the raw contents, and reads partners' storages. Add the adapter of each storage you
   read: `league/flysystem-sftp-v3`, `league/flysystem-async-aws-s3` or `league/flysystem-aws-s3-v3`.
 - Messenger is optional: route `Tollbooth\Inbound\Messenger\HandleReception` to a transport so handling
@@ -128,6 +128,52 @@ OpenAPI. In order:
 Headers are kept, except `Authorization`, `Cookie`, `Proxy-Authorization`, `X-Api-Key` and the signature
 header, which read `[redacted]`.
 
+With [monitoring](monitoring.md#webhook-calls) enabled, every call is counted as an API call is, refusals
+included. The page of a webhook source then has the figures of an endpoint page (calls, p50, p95, error
+rate, refused calls over the chosen range) and a **Statistics** tab with the latency, the status codes,
+the refusals grouped by reason and the latest calls.
+
+### Declaring a webhook on its handler
+
+A webhook can also be declared where it is handled, as an API endpoint is with `#[Endpoint]`: put
+`#[Webhook]` on the handler class. It becomes a source exactly like one under `tollbooth.inbound.sources`,
+with the same defaults, checks, route, health check and screens.
+
+```php
+use Tollbooth\Inbound\Attribute\Webhook;
+use Tollbooth\Inbound\InboundHandlerInterface;
+use Tollbooth\Inbound\Reception;
+use Tollbooth\Inbound\ReceptionContent;
+
+#[Webhook(
+    '/hooks/payments',
+    partner: 'paybox',
+    verify: ['type' => 'hmac', 'header' => 'Pay-Signature', 'secret' => '%env(PAYMENTS_WEBHOOK_SECRET)%', 'scheme' => 'timestamped'],
+    eventId: 'id',
+    expect: '10 minutes',
+)]
+final readonly class PaymentEventsHandler implements InboundHandlerInterface
+{
+    public function handle(Reception $reception, ReceptionContent $content): void
+    {
+        // ...
+    }
+}
+```
+
+- The source is named after the class, in snake_case and without its `Handler` suffix
+  (`payment_events`), or `name:`.
+- The arguments are the keys of the configuration: `path`, `name`, `partner`, `verify` (a string or the
+  same map), `eventId` (`event_id`), `expect` (`'6 hours'` for `{every: 6 hours}`, or the same map),
+  `maxBodySize` (`max_body_size`), `retention`, `outcomes`.
+- Values may hold `%env()%` and `%parameter%` placeholders: keep secrets in environment variables.
+- The class must implement `InboundHandlerInterface` and be an autoconfigured service (the default
+  `config/services.yaml` of a Flex application is enough), and `tollbooth.inbound` must be enabled.
+- A name or a path already taken by another source fails the build.
+
+Files and mailbox sources stay in the configuration: a storage, credentials and a polling rhythm belong
+to each environment, not to the code.
+
 ## Files
 
 A files source reads `path` in its `storage` (non recursive unless `recursive: true`) and keeps the files
@@ -164,6 +210,40 @@ per source (Symfony Lock when the host has it), and records each poll for the he
 `sevj/switchyard-contracts` installed, each polled source is a recurring task on its `poll_every`, and
 `tollbooth:inbound:prune` one at 04:00, so Headway runs them; without Headway, run the commands from a
 crontab.
+
+## Pull sources
+
+By default each reception is handled as it arrives, by a handler or a workflow. With `pull: true`, a
+source's receptions wait instead, to be read in batches by a workflow step: events that come in numbers
+and need no immediate reaction, a folder of files read once an hour. Receiving does not change (the
+webhook still answers at once, the files and mails are still polled); only the handling does.
+
+```yaml
+tollbooth:
+  inbound:
+    sources:
+      supplier_orders:
+        channel: files
+        storage: app.supplier_storage
+        path: /orders
+        pull: true
+```
+
+A pull source has no `handler` nor `workflow` of its own; `#[Webhook(..., pull: true)]` declares one on
+any class. The receptions are offered through `Switchyard\Contracts\Inbound\ReceptionFeedInterface`
+(switchyard-contracts ^1.4), tagged `switchyard.reception_feed`, which Fluxx reads:
+
+1. a run **claims** up to N receptions of the source, oldest first, for a lease: they are `claimed` and
+   offered to no one else; it can **renew** the lease;
+2. it **opens** each content as a stream, and **fails** the ones it cannot use as it goes;
+3. at its end it **finishes**: what it still holds is `handled` (with the source's outcomes published),
+   or `failed` when the run failed. A cancelled run **releases** them untouched.
+
+A lease that ends without a finish (a worker killed mid-run) gives the receptions back: the next claim
+takes them again, and the pruner never drops the content of a claimed reception. Replaying a failed or
+handled pull reception puts it back in the queue of the next run. The source's health warns when its
+oldest waiting reception is older than three times `poll_every`, at least an hour: "12 receptions
+waiting for 3 h: is the workflow that reads them scheduled?".
 
 ## Deferred outcomes
 

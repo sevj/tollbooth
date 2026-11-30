@@ -11,17 +11,18 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Tollbooth\Core\Health\HealthStatus;
 use Tollbooth\Dashboard\DashboardRouteProvider;
-use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Health\HealthRunner;
 
 /**
+ * Tollbooth's checks in its block of the suite's general page, with how long each took, then its findings:
+ * worth a look (warning) or for information, they do not change the status.
+ *
  * @internal
  */
 final readonly class TollboothHealthProvider implements HealthCheckProviderInterface
 {
     public function __construct(
         private HealthRunner $runner,
-        private GroupCatalog $groups,
         private UrlGeneratorInterface $urls,
         private ?TranslatorInterface $translator = null,
     ) {
@@ -34,21 +35,43 @@ final readonly class TollboothHealthProvider implements HealthCheckProviderInter
 
     public function checks(): iterable
     {
-        $group = $this->groups->names()[0] ?? null;
-        $url = null === $group ? null : $this->urls->generate(DashboardRouteProvider::HEALTH, ['group' => $group]);
+        $report = $this->runner->run();
 
-        foreach ($this->runner->run(false)->checks as $check) {
+        foreach ($report->checks as $check) {
+            $source = str_starts_with($check->name, 'inbound.') ? substr($check->name, 8) : null;
             yield new HealthCheck(
                 $check->name,
-                (str_starts_with($check->name, 'inbound.') ? $this->translated('dashboard.health.label.inbound', ['%source%' => substr($check->name, 8)]) : $this->translated('dashboard.health.label.'.$check->name)) ?? ucfirst(str_replace('_', ' ', $check->name)),
+                (null !== $source ? $this->translated('dashboard.health.label.inbound', ['%source%' => $source]) : $this->translated('dashboard.health.label.'.$check->name)) ?? ucfirst(str_replace('_', ' ', $check->name)),
                 match ($check->status) {
                     HealthStatus::Critical => SuiteStatus::Critical,
                     HealthStatus::Warning => SuiteStatus::Warning,
                     HealthStatus::Ok => SuiteStatus::Ok,
                 },
                 (null === $check->messageKey ? null : $this->translated('dashboard.health.detail.'.$check->messageKey, $check->parameters)) ?? $check->summary,
-                $url,
+                null === $source ? null : $this->url(DashboardRouteProvider::INBOUND_SOURCE, ['source' => $source]),
+                $check->duration,
             );
+        }
+
+        foreach ($report->findings as $index => $finding) {
+            yield new HealthCheck(
+                'finding.'.($index + 1),
+                $this->translated('dashboard.health.finding') ?? 'Finding',
+                $finding->warning ? SuiteStatus::Warning : SuiteStatus::Info,
+                $finding->message,
+            );
+        }
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    private function url(string $route, array $parameters): ?string
+    {
+        try {
+            return $this->urls->generate($route, $parameters);
+        } catch (\Throwable) {
+            return null;
         }
     }
 

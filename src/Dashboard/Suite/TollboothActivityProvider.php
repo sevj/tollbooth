@@ -46,7 +46,7 @@ final readonly class TollboothActivityProvider implements ActivityProviderInterf
     public function recent(int $limit): iterable
     {
         $group = $this->groups->names()[0] ?? null;
-        if (null === $group || $limit < 1 || !$this->access->can('view')) {
+        if ($limit < 1 || !$this->access->can('view')) {
             return [];
         }
 
@@ -54,7 +54,7 @@ final readonly class TollboothActivityProvider implements ActivityProviderInterf
         $entries = [];
         if ($this->keys instanceof ListableApiKeyProviderInterface) {
             foreach ($this->keys->all() as $key) {
-                $url = $this->urls->generate(Routes::CONSUMER, ['group' => $group, 'consumer' => $key->id]);
+                $url = $this->urls->generate(Routes::CONSUMER, ['consumer' => $key->id]);
                 if (null !== $key->createdAt && $key->createdAt <= $now) {
                     $entries[] = new ActivityEntry($key->createdAt, $this->trans('key_created', ['%name%' => $key->name]), null, $url);
                 }
@@ -74,7 +74,7 @@ final readonly class TollboothActivityProvider implements ActivityProviderInterf
                 $at,
                 $this->trans(null === $release['breaking'] ? 'snapshot_first' : 'snapshot', ['%version%' => $release['version'], '%count%' => $breaking]),
                 $breaking > 0 ? Tone::Bad : null,
-                $this->urls->generate(Routes::CHANGES, ['group' => $group]),
+                null === $group ? null : $this->urls->generate(Routes::CHANGES, ['group' => $group]),
             );
         }
 

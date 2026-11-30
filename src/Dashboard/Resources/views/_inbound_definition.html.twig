@@ -1,0 +1,36 @@
+{% trans_default_domain 'tollbooth' %}
+{% import '@TollboothDashboard/_inbound.html.twig' as inbound %}
+{# The health and the configuration of an inbound source: row (InboundBoard row). #}
+{% set source = row.source %}
+<section class="sy-panel" aria-labelledby="health-title">
+<div class="sy-ph"><h2 id="health-title">{{ 'dashboard.inbound.health_title'|trans }}</h2></div>
+<div class="sy-pad">{{ inbound.findings(row.findings) }}</div>
+</section>
+
+<section class="sy-panel" aria-labelledby="config-title">
+<div class="sy-ph"><h2 id="config-title">{{ 'dashboard.inbound.configuration'|trans }}</h2><span class="sub">{{ 'dashboard.inbound.no_secret'|trans }}</span></div>
+<dl class="sy-kv sy-pad">
+{% if source.channel.value == 'webhook' %}
+<dt>{{ 'dashboard.inbound.cfg.path'|trans }}</dt><dd class="sy-m">{{ source.path }}</dd>
+<dt>{{ 'dashboard.inbound.cfg.verify'|trans }}</dt><dd>{{ source.verify.type }}{% if source.verify.type == 'hmac' %} · {{ source.verify.algorithm }} · {{ source.verify.scheme }} · <span class="sy-m">{{ source.verify.header }}</span>{% endif %}{% if source.verify.allowed_ips is not empty %} · {{ source.verify.allowed_ips|join(', ') }}{% endif %}</dd>
+<dt>{{ 'dashboard.inbound.cfg.event_id'|trans }}</dt><dd class="sy-m">{{ source.eventId ?? '—' }}</dd>
+{% elseif source.channel.value == 'files' %}
+<dt>{{ 'dashboard.inbound.cfg.storage'|trans }}</dt><dd class="sy-m">{{ source.storage }} · {{ source.path ?? '/' }}{% if source.recursive %} (+){% endif %}</dd>
+<dt>{{ 'dashboard.inbound.cfg.pattern'|trans }}</dt><dd class="sy-m">{{ source.pattern }}</dd>
+<dt>{{ 'dashboard.inbound.cfg.stable_for'|trans }}</dt><dd>{{ inbound.span(source.stableFor) }}</dd>
+{% else %}
+<dt>{{ 'dashboard.inbound.cfg.folder'|trans }}</dt><dd class="sy-m">{{ source.folder }}</dd>
+<dt>{{ 'dashboard.inbound.cfg.from'|trans }}</dt><dd class="sy-m">{{ source.fromPatterns is empty ? '*' : source.fromPatterns|join(', ') }}</dd>
+<dt>{{ 'dashboard.inbound.cfg.subject'|trans }}</dt><dd class="sy-m">{{ source.subjectPattern ?? '—' }}</dd>
+<dt>{{ 'dashboard.inbound.cfg.attachments'|trans }}</dt><dd class="sy-m">{{ source.attachmentPattern ?? 'dashboard.inbound.cfg.whole_mail'|trans }}</dd>
+{% endif %}
+{% if source.polled %}
+<dt>{{ 'dashboard.inbound.cfg.after'|trans }}</dt><dd>{{ ('dashboard.inbound.after.' ~ source.afterAction)|trans({'%folder%': source.moveTo}) }}</dd>
+<dt>{{ 'dashboard.inbound.cfg.poll'|trans }}</dt><dd>{{ source.pollEvery }}{% if row.poll %} · {{ 'dashboard.inbound.last_poll'|trans({'%found%': row.poll.found, '%received%': row.poll.received}) }} {{ inbound.ago(row.poll.polledAt) }}{% endif %}</dd>
+{% endif %}
+<dt>{{ 'dashboard.inbound.cfg.handling'|trans }}</dt><dd class="sy-m">{% if source.pull %}{{ sy_product('fluxx', 14) }} {{ 'dashboard.inbound.cfg.pull'|trans }}{% elseif source.workflow %}{{ sy_product('fluxx', 14) }} {{ source.workflow }}{% else %}{{ source.handler }}{% endif %}</dd>
+<dt>{{ 'dashboard.inbound.cfg.expect'|trans }}</dt><dd>{% if source.expectEvery %}{{ 'dashboard.inbound.cfg.every'|trans({'%span%': inbound.span(source.expectEvery)}) }}{% elseif source.expectSchedule %}<span class="sy-m">{{ source.expectSchedule }}</span> ({{ source.timezone }}){% else %}—{% endif %}</dd>
+<dt>{{ 'dashboard.inbound.cfg.retention'|trans }}</dt><dd>{{ 'dashboard.inbound.cfg.retention_days'|trans({'%content%': (source.contentRetention / 86400)|round(1), '%receptions%': (source.receptionRetention / 86400)|round(1)}) }}</dd>
+{% if source.credentialsExpireAt %}<dt>{{ 'dashboard.inbound.cfg.access'|trans }}</dt><dd>{{ source.credentialsExpireAt|date('Y-m-d') }}</dd>{% endif %}
+</dl>
+</section>

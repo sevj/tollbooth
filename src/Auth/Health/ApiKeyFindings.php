@@ -31,6 +31,7 @@ final readonly class ApiKeyFindings implements FindingProviderInterface
         $now = $this->clock?->now() ?? new \DateTimeImmutable();
         $soon = $now->modify(\sprintf('+%d days', $this->expiryWarningDays));
         foreach ($this->keys->all() as $key) {
+            // A key without an API is critical: ApiKeyApiCheck says so, a finding cannot.
             if (null === $key->expiresAt) {
                 continue;
             }

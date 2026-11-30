@@ -9,8 +9,6 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Query\QueryBuilder;
-use Doctrine\DBAL\Schema\Schema;
-use Doctrine\DBAL\Types\Types;
 use Symfony\Contracts\Service\ResetInterface;
 use Tollbooth\Monitoring\ActiveConsumersInterface;
 use Tollbooth\Monitoring\CallBreakdownInterface;
@@ -33,6 +31,7 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
     private string $calls;
     private string $minutes;
     private string $state;
+    private MonitoringSchema $schema;
 
     /**
      * @var \ArrayObject<string, ?int>
@@ -43,9 +42,10 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         private Connection $connection,
         string $tablePrefix = 'tollbooth_',
     ) {
-        $this->calls = $tablePrefix.'call';
-        $this->minutes = $tablePrefix.'call_minute';
-        $this->state = $tablePrefix.'state';
+        $this->schema = new MonitoringSchema($connection, $tablePrefix);
+        $this->calls = $this->schema->calls();
+        $this->minutes = $this->schema->minutes();
+        $this->state = $this->schema->state();
         /** @var \ArrayObject<string, ?int> $memo */
         $memo = new \ArrayObject();
         $this->memo = $memo;
@@ -346,79 +346,12 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         ), $builder->executeQuery()->fetchAllAssociative());
     }
 
-    public function schema(): Schema
-    {
-        $schema = new Schema();
-
-        $calls = $schema->createTable($this->calls);
-        $calls->addColumn('id', Types::STRING, ['length' => 26]);
-        $calls->addColumn('occurred_at', Types::BIGINT);
-        $calls->addColumn('minute', Types::BIGINT);
-        $calls->addColumn('group_name', Types::STRING, ['length' => 64]);
-        $calls->addColumn('endpoint', Types::STRING, ['length' => 190]);
-        $calls->addColumn('method', Types::STRING, ['length' => 10]);
-        $calls->addColumn('path', Types::STRING, ['length' => 1024]);
-        $calls->addColumn('status', Types::SMALLINT);
-        $calls->addColumn('duration', Types::FLOAT);
-        $calls->addColumn('latency_bucket', Types::SMALLINT);
-        $calls->addColumn('consumer_id', Types::STRING, ['length' => 190]);
-        $calls->addColumn('consumer_name', Types::STRING, ['length' => 190]);
-        $calls->addColumn('auth_method', Types::STRING, ['length' => 16]);
-        $calls->addColumn('ip', Types::STRING, ['length' => 45, 'notnull' => false]);
-        $calls->addColumn('response_size', Types::INTEGER, ['notnull' => false]);
-        $calls->addColumn('error', Types::STRING, ['length' => 255, 'notnull' => false]);
-        $calls->addColumn('steps', Types::TEXT);
-        $calls->addColumn('limiters', Types::TEXT, ['notnull' => false]);
-        $calls->setPrimaryKey(['id']);
-        $calls->addIndex(['minute'], $this->calls.'_by_minute');
-        $calls->addIndex(['occurred_at'], $this->calls.'_by_time');
-        $calls->addIndex(['endpoint', 'occurred_at'], $this->calls.'_by_endpoint');
-        $calls->addIndex(['consumer_id', 'occurred_at'], $this->calls.'_by_consumer');
-
-        $minutes = $schema->createTable($this->minutes);
-        $minutes->addColumn('minute', Types::BIGINT);
-        $minutes->addColumn('group_name', Types::STRING, ['length' => 64]);
-        $minutes->addColumn('endpoint', Types::STRING, ['length' => 190]);
-        $minutes->addColumn('consumer_id', Types::STRING, ['length' => 190]);
-        $minutes->addColumn('consumer_name', Types::STRING, ['length' => 190]);
-        foreach (['calls', 'client_errors', 'server_errors', 'throttled', ...$this->latencyColumns()] as $counter) {
-            $minutes->addColumn($counter, Types::INTEGER);
-        }
-        $minutes->addColumn('duration_sum', Types::FLOAT);
-        $minutes->addColumn('duration_max', Types::FLOAT);
-        $minutes->setPrimaryKey(['minute', 'group_name', 'endpoint', 'consumer_id']);
-        $minutes->addIndex(['minute'], $this->minutes.'_by_minute');
-
-        $state = $schema->createTable($this->state);
-        $state->addColumn('name', Types::STRING, ['length' => 64]);
-        $state->addColumn('value', Types::BIGINT);
-        $state->setPrimaryKey(['name']);
-
-        return $schema;
-    }
-
     /**
      * @return list<string>
      */
     public function setupSql(): array
     {
-        $manager = $this->connection->createSchemaManager();
-        $platform = $this->connection->getDatabasePlatform();
-        $comparator = $manager->createComparator();
-        $sql = [];
-        foreach ($this->schema()->getTables() as $table) {
-            if (!$manager->tablesExist([$table->getName()])) {
-                $sql = [...$sql, ...$platform->getCreateTableSQL($table)];
-                continue;
-            }
-
-            $diff = $comparator->compareTables($manager->introspectTable($table->getName()), $table);
-            if (!$diff->isEmpty()) {
-                $sql = [...$sql, ...$platform->getAlterTableSQL($diff)];
-            }
-        }
-
-        return $sql;
+        return $this->schema->pendingSql();
     }
 
     /**
@@ -426,12 +359,7 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
      */
     public function setup(): array
     {
-        $sql = $this->setupSql();
-        foreach ($sql as $statement) {
-            $this->connection->executeStatement($statement);
-        }
-
-        return $sql;
+        return $this->schema->apply();
     }
 
     /**
@@ -502,6 +430,10 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
 
     private function filter(QueryBuilder $builder, ?CallQuery $query, bool $byStatus = false): void
     {
+        // The calls of webhooks are counted apart: a query that names no group reads the API calls only.
+        if (null === $query?->group) {
+            $builder->andWhere('group_name <> :webhooks')->setParameter('webhooks', CallRecord::WEBHOOKS);
+        }
         if (null === $query) {
             return;
         }
@@ -610,7 +542,7 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
      */
     private function latencyColumns(): array
     {
-        return array_map(static fn (int $index): string => 'lat_'.$index, range(0, LatencyHistogram::buckets() - 1));
+        return MonitoringSchema::latencyColumns();
     }
 
     private function rolledUntil(): ?int

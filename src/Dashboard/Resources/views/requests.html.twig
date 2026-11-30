@@ -1,35 +1,36 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
+{% import '@TollboothDashboard/_http.html.twig' as http %}
 
 {% set group = shell.group %}
 {% set q = filter ~ '' %}
 
 {% block title %}{{ 'dashboard.requests.title'|trans }} · {{ group }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.requests.crumb'|trans }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_apis') }}">{{ 'dashboard.apis.crumb'|trans }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.requests.crumb'|trans }}</span>{% endblock %}
 
 {% macro chip(key, label, options, filter, group) %}
 {% set current = filter.get(key) %}
-<details class="chip">
+<details class="tb-menu" data-menu>
 <summary class="sy-flt{% if current %} on{% endif %}">{{ label }} <b>{{ current ?? 'dashboard.requests.any'|trans({}, 'tollbooth') }}</b>{% if current %} <a class="sy-mu x" href="{{ path('tollbooth_dashboard_requests', {group: group, q: filter.with(key, null)}) }}" aria-label="{{ 'dashboard.requests.clear'|trans({'%filter%': label}, 'tollbooth') }}">×</a>{% endif %}</summary>
-<ul>
-{% for value, text in options %}<li><a href="{{ path('tollbooth_dashboard_requests', {group: group, q: filter.with(key, value ~ '')}) }}"{% if current == value ~ '' %} aria-current="true"{% endif %}>{{ text }}</a></li>{% endfor %}
-</ul>
+{% if options is not empty %}<div class="sy-menu">
+{% for value, text in options %}<a href="{{ path('tollbooth_dashboard_requests', {group: group, q: filter.with(key, value ~ '')}) }}"{% if current == value ~ '' %} aria-current="true"{% endif %}>{{ text }}</a>{% endfor %}
+</div>{% endif %}
 </details>
 {% endmacro %}
 
 {% block body %}
 <div class="sy-head">
 <div>
-<h1>{{ 'dashboard.requests.title'|trans }}</h1>
-<div class="sub">{{ 'dashboard.requests.subtitle'|trans }}</div>
+<h1>{{ shell.group }}</h1>
+<div class="sub"><span class="sy-m">{{ shell.mount }}</span></div>
 </div>
 <div class="sy-actions">
-<button class="sy-btn" type="button" aria-pressed="false" data-live="{{ path('tollbooth_dashboard_requests_feed', {group: group, q: q}) }}" data-last="{{ last ?? '' }}"><span class="sy-dot" style="background: var(--sy-dim)"></span>{{ 'dashboard.requests.live'|trans }}</button>
+<span data-requests-feed="{{ path('tollbooth_dashboard_requests_feed', {group: group, q: q}) }}" data-last="{{ last ?? '' }}">{{ sy_live('standard', {key: 'tollbooth-requests', paused: app.request.query.has('before')}) }}</span>
 <a class="sy-btn" href="{{ path('tollbooth_dashboard_requests_export', {group: group, q: q}) }}" download>{{ 'dashboard.requests.export'|trans }}</a>
 </div>
 </div>
-
+{% include '@TollboothDashboard/_api_tabs.html.twig' %}
 <form class="sy-filters" method="get" action="{{ path('tollbooth_dashboard_requests', {group: group}) }}">
 <label class="sy-flt query"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" style="stroke: var(--sy-faint)" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle><path d="m9.5 9.5 3 3"></path></svg><span class="sy-sr">{{ 'dashboard.requests.filter'|trans }}</span><input type="text" name="q" value="{{ q }}" placeholder="consumer:acme-erp status:4xx duration:>100"></label>
 {% set endpoint_options = {} %}
@@ -40,42 +41,44 @@
 {{ _self.chip('duration', 'duration', {'>100': '> 100 ms', '>500': '> 500 ms', '>1000': '> 1 s'}, filter, group) }}
 {% set last_options = {} %}
 {% for key, seconds in constant('Tollbooth\\Dashboard\\Requests\\RequestFilter::LAST') %}{% set last_options = last_options|merge({(key): ('dashboard.requests.last.' ~ key)|trans}) %}{% endfor %}
-<details class="chip">
+<details class="tb-menu" data-menu>
 <summary class="sy-flt">{{ 'dashboard.requests.last.label'|trans }} <b>{{ ('dashboard.requests.last.' ~ filter.last)|trans }}</b></summary>
-<ul>{% for value, text in last_options %}<li><a href="{{ path('tollbooth_dashboard_requests', {group: group, q: filter.with('last', value)}) }}"{% if filter.last == value %} aria-current="true"{% endif %}>{{ text }}</a></li>{% endfor %}</ul>
+<div class="sy-menu">{% for value, text in last_options %}<a href="{{ path('tollbooth_dashboard_requests', {group: group, q: filter.with('last', value)}) }}"{% if filter.last == value %} aria-current="true"{% endif %}>{{ text }}</a>{% endfor %}</div>
 </details>
 </form>
 
-<div class="sy-cols">
-<section class="sy-panel" style="flex: 1.15 1 480px; min-width: 0" aria-label="{{ 'dashboard.requests.list'|trans }}">
-<div style="overflow-x: auto"><div style="min-width: 560px">
-<div class="rq sy-th"><span>{{ 'dashboard.requests.col.time'|trans }}</span><span>{{ 'dashboard.requests.col.method'|trans }}</span><span>{{ 'dashboard.requests.col.path'|trans }}</span><span>{{ 'dashboard.requests.col.status'|trans }}</span><span class="r">ms</span><span>{{ 'dashboard.requests.col.consumer'|trans }}</span></div>
-<div data-rows>
+<div class="sy-split">
+<section class="sy-panel" aria-label="{{ 'dashboard.requests.list'|trans }}">
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: 118px 52px minmax(0, 1fr) 56px 56px minmax(80px, 130px); --min: 520px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.requests.col.time'|trans }}</span><span role="columnheader">{{ 'dashboard.requests.col.method'|trans }}</span><span role="columnheader">{{ 'dashboard.requests.col.path'|trans }}</span><span role="columnheader">{{ 'dashboard.requests.col.status'|trans }}</span><span role="columnheader" class="r">ms</span><span role="columnheader">{{ 'dashboard.requests.col.consumer'|trans }}</span></div>
+<div class="tb-rows" role="rowgroup" data-rows>
 {% include '@TollboothDashboard/_request_rows.html.twig' with {rows: rows, filter: filter, group: group, names: names, prefix: prefix, selected: detail ? detail.call.id : null} only %}
 </div>
+</div>
+</div>
 {% if rows is empty %}<div class="sy-empty">{{ 'dashboard.requests.none'|trans }}</div>{% endif %}
-</div></div>
-<div class="list-foot"><span>{{ 'dashboard.requests.matching'|trans({'%count%': count, '%shown%': rows|length}) }}</span>{% if older %}<a href="{{ path('tollbooth_dashboard_requests', {group: group, q: q, before: older}) }}">{{ 'dashboard.requests.older'|trans }}</a>{% endif %}</div>
+<div class="sy-foot"><span>{{ 'dashboard.requests.matching'|trans({'%count%': count, '%shown%': rows|length}) }}</span>{% if older %}<a href="{{ path('tollbooth_dashboard_requests', {group: group, q: q, before: older}) }}">{{ 'dashboard.requests.older'|trans }}</a>{% endif %}</div>
 </section>
 
-<section class="sy-panel" id="call" style="flex: 1 1 420px; min-width: 0" aria-label="{{ 'dashboard.requests.detail'|trans }}">
+<div class="tb-sticky">
+<section class="sy-panel" id="call" aria-label="{{ 'dashboard.requests.detail'|trans }}">
 {% if detail %}
 {% set call = detail.call %}
 {% set ep = detail.endpoint %}
-{% set tone = call.status == 429 ? 'c429' : (call.status >= 500 ? 'c5' : (call.status >= 400 ? 'c4' : 'c2')) %}
-<div class="cd-head">
-<div class="cd-title">
-<span class="sc {{ tone }}">{{ call.status }}</span>
-<span class="sy-m"><span class="{{ call.method }}">{{ call.method }}</span> {{ call.path }}</span>
+<div class="tb-cd-head">
+<div class="tb-cd-title">
+{{ http.status(call.status, true) }}
+<span class="sy-m">{{ http.method(call.method) }} {{ call.path }}</span>
 <button class="sy-btn sm" type="button" data-copy="{{ curl }}"><span data-copy-label data-done="{{ 'dashboard.endpoint.copied'|trans }}">{{ 'dashboard.requests.copy_curl'|trans }}</span></button>
 </div>
 {% if call.error %}<div class="sy-m sy-mu cd-error">{{ call.error }}</div>{% endif %}
 </div>
-<div class="cd-block">
+<div class="tb-cd-block">
 <div class="sy-kv">
 <span>{{ 'dashboard.requests.kv.id'|trans }}</span><span>{{ call.id }}</span>
 <span>{{ 'dashboard.requests.kv.received'|trans }}</span><span>{{ (call.occurredAt // 1000)|date('Y-m-d H:i:s', 'UTC') }}.{{ '%03d'|format(call.occurredAt % 1000) }} UTC</span>
-<span>{{ 'dashboard.requests.kv.consumer'|trans }}</span><span><a href="{{ path('tollbooth_dashboard_consumer', {group: group, consumer: call.consumerId}) }}">{{ call.consumerName }}{% if call.consumerId != call.consumerName %} · {{ call.consumerId }}{% endif %}</a> <a class="sy-mu" href="{{ path('tollbooth_dashboard_requests', {group: group, q: filter.with('consumer', ' ' in call.consumerName ? call.consumerId : call.consumerName)}) }}">{{ 'dashboard.requests.consumer_calls'|trans }}</a></span>
+<span>{{ 'dashboard.requests.kv.consumer'|trans }}</span><span><a href="{{ path('tollbooth_dashboard_consumer', {consumer: call.consumerId}) }}">{{ call.consumerName }}{% if call.consumerId != call.consumerName %} · {{ call.consumerId }}{% endif %}</a> <a class="sy-mu" href="{{ path('tollbooth_dashboard_requests', {group: group, q: filter.with('consumer', ' ' in call.consumerName ? call.consumerId : call.consumerName)}) }}">{{ 'dashboard.requests.consumer_calls'|trans }}</a></span>
 <span>{{ 'dashboard.requests.kv.client'|trans }}</span><span>{{ ('dashboard.auth.' ~ call.authMethod)|trans }}{% if call.ip %} · {{ call.ip }}{% endif %}</span>
 <span>{{ 'dashboard.requests.kv.endpoint'|trans }}</span>{% if ep %}<a href="{{ path('tollbooth_dashboard_endpoint', {group: group, name: ep.name}) }}">{{ ep.class|split('\\')|last }}</a>{% else %}<span>{{ call.endpoint }}</span>{% endif %}
 {% if call.responseSize is not null %}<span>{{ 'dashboard.requests.kv.size'|trans }}</span><span>{{ call.responseSize|sy_number }} B</span>{% endif %}
@@ -83,47 +86,48 @@
 </div>
 
 {% if started is not empty %}
-<div class="cd-block flush" data-started>
-<div class="cd-sub pad"><span>{{ 'dashboard.requests.started'|trans }}</span><span class="sy-m sy-mu">{{ 'dashboard.requests.started_note'|trans }}</span></div>
-<div class="sy-feed">
-{% for object in started %}<div class="sy-feed-row" style="grid-template-columns: 10px minmax(0, 1fr)"><span class="sy-dot neutral"></span><span>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}{{ object.label }}{% endif %}</span></div>
+<div class="tb-cd-block flush" data-started>
+<div class="tb-cd-sub pad"><span>{{ 'dashboard.requests.started'|trans }}</span><span class="sy-m sy-mu">{{ 'dashboard.requests.started_note'|trans }}</span></div>
+<ol class="sy-trail">
+{% for object in started %}<li><span class="sy-dot neutral"></span><div>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}{{ object.label }}{% endif %}</div></li>
 {% endfor %}
-</div>
+</ol>
 </div>
 {% endif %}
 
-<div class="cd-block">
-<div class="cd-sub"><span>{{ 'dashboard.requests.pipeline'|trans }}</span><span class="sy-m sy-mu">{% if detail.stoppedAt %}{{ 'dashboard.requests.stopped'|trans({'%step%': ('dashboard.endpoint.step.' ~ detail.stoppedAt)|trans}) }} · {% endif %}{{ call.duration|round(1) }} ms</span></div>
+<div class="tb-cd-block">
+<div class="tb-cd-sub"><span>{{ 'dashboard.requests.pipeline'|trans }}</span><span class="sy-m sy-mu">{% if detail.stoppedAt %}{{ 'dashboard.requests.stopped'|trans({'%step%': ('dashboard.endpoint.step.' ~ detail.stoppedAt)|trans}) }} · {% endif %}{{ call.duration|round(1) }} ms</span></div>
 {% for step in detail.pipeline %}
-<div class="ps {{ step.state }}"><i></i><span>{{ ('dashboard.endpoint.step.' ~ step.key)|trans }}</span><span>{{ ('dashboard.requests.state.' ~ step.state)|trans }}</span><span class="r">{{ step.duration is null ? '·' : step.duration|round(1) ~ ' ms' }}</span></div>
+<div class="tb-ps {{ step.state }}"><i></i><span>{{ ('dashboard.endpoint.step.' ~ step.key)|trans }}</span><span>{{ ('dashboard.requests.state.' ~ step.state)|trans }}</span><span class="r">{{ step.duration is null ? '·' : step.duration|round(1) ~ ' ms' }}</span></div>
 {% endfor %}
 </div>
 
 {% if detail.limiters is not empty %}
-<div class="cd-block">
-<div class="cd-sub"><span>{{ 'dashboard.requests.limiters'|trans }}</span></div>
+<div class="tb-cd-block">
+<div class="tb-cd-sub"><span>{{ 'dashboard.requests.limiters'|trans }}</span></div>
 {% for limiter in detail.limiters %}
-<div class="lim">
-<div class="lim-line"><span>{{ limiter.name }} <span class="sy-mu">· {{ limiter.limit|sy_number }} / {{ limiter.window }} s</span></span><span{% if limiter.exhausted %} class="warn"{% endif %}>{{ 'dashboard.requests.left'|trans({'%count%': limiter.remaining|sy_number, '%time%': limiter.resetsAt|date('H:i:s', 'UTC')}) }}</span></div>
-<div class="lim-track{% if limiter.exhausted %} full{% endif %}"><div style="width: {{ (limiter.used * 100)|round(1) }}%"></div></div>
+<div class="tb-lim">
+<div class="tb-lim-line"><span>{{ limiter.name }} <span class="sy-mu">· {{ limiter.limit|sy_number }} / {{ limiter.window }} s</span></span><span{% if limiter.exhausted %} class="sy-text-warn"{% endif %}>{{ 'dashboard.requests.left'|trans({'%count%': limiter.remaining|sy_number, '%time%': limiter.resetsAt|date('H:i:s', 'UTC')}) }}</span></div>
+<span class="sy-bar-track{% if limiter.exhausted %} full{% endif %}"><span style="width: {{ limiter.exhausted ? 100 : (limiter.used * 100)|round(1) }}%"></span></span>
 </div>
 {% endfor %}
 </div>
 {% endif %}
 
-<div class="cd-block flush">
-<div class="cd-sub pad"><span>{{ 'dashboard.requests.headers'|trans }}</span><span class="sy-m sy-mu">{{ 'dashboard.requests.headers_note'|trans }}</span></div>
+<div class="tb-cd-block flush">
+<div class="tb-cd-sub pad"><span>{{ 'dashboard.requests.headers'|trans }}</span><span class="sy-m sy-mu">{{ 'dashboard.requests.headers_note'|trans }}</span></div>
 <pre class="sy-code">{% for header in detail.headers %}<span class="{{ header[2] ? 'at' : 'sy-mu' }}">{{ header[0] }}{{ loop.first ? '' : ':' }}</span> {{ header[1] }}
 {% endfor %}</pre>
 </div>
 
-<div class="cd-block flush" style="border-bottom: 0">
-<div class="cd-sub pad"><span>{{ 'dashboard.requests.body'|trans }}</span></div>
+<div class="tb-cd-block flush">
+<div class="tb-cd-sub pad"><span>{{ 'dashboard.requests.body'|trans }}</span></div>
 {% if detail.problem %}<pre class="sy-code">{{ sy_json(detail.problem) }}</pre>{% else %}<div class="sy-empty">{{ 'dashboard.requests.body_not_stored'|trans }}</div>{% endif %}
 </div>
 {% else %}
 <div class="sy-empty">{{ 'dashboard.requests.pick'|trans }}</div>
 {% endif %}
 </section>
+</div>
 </div>
 {% endblock %}

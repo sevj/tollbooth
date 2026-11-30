@@ -53,7 +53,10 @@ final readonly class Receiver
 
         $reception = new Reception($id, $source->name, $source->channel, ReceptionState::Received, $now, $externalId, $fingerprint, $size, $contentType, $path, $metadata, $verification);
         $this->store->add($reception);
-        $this->dispatcher->dispatch(new HandleReception($id));
+        // A pull source's receptions wait for a workflow step to claim them.
+        if (!$source->pull) {
+            $this->dispatcher->dispatch(new HandleReception($id));
+        }
 
         return $reception;
     }

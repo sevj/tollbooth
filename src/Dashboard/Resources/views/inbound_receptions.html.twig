@@ -1,11 +1,10 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
 
-{% set group = shell.group %}
 
 {% block title %}{{ 'dashboard.inbound.receptions'|trans }} · {{ 'dashboard.inbound.title'|trans }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_inbound', {group: group}) }}">{{ 'dashboard.inbound.crumb'|trans }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.inbound.receptions'|trans }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_inbound') }}">{{ 'dashboard.inbound.crumb'|trans }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.inbound.receptions'|trans }}</span>{% endblock %}
 
 {% block body %}
 <div class="sy-head">
@@ -14,16 +13,20 @@
 <div class="sub">{{ 'dashboard.inbound.receptions_sub'|trans({'%count%': receptions|length}) }}</div>
 </div>
 </div>
+{% set here = {source: source ?: null, state: state ?: null} %}
+<div class="sy-filters">
+<details class="tb-menu" data-menu>
+<summary class="sy-flt{% if source %} on{% endif %}">{{ 'dashboard.inbound.col.source'|trans }} <b>{{ source ?: 'dashboard.inbound.all_sources'|trans }}</b>{% if source %} <a class="sy-mu x" href="{{ path('tollbooth_dashboard_inbound_receptions', here|merge({source: null})) }}" aria-label="{{ 'dashboard.inbound.clear'|trans({'%filter%': 'dashboard.inbound.col.source'|trans}) }}">×</a>{% endif %}</summary>
+<div class="sy-menu">{% for name in sources %}<a href="{{ path('tollbooth_dashboard_inbound_receptions', here|merge({source: name})) }}"{% if name == source %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}</div>
+</details>
+<details class="tb-menu" data-menu>
+<summary class="sy-flt{% if state %} on{% endif %}">{{ 'dashboard.inbound.col.state'|trans }} <b>{{ state ? ('dashboard.inbound.state.' ~ state)|trans : 'dashboard.inbound.all_states'|trans }}</b>{% if state %} <a class="sy-mu x" href="{{ path('tollbooth_dashboard_inbound_receptions', here|merge({state: null})) }}" aria-label="{{ 'dashboard.inbound.clear'|trans({'%filter%': 'dashboard.inbound.col.state'|trans}) }}">×</a>{% endif %}</summary>
+<div class="sy-menu">{% for option in states %}<a href="{{ path('tollbooth_dashboard_inbound_receptions', here|merge({state: option})) }}"{% if option == state %} aria-current="true"{% endif %}>{{ ('dashboard.inbound.state.' ~ option)|trans }}</a>{% endfor %}</div>
+</details>
+</div>
 
 <section class="sy-panel" aria-labelledby="log-title">
-<div class="sy-ph" style="flex-wrap: wrap; gap: 8px">
-<h2 id="log-title" style="margin-right: auto">{{ 'dashboard.inbound.log'|trans }}</h2>
-<form method="get" class="sy-filters">
-<select name="source" aria-label="{{ 'dashboard.inbound.col.source'|trans }}"><option value="">{{ 'dashboard.inbound.all_sources'|trans }}</option>{% for name in sources %}<option value="{{ name }}"{% if name == source %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
-<select name="state" aria-label="{{ 'dashboard.inbound.col.state'|trans }}"><option value="">{{ 'dashboard.inbound.all_states'|trans }}</option>{% for option in states %}<option value="{{ option }}"{% if option == state %} selected{% endif %}>{{ ('dashboard.inbound.state.' ~ option)|trans }}</option>{% endfor %}</select>
-<button class="sy-btn sm" type="submit">{{ 'dashboard.inbound.filter'|trans }}</button>
-</form>
-</div>
+<div class="sy-ph"><h2 id="log-title">{{ 'dashboard.inbound.log'|trans }}</h2></div>
 {% include '@TollboothDashboard/_inbound_receptions.html.twig' %}
 </section>
 {% endblock %}

@@ -174,7 +174,7 @@ A call without accepted credentials answers 401 with a `WWW-Authenticate` challe
 ### API keys
 
 ```
-bin/console tollbooth:api-key:generate acme-erp --scope=orders:read --scope=orders:write --plan=pro
+bin/console tollbooth:api-key:generate acme-erp --api=shop --scope=orders:read --scope=orders:write --plan=pro
 ```
 
 prints the key once and the configuration to add:
@@ -186,11 +186,14 @@ tollbooth:
             acme-erp:
                 id: qi9ywjy0lp8x
                 hash: 8395c743…
+                api: shop                   # the one API the key opens
                 scopes: [orders:read, orders:write]
                 plan: pro
                 expires_at: '2027-03-02'     # optional
                 allowed_ips: [203.0.113.0/24] # optional
 ```
+
+A key opens one API: the group named by `api`, or `default` for the endpoints of no group. A key naming an API no group declares stops the build. Called on another API, the key is refused with a 403: `This key gives access to the API shop, not to wholesale.`; a consumer calling two APIs gets one key per API. On the dashboard, every consumer shows the API its key opens, and each API lists its consumers.
 
 Only a SHA-256 hash of the secret is kept. To store keys elsewhere, implement `Tollbooth\Auth\ApiKey\ApiKeyProviderInterface` and set `tollbooth.auth.api_key_provider` to its service id. The header is set by `tollbooth.auth.api_key_header`.
 
@@ -209,10 +212,10 @@ tollbooth:
 
 ```
 bin/console tollbooth:api-key:setup                  # creates tollbooth_api_key, --dump-sql for a migration
-bin/console tollbooth:api-key:generate acme-erp --plan=pro --store
+bin/console tollbooth:api-key:generate acme-erp --api=shop --plan=pro --store
 ```
 
-Keys declared under `api_keys` keep working next to them and stay read-only. A provider of your own (`auth.api_key_provider`) gets the same management when it implements `ManageableApiKeyProviderInterface` (`save()`, `remove()`, `manages()`); it cannot be combined with `doctrine_keys`. A `tb_test_` key declared in configuration needs `test: true`. The health report turns critical when the table cannot be read.
+Keys declared under `api_keys` keep working next to them and stay read-only. A provider of your own (`auth.api_key_provider`) gets the same management when it implements `ManageableApiKeyProviderInterface` (`save()`, `remove()`, `manages()`); it cannot be combined with `doctrine_keys`. A `tb_test_` key declared in configuration needs `test: true`. The health report turns critical when the table cannot be read. `tollbooth:api-key:setup` adds the `api` column to a table from before keys had one: such a key is refused (403) and reported critical by the health report until its consumer page gives it an API.
 
 On the dashboard, "New API key" on the consumers screen asks for a name, plan, scopes, expiry date, allowed addresses and live or test prefix, then shows the key once. A consumer's page can rotate its key (same id, new secret; the old one stops working at once), change its plan or revoke it. These forms carry a token signed with `kernel.secret` and are refused when the browser says they come from another site.
 
@@ -311,6 +314,8 @@ Create the tables once (PostgreSQL, MySQL and SQLite are supported through DBAL)
 ```
 bin/console tollbooth:monitoring:setup             # or --dump-sql to put it in a migration
 ```
+
+With other Switchyard products, `bin/console switchyard:setup` creates and updates every product's tables at once, Tollbooth's features included (see the suite's `docs/storage.md`).
 
 Each call costs one append-only `INSERT`: no row is updated on every call, so calls do not wait on each other's locks. Finished minutes are aggregated in batch into per-minute counters with a latency histogram, from which percentiles are estimated; the current minutes are read from the raw calls. With `auto_maintenance`, the end of a request runs that aggregation at most once a minute and the purge at most once an hour, after the response is sent and under a lock. Set it to `false` and schedule `tollbooth:monitoring:maintain` instead to keep that work off the web servers.
 

@@ -210,7 +210,7 @@ Only `hash('sha256', <secret>)` is kept, as 64 hexadecimal characters, and compa
 ### Generating a key
 
 ```
-bin/console tollbooth:api-key:generate acme-erp --scope=orders:read --scope=orders:write --plan=pro
+bin/console tollbooth:api-key:generate acme-erp --api=shop --scope=orders:read --scope=orders:write --plan=pro
 ```
 
 | Argument or option | Meaning |
@@ -230,6 +230,7 @@ tollbooth:
             acme-erp:
                 id: qi9ywjy0lp8x
                 hash: 8395c743d4b6c0a1b4a2d8a6e3c5f0e9a7b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5
+                api: shop                   # the one API the key opens
                 scopes: [orders:read, orders:write]
                 plan: pro
 ```
@@ -246,6 +247,7 @@ tollbooth:
             acme-erp:
                 id: qi9ywjy0lp8x
                 hash: 8395c743d4b6c0a1b4a2d8a6e3c5f0e9a7b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5
+                api: shop                   # the one API the key opens
                 scopes: [orders:read, orders:write]
                 plan: pro
                 expires_at: '2027-03-02'
@@ -263,6 +265,16 @@ tollbooth:
 | `allowed_ips` | Addresses or CIDR ranges, IPv4 or IPv6, checked with `IpUtils::checkIp()` against `Request::getClientIp()`. Empty allows any address. |
 
 Configured keys are read-only: the dashboard lists them but cannot rotate, re-plan or revoke them. Keep secrets out of the repository by putting the hashes in environment variables if you prefer (`hash: '%env(ACME_KEY_HASH)%'`); the hash alone does not allow calling the API.
+
+### One key, one API
+
+A key opens one API: `api` names the group, or `default` for the endpoints of no group. A key naming an API no group declares stops the build, as does a key without `api`. On an endpoint of another group, the key passes its checks below and is then refused with a 403, recorded in monitoring like any refusal:
+
+```
+This key gives access to the API shop, not to wholesale.
+```
+
+A consumer calling two APIs gets two keys, one per API. A stored key from before keys had an API is refused (`This key gives access to no API yet: give it one in Tollbooth.`), reported critical by the health report, and gets one from its consumer page on the dashboard. The dashboard shows the API of every key, filters the consumers by API (the keys that open it, and whoever else called it), and lists the consumers of each API on its map.
 
 ### Expiry and allowed addresses
 
@@ -397,17 +409,17 @@ The table `<prefix>api_key`:
 | `id` | string(32), primary key | key id |
 | `name` | string(190), unique | consumer name |
 | `hash` | string(128) | SHA-256 of the secret |
-| `scopes` | text | JSON list |
+| `scopes` | json | list |
 | `plan` | string(64), nullable | plan |
-| `expires_at` | bigint, nullable | Unix timestamp |
-| `allowed_ips` | text | JSON list |
-| `created_at` | bigint | Unix timestamp |
-| `test` | smallint | 1 for a `tb_test_` key |
+| `expires_at` | UTC date (`utc_datetime_immutable`), nullable | expiry |
+| `allowed_ips` | json | list |
+| `created_at` | UTC date (`utc_datetime_immutable`) | creation |
+| `test` | boolean | true for a `tb_test_` key |
 
 Then generate keys straight into it:
 
 ```
-bin/console tollbooth:api-key:generate acme-erp --scope=orders:read --plan=pro --store
+bin/console tollbooth:api-key:generate acme-erp --api=shop --scope=orders:read --plan=pro --store
 ```
 
 Behaviour:
@@ -519,6 +531,8 @@ Every error is `application/problem+json` (see [http-contract.md](http-contract.
 | 401 | API key malformed, unknown or wrong | `The API key is not valid.` | `WWW-Authenticate: ApiKey header="X-Api-Key"` |
 | 401 | API key expired | `The API key has expired.` | same |
 | 401 | API key used from an address outside `allowed_ips` | `The API key is not allowed from this address.` | same |
+| 403 | API key used on another API than its own | `This key gives access to the API shop, not to wholesale.` | none |
+| 403 | Stored API key without an API | `This key gives access to no API yet: give it one in Tollbooth.` | none |
 | 403 | Scopes missing | `This endpoint requires the scope "orders:write".` or `This endpoint requires the scopes "orders:read", "orders:write".` | none |
 
 The `WWW-Authenticate` challenge of the first row lists one challenge per accepted method, comma-separated, in the order the methods are declared: `ApiKey header="<api_key_header>"` for `api_key` and `Bearer` for `jwt`. When neither is accepted, the challenge is `Session` for an endpoint that accepts `user`, `Bearer` otherwise.
@@ -541,6 +555,7 @@ WWW-Authenticate: ApiKey header="X-Api-Key", Bearer
 | Name | Kind | Registered when | Result |
 | --- | --- | --- | --- |
 | `api_key_storage` | check | `auth.doctrine_keys` on | Critical when the table cannot be read; warning when it is out of date (run `tollbooth:api-key:setup`); ok with the number of stored keys. |
+| `api_key_api` | check | always | Critical when a key opens no API (`legacy gives access to no API, so every call with it is refused: give each one an API on its consumer page.`) or an API that no longer exists: its consumer is cut off. Ok when every key opens one API, or when the provider cannot list its keys. |
 | API key expiry | finding | always, if the provider is listable | Info for each expired key (`The API key of "acme-erp" expired on 2026-10-01 and is refused.`); warning for each key expiring within `health.key_expiry_days` days. |
 
 See [health.md](health.md).

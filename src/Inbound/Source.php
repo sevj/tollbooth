@@ -8,7 +8,7 @@ namespace Tollbooth\Inbound;
  * @internal
  *
  * @phpstan-type VerifyConfig array{type: string, header: ?string, secret: ?string, algorithm: string, encoding: string, prefix: string, scheme: string, tolerance: int, service: ?string, allowed_ips: list<string>}
- * @phpstan-type SourceConfig array{channel: string, partner: ?string, path: ?string, storage: ?string, pattern: string, recursive: bool, stable_for: string, after: array{action: string, move_to: ?string}, poll_every: string, expect: array{every: ?string, schedule: ?string, grace: string, timezone: string}, credentials_expire_at: ?string, mailbox: array{dsn: ?string, folder: string}, from: list<string>, subject: ?string, attachments: ?string, verify: VerifyConfig, event_id: ?string, max_body_size: int, handler: ?string, workflow: ?string, retention: array{content: ?string, receptions: ?string}, outcomes: array{enabled: bool, kind: ?string, reference: ?string, status: string, reader: ?string}}
+ * @phpstan-type SourceConfig array{channel: string, partner: ?string, path: ?string, storage: ?string, pattern: string, recursive: bool, stable_for: string, after: array{action: string, move_to: ?string}, poll_every: string, expect: array{every: ?string, schedule: ?string, grace: string, timezone: string}, credentials_expire_at: ?string, mailbox: array{dsn: ?string, folder: string}, from: list<string>, subject: ?string, attachments: ?string, verify: VerifyConfig, event_id: ?string, max_body_size: int, handler: ?string, workflow: ?string, retention: array{content: ?string, receptions: ?string}, pull: bool, outcomes: array{enabled: bool, kind: ?string, reference: ?string, status: string, reader: ?string}}
  */
 final readonly class Source
 {
@@ -47,6 +47,8 @@ final readonly class Source
         public ?\DateTimeImmutable $credentialsExpireAt = null,
         /** @var array{kind: ?string, reference: ?string, status: string, reader: ?string}|null */
         public ?array $outcomes = null,
+        /** Its receptions wait to be read in batches through the reception feed (a Fluxx step) instead of being handled one by one. */
+        public bool $pull = false,
     ) {
     }
 
@@ -90,6 +92,7 @@ final readonly class Source
                 'status' => $config['outcomes']['status'],
                 'reader' => $config['outcomes']['reader'],
             ] : null,
+            $config['pull'],
         );
     }
 

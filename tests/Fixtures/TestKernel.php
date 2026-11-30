@@ -28,6 +28,7 @@ use Tollbooth\Tests\Fixtures\Inbound\FakeMailboxConnector;
 use Tollbooth\Tests\Fixtures\Inbound\FakeWorkflowTargets;
 use Tollbooth\Tests\Fixtures\Inbound\RecordingHandler;
 use Tollbooth\Tests\Fixtures\Inbound\RecordingOutcomes;
+use Tollbooth\Tests\Fixtures\Inbound\RefundEventsHandler;
 use Tollbooth\TollboothBundle;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
@@ -135,7 +136,7 @@ final class TestKernel extends Kernel implements CompilerPassInterface
             ],
             'auth' => [
                 'path_prefix' => '/api',
-                'auth' => ['default' => ['anonymous'], 'api_keys' => TestKeys::config()],
+                'auth' => ['default' => ['anonymous'], 'api_keys' => TestKeys::config('secured')],
                 'groups' => [
                     'secured' => [
                         'namespace' => 'Tollbooth\\Tests\\Fixtures\\Secured',
@@ -170,6 +171,8 @@ final class TestKernel extends Kernel implements CompilerPassInterface
             'inbound' => [
                 'path_prefix' => '/api',
                 'auth' => $open,
+                // The calls of webhooks are counted like API calls.
+                'monitoring' => ['enabled' => true, 'connection' => 'tollbooth.test_connection', 'auto_maintenance' => false],
                 'inbound' => [
                     'enabled' => true,
                     'connection' => 'tollbooth.test_connection',
@@ -192,6 +195,14 @@ final class TestKernel extends Kernel implements CompilerPassInterface
                             'max_body_size' => 64,
                             'handler' => RecordingHandler::class,
                             'retention' => ['content' => '1 day'],
+                        ],
+                        // Read in batches by a workflow step instead of handled one by one.
+                        'events' => [
+                            'channel' => 'webhook',
+                            'partner' => 'bank',
+                            'path' => '/hooks/events',
+                            'event_id' => 'id',
+                            'pull' => true,
                         ],
                         'warehouse' => [
                             'channel' => 'files',
@@ -294,6 +305,8 @@ final class TestKernel extends Kernel implements CompilerPassInterface
         }
         if ('inbound' === $this->environment) {
             $services->set(RecordingHandler::class)->public();
+            $container->parameters()->set('tollbooth_test.refund_secret', 'refund-secret');
+            $services->set(RefundEventsHandler::class);
             $services->set(AckReader::class);
             $services->set(RecordingOutcomes::class)->tag('kernel.event_listener');
             $services->set(FakeWorkflowTargets::class)->tag('switchyard.schedulable_target_provider');

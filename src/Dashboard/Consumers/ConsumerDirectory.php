@@ -66,7 +66,7 @@ final class ConsumerDirectory
     /**
      * @return list<ConsumerRow>
      */
-    public function rows(string $group): array
+    public function rows(?string $group = null): array
     {
         $now = $this->now();
         $traffic = self::keyed($this->calls->totals($now - 86400, $now + 60, 'consumer', new CallQuery(group: $group)));
@@ -78,14 +78,19 @@ final class ConsumerDirectory
             $activity = [$this->calls->lastCalls($ids), $this->calls->minutePeaks($now - 86400, $now + 60)];
         }
 
+        // For one API: the keys that open it, and whoever else called it (tokens, users, visitors). A key of
+        // another API that knocked on this one was refused: it belongs to its own API's list.
         $rows = [];
         foreach ($this->keys() as $key) {
+            if (null !== $group && $key->api !== $group) {
+                continue;
+            }
             $rows[$key->id] = $this->row($key->id, $key->name, $key, $traffic[$key->id] ?? null, $today, $activity);
         }
 
         $anonymous = [];
         foreach ($traffic as $id => $stats) {
-            if (isset($rows[$id])) {
+            if (isset($rows[$id]) || isset($this->keys()[$id])) {
                 continue;
             }
             if (str_starts_with($id, 'ip:')) {
@@ -113,7 +118,7 @@ final class ConsumerDirectory
         return $rows;
     }
 
-    public function find(string $group, string $id): ?ConsumerRow
+    public function find(?string $group, string $id): ?ConsumerRow
     {
         $now = $this->now();
         $key = $this->keys()[$id] ?? null;

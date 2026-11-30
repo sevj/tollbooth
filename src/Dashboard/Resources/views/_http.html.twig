@@ -1,0 +1,4 @@
+{# An HTTP status code and an HTTP method, drawn with switchyard-ui's sy-badge and sy-method. #}
+{% macro status(code, large = false) %}<span class="sy-badge {{ code == 429 ? 'warning' : (code >= 500 ? 'bad solid' : (code >= 400 ? 'bad' : (code >= 300 ? 'info' : 'ok'))) }}{% if large %} lg{% endif %}">{{ code }}</span>{% endmacro %}
+
+{% macro method(method, solid = false) %}<span class="sy-method {{ method|lower }}{% if solid %} solid{% endif %}">{{ method }}</span>{% endmacro %}

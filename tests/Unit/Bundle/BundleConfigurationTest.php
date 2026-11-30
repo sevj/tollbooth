@@ -21,7 +21,23 @@ final class BundleConfigurationTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
         $this->expectExceptionMessage('"next spring" is not a date.');
 
-        $this->load(['auth' => ['api_keys' => ['acme' => ['id' => 'acme00000001', 'hash' => 'h', 'expires_at' => 'next spring']]]]);
+        $this->load(['auth' => ['api_keys' => ['acme' => ['id' => 'acme00000001', 'hash' => 'h', 'api' => 'default', 'expires_at' => 'next spring']]]]);
+    }
+
+    public function testAKeyMustNameTheOneApiItOpens(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('"api"');
+
+        $this->load(['auth' => ['api_keys' => ['acme' => ['id' => 'acme00000001', 'hash' => 'h']]]]);
+    }
+
+    public function testAKeyCannotOpenAnApiNoGroupDeclares(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('The API key "acme" gives access to the API "shop", which no group declares. Give it one of: default, wholesale.');
+
+        $this->load(['groups' => ['wholesale' => ['prefix' => '/wholesale']], 'auth' => ['api_keys' => ['acme' => ['id' => 'acme00000001', 'hash' => 'h', 'api' => 'shop']]]]);
     }
 
     public function testAnEmptyListOfAuthenticationMethodsIsRefused(): void

@@ -10,6 +10,7 @@ final readonly class Consumer
 {
     /**
      * @param list<string> $scopes
+     * @param ?string      $api    for an API key, the one API (group) it gives access to
      */
     public function __construct(
         public string $id,
@@ -17,6 +18,7 @@ final readonly class Consumer
         public AuthMethod $method,
         public array $scopes = [],
         public ?string $plan = null,
+        public ?string $api = null,
     ) {
     }
 

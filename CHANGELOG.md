@@ -8,6 +8,116 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
+### Added
+- `bin/console switchyard:setup` (switchyard-kit) creates and updates the tables of every Tollbooth feature that is
+  on (API keys, plans, monitoring, inbound), each on its own connection, together with the other Switchyard
+  products' tables. The feature commands (`tollbooth:api-key:setup`, `tollbooth:plan:setup`,
+  `tollbooth:monitoring:setup`, `tollbooth:inbound:setup`) do the same for one feature, and the health checks
+  that report an out-of-date table read the same pending changes.
+- The suite's links (switchyard-contracts' experimental `Link`, drawn by switchyard-kit's yard plan), with no code
+  to write: each source declares that its partner delivers to it, the Fluxx workflow it starts (`workflow`) and the
+  sends its outcomes answer (`outcomes`: the Signalbox file channel of the same partner, or Signalbox for mails
+  and calls). An API key gets two optional keys, `partner` (the Switchyard partner it belongs to) or `system` (the host's own system it is, from switchyard.systems),
+  so its calls are drawn from that partner or system to the one API the key opens. Tollbooth tells what went
+  through: the receptions of each source and the calls of each consumer tied to a partner, server errors counting
+  as failures. A `#[Link]` on a handler or an outcome reader starts from the sources it serves, and
+  `tollbooth:source:<name>` and `tollbooth:api:<group>` resolve to their pages.
+- Alerts on the APIs, with monitoring and an alerting product such as Flagman: `tollbooth.api.errors` (server
+  error rate of an endpoint, %), `tollbooth.api.latency` (its p95, ms) and `tollbooth.api.quota` (calls refused
+  for a consumer's quota) are state types over the last 15 minutes, filtered by API, endpoint or consumer.
+  An endpoint with fewer than 20 calls in that window is left out.
+- A "Create an alert" link on the screens of an API, on an endpoint and on an inbound source, when an alerting
+  product offers one (switchyard-kit's `sy_alert_rule_url()`, switchyard-contracts ^1.4). Needs that kit.
+- A home page, now the dashboard's entry point (`<path>`) and the first item of its menu: one large sentence
+  on how Tollbooth is doing. When something fails, it names the endpoints over the error threshold today, counting only server
+  errors (a 401, 404 or 422 is the consumer's mistake; the map still counts them), and
+  the inbound sources in trouble (a critical finding, or receptions to replay), each with its detail and time,
+  and leads to their screen. Otherwise it names the last call or reception that came in. No figures: they
+  stay on the screens. It refreshes itself (live indicator) and only links: nothing is done from it.
+  `<path>/apis` stays the list of APIs.
+- Pull sources: with `pull: true` (also on `#[Webhook]`), a source's receptions wait to be read in
+  batches by a workflow step instead of being handled one by one. With switchyard-contracts ^1.4,
+  `ReceptionFeed` implements `ReceptionFeedInterface` (tag `switchyard.reception_feed`): claim with a
+  lease, renew, open the content as a stream, fail one by one, finish or release. New state `claimed`
+  (columns `claimed_by` and `lease_until`: run `tollbooth:inbound:setup`). An ended lease gives the
+  receptions back; a replay puts a pull reception back in the queue; health warns when receptions wait
+  too long. See `docs/inbound.md`.
+- `#[Webhook]` (`Tollbooth\Inbound\Attribute\Webhook`) declares a webhook source on the class that handles
+  it, as `#[Endpoint]` declares an API endpoint. Its arguments are the configuration keys of a webhook
+  source (path, partner, verify, event id, expectation, body size, retention, outcomes), with the same
+  defaults and checks and `%env()%` placeholders. The source is named after the class unless `name:` is
+  given. A name or a path taken twice fails the build. See `docs/inbound.md`.
+- With monitoring on, every call to a webhook is recorded as an API call is, refusals included (401, 403,
+  413), under the group `CallRecord::WEBHOOKS`. A query that names no group still reads the API calls
+  only. The page of a webhook source shows the same figures as an endpoint page (calls, p50, p95, error
+  rate, refused) and a Statistics tab with the latency, status codes, refusals and latest calls. The
+  endpoint page and the webhook page draw them with the same components.
+
+### Changed
+- The stored columns follow the Switchyard storage conventions: dates are `utc_datetime_immutable` columns
+  (PostgreSQL `timestamp`, MySQL `datetime`) in UTC instead of Unix timestamps, flags are booleans instead of
+  0/1 `smallint`, and JSON is kept in `json` columns instead of `text`. Affected: `api_key` (`expires_at`,
+  `created_at`, `test`, `scopes`, `allowed_ips`), `rate_limit_plan` (`updated_at`, `is_default`, `is_anonymous`,
+  `limits`), `call` (`steps`, `limiters`) and the inbound tables (`received_at`, `handled_at`, `lease_until`,
+  `metadata`, `started_at`, `replay`, `polled_at`, `last_success_at`). A call's `occurred_at` (milliseconds) and
+  the `minute` buckets stay integers: they are the keys the monitoring queries sort and group on.
+- `<prefix>inbound_attempt.reception_id` has a foreign key to its reception, deleted with it.
+- Tollbooth's block of the suite's general page no longer shows its version, PHP, Symfony and the environment:
+  they are shown once for every product in the suite's block (switchyard-kit `feature/overview`). The
+  `/health` JSON and the facts of `HealthRunner` keep them.
+- The dashboard's Health screen is gone, and so is its menu item: Tollbooth's health is its block of the
+  Switchyard suite's general page (`/switchyard#tollbooth`, switchyard-kit's `ProductHealthDetailsProviderInterface`),
+  where `<path>/health` leads with a 301. The block shows the checks with their duration (an inbound source's
+  check links to its page), the findings as checks of their own (a warning, or for information), the number
+  of APIs and inbound sources, the facts, and the `/live`, `/ready` and JSON report probes, which stay.
+- **An API key opens one API.** `auth.api_keys.<name>.api` is required: the group the key opens, or
+  `default` for the endpoints of no group; a key without it, or naming no declared group, stops the build.
+  On another API the key is refused with a 403 (`This key gives access to the API shop, not to wholesale.`),
+  recorded like any refusal; a consumer calling two APIs gets one key per API.
+  `tollbooth:api-key:generate` takes `--api=<group>`, required; the dashboard's new key form asks for the
+  API, and rotating or re-planning a key keeps it. Stored keys get an `api` column
+  (`tollbooth:api-key:setup` adds it): a stored key without one is refused, reported critical by the health
+  report (the `api_key_api` check, also for a key whose API is gone), and gets one from its consumer page (**Give it an API**). The consumers screen shows the API of
+  each key and, narrowed to an API (`?api=`), lists the keys that open it and whoever else called it; the
+  consumer page shows its API; each API's map lists the consumers of that API. `Consumer` carries `api`.
+- The dashboard draws with switchyard-ui's building blocks: every table is a `sy-table` (cards on a phone
+  instead of clipped columns), statuses and kinds are `sy-badge`, methods `sy-method`, bars `sy-bar-track` and
+  `sy-progress`, dropdowns `sy-menu`, two-column pages `sy-split`, the API tabs links. What stays Tollbooth's
+  own is prefixed `tb-`. The requests list drops the API's mount from paths and keeps the call detail in view;
+  receptions are filtered like requests; duplicates are no longer faded; the consumer page shows the daily
+  quota chart only for a plan with a day limit; configuration shows `null` rather than `~`, keys break at dots
+  only; "unlimited" replaces "no cap"; health findings name endpoints by method and path. Needs the
+  switchyard-ui release with the building blocks of the 2026-11-29 audit (sy-split, sy-method, sy-trail…).
+- The requests screen shows the suite's live indicator (switchyard-ui `sy_live()`, needs switchyard-ui
+  1.4: raise the constraint at release) instead of its "Live tail" button: new requests come every 5 s,
+  on by default (a page of older requests opens paused), with the time of the last refresh, and a failed
+  or lost connection is said and retried. The pause is kept for the tab.
+- The dashboard no longer has an API selector. Each endpoint group is an API you open from the new
+  **APIs** screen (`<path>/apis`, straight to the map when there is only one). Its screens sit under
+  `<path>/apis/{group}`: map, endpoints, models, requests, changes, documentation and a new
+  **Configuration** tab with the API's settings and the limits it adds to the plans. Consumers, inbound,
+  health and configuration belong to no API and sit directly under `<path>`. The consumers screen counts
+  the traffic of every API, and `?api=` narrows it to one.
+- The addresses of 0.32 (`<path>/{group}/{screen}…`) redirect permanently to the new ones. Route names do
+  not change.
+- The configuration screen no longer shows the settings of the API that was selected. They moved to that
+  API's Configuration tab.
+
+### Upgrade notes
+- Run `bin/console switchyard:setup` (or each feature's setup command, or put their `--dump-sql` output in a
+  migration): the existing rows are converted in place, once, and the conversion is recorded in
+  `switchyard_schema_version`. Attempts whose reception no longer exists are deleted first. On a large
+  `<prefix>call` table, PostgreSQL rewrites the table while converting `steps` and `limiters`: run it outside
+  peak hours. Code or reports that read these tables directly must read dates and booleans instead of
+  numbers. Tollbooth requires switchyard-kit with `switchyard:setup`.
+
+### Fixed
+- An application with inbound sources but no endpoint can open the dashboard: the home page, the
+  inbound screens, the suite summary, the partner sections and the reception references no longer need
+  an API to exist.
+
 ## [0.32.0] - 2026-11-29
 
 ### Added

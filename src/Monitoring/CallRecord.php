@@ -7,6 +7,12 @@ namespace Tollbooth\Monitoring;
 final readonly class CallRecord
 {
     /**
+     * The group of the calls a webhook source received: its endpoint is the source name, its consumer the
+     * partner. Not a valid group name, so no API can take it.
+     */
+    public const string WEBHOOKS = '@webhooks';
+
+    /**
      * @param array<string, float>                                                                $steps
      * @param list<array{name: string, limit: int, window: int, remaining: int, reset: int}>|null $limiters
      */

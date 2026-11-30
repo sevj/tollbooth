@@ -7,6 +7,9 @@ namespace Tollbooth\Tests\Unit\Dashboard;
 use PHPUnit\Framework\TestCase;
 use Switchyard\Kit\Activity\ActivityEntry;
 use Switchyard\Kit\Health\HealthCheck;
+use Switchyard\Kit\Health\HealthFact;
+use Switchyard\Kit\Health\HealthProbe;
+use Switchyard\Kit\Health\HealthStatus as SuiteStatus;
 use Switchyard\Kit\Navigation\Tone;
 use Switchyard\Kit\Search\SearchQuery;
 use Switchyard\Kit\Search\SearchResult;
@@ -22,6 +25,8 @@ use Tollbooth\Auth\ApiKey\ListableApiKeyProviderInterface;
 use Tollbooth\Changes\CurrentContract;
 use Tollbooth\Changes\SnapshotStore;
 use Tollbooth\Core\Health\CheckResult;
+use Tollbooth\Core\Health\Finding;
+use Tollbooth\Core\Health\FindingProviderInterface;
 use Tollbooth\Core\Health\HealthCheckInterface;
 use Tollbooth\Core\Metadata\EndpointRegistry;
 use Tollbooth\Dashboard\Access\DashboardAccess;
@@ -30,9 +35,11 @@ use Tollbooth\Dashboard\DashboardRouteProvider;
 use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Dashboard\Map\Thresholds;
 use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
+use Tollbooth\Dashboard\Suite\TollboothHealthDetails;
 use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
 use Tollbooth\Dashboard\Suite\TollboothSearchProvider;
 use Tollbooth\Dashboard\Suite\TollboothSummaryProvider;
+use Tollbooth\Health\HealthRouteProvider;
 use Tollbooth\Health\HealthRunner;
 use Tollbooth\Monitoring\CallQuery;
 use Tollbooth\Monitoring\CallReaderInterface;
@@ -61,7 +68,7 @@ final class SuiteProvidersTest extends TestCase
             'GET /api/orders/{id} en échec, 40% d\'erreurs aujourd\'hui',
             'La clé partner expire bientôt',
         ], array_map(static fn ($line): string => $line->text, $result->lines));
-        self::assertSame('/switchyard/tollbooth/default/endpoints/get_order', $result->lines[0]->url);
+        self::assertSame('/switchyard/tollbooth/apis/default/endpoints/get_order', $result->lines[0]->url);
         self::assertSame(Tone::Warning, $result->lines[1]->tone);
         self::assertEquals(new \DateTimeImmutable('2026-12-05'), $result->lines[1]->at);
     }
@@ -95,7 +102,7 @@ final class SuiteProvidersTest extends TestCase
             'Contract 1.0.0 recorded, the first snapshot',
         ], array_map(static fn (ActivityEntry $entry): string => $entry->text, $entries));
         self::assertSame(Tone::Bad, $entries[0]->tone);
-        self::assertSame('/switchyard/tollbooth/default/consumers/k1', $entries[1]->url);
+        self::assertSame('/switchyard/tollbooth/consumers/k1', $entries[1]->url);
         self::assertCount(2, [...$activity->recent(2)]);
     }
 
@@ -138,17 +145,47 @@ final class SuiteProvidersTest extends TestCase
                 $check('metadata', CheckResult::ok('3 endpoints compiled in 1 group.', 'metadata.ok', ['%count%' => 3, '%groups%' => 1])),
             ],
             [$check('external_service', CheckResult::ok('Answered 200.'))],
+            [new class implements FindingProviderInterface {
+                public function findings(): iterable
+                {
+                    yield new Finding('The API key of "acme" expires in 3 days, on 2026-12-03.', true);
+                    yield new Finding('Endpoint GET /things was never called.');
+                }
+            }],
+            ['tollbooth' => '1.0', 'rate_limit' => 'off'],
         );
 
-        $checks = [...(new TollboothHealthProvider($runner, self::catalog(), self::urls(), self::translator('fr')))->checks()];
+        $checks = [...(new TollboothHealthProvider($runner, self::urls(), self::translator('fr')))->checks()];
 
-        self::assertSame(['plan_storage', 'metadata', 'external_service'], array_map(static fn (HealthCheck $check): string => $check->id, $checks));
-        self::assertSame(['Plans de limitation', 'Métadonnées des endpoints', 'External service'], array_map(static fn (HealthCheck $check): string => $check->label, $checks));
+        self::assertSame(['plan_storage', 'metadata', 'external_service', 'finding.1', 'finding.2'], array_map(static fn (HealthCheck $check): string => $check->id, $checks));
+        self::assertSame(['Plans de limitation', 'Métadonnées des endpoints', 'External service', 'Constat', 'Constat'], array_map(static fn (HealthCheck $check): string => $check->label, $checks));
         self::assertSame([
             'Aucun plan de limitation n\'existe encore, les appels ne sont donc pas limités. Créez des plans depuis le tableau de bord.',
             '3 endpoints compilés, groupes : 1.',
             'Answered 200.',
+            'The API key of "acme" expires in 3 days, on 2026-12-03.',
+            'Endpoint GET /things was never called.',
         ], array_map(static fn (HealthCheck $check): ?string => $check->detail, $checks));
+        self::assertSame([SuiteStatus::Warning, SuiteStatus::Info], [$checks[3]->status, $checks[4]->status], 'a finding is worth a look, or for information');
+        self::assertIsFloat($checks[0]->durationMs, 'each check says how long it took');
+        self::assertNull($checks[3]->durationMs);
+    }
+
+    public function testTheHealthDetailsGiveTheHeadlineFactsAndProbes(): void
+    {
+        $runner = new HealthRunner([], [], [], ['tollbooth' => '1.0', 'rate_limit' => 'off']);
+        $routes = (new DashboardRouteProvider())->routes();
+        $routes->addCollection((new HealthRouteProvider())->routes());
+        $details = new TollboothHealthDetails(self::catalog(), new UrlGenerator($routes, new RequestContext()), self::translator('fr'), $runner);
+
+        self::assertSame('tollbooth', $details->product());
+        self::assertSame(['1 API'], $details->headline(), 'no inbound board: the APIs only');
+        self::assertSame(['rate limit' => 'off', 'api default' => '3 endpoints'], array_column(array_map(static fn (HealthFact $fact): array => [$fact->label, $fact->value], $details->facts()), 1, 0));
+        self::assertSame([
+            ['GET', '/_tollbooth/health/live', '200 tant que PHP répond'],
+            ['GET', '/_tollbooth/health/ready', '503 seulement quand un contrôle est critique'],
+            ['GET', '/_tollbooth/health.json', 'le rapport, avec son détail pour une sonde qui envoie le jeton'],
+        ], array_map(static fn (HealthProbe $probe): array => [$probe->method, $probe->url, $probe->meaning], $details->probes()));
     }
 
     public function testRankPrefersAMatchAtTheStart(): void

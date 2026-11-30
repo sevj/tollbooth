@@ -13,7 +13,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Tollbooth\Core\Health\HealthStatus;
 use Tollbooth\Dashboard\DashboardRouteProvider as Routes;
-use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Inbound\SourceRegistry;
 
 /**
@@ -26,7 +25,6 @@ final readonly class InboundPartnerSection implements PartnerSectionProviderInte
     public function __construct(
         private SourceRegistry $sources,
         private InboundBoard $board,
-        private GroupCatalog $groups,
         private UrlGeneratorInterface $urls,
         private ?TranslatorInterface $translator = null,
     ) {
@@ -44,9 +42,8 @@ final readonly class InboundPartnerSection implements PartnerSectionProviderInte
 
     public function section(string $partnerKey): ?PartnerSection
     {
-        $group = $this->groups->names()[0] ?? null;
         $rows = array_values(array_filter($this->board->rows(), static fn (array $row): bool => $row['source']->partner === $partnerKey));
-        if ([] === $rows || null === $group) {
+        if ([] === $rows) {
             return null;
         }
 
@@ -57,7 +54,7 @@ final readonly class InboundPartnerSection implements PartnerSectionProviderInte
         $last = null;
         $names = [];
         foreach ($rows as $row) {
-            $url = $this->urls->generate(Routes::INBOUND_SOURCE, ['group' => $group, 'source' => $row['source']->name]);
+            $url = $this->urls->generate(Routes::INBOUND_SOURCE, ['source' => $row['source']->name]);
             $tones[] = match ($row['health']->status) {
                 HealthStatus::Critical => PartnerTone::Critical,
                 HealthStatus::Warning => PartnerTone::Warning,
@@ -86,7 +83,7 @@ final readonly class InboundPartnerSection implements PartnerSectionProviderInte
             new PartnerFact($this->trans('dashboard.inbound.col.last', [], 'Last received'), null === $last ? $this->trans('dashboard.inbound.never', [], 'never') : $last->format('Y-m-d H:i')),
         ];
         if ($replay > 0) {
-            $facts[] = new PartnerFact($this->trans('dashboard.inbound.stat.replay', [], 'To replay'), (string) $replay, $this->urls->generate(Routes::INBOUND_RECEPTIONS, ['group' => $group, 'state' => 'replay']));
+            $facts[] = new PartnerFact($this->trans('dashboard.inbound.stat.replay', [], 'To replay'), (string) $replay, $this->urls->generate(Routes::INBOUND_RECEPTIONS, ['state' => 'replay']));
         }
 
         return new PartnerSection(
@@ -94,7 +91,7 @@ final readonly class InboundPartnerSection implements PartnerSectionProviderInte
             PartnerTone::worst($tones),
             $facts,
             $issues,
-            1 === \count($rows) ? $this->urls->generate(Routes::INBOUND_SOURCE, ['group' => $group, 'source' => $rows[0]['source']->name]) : $this->urls->generate(Routes::INBOUND, ['group' => $group]),
+            1 === \count($rows) ? $this->urls->generate(Routes::INBOUND_SOURCE, ['source' => $rows[0]['source']->name]) : $this->urls->generate(Routes::INBOUND, []),
         );
     }
 

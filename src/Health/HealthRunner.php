@@ -65,6 +65,16 @@ final readonly class HealthRunner
     }
 
     /**
+     * The facts of the report (versions, conventions, storage), without running the checks.
+     *
+     * @return array<string, string>
+     */
+    public function facts(): array
+    {
+        return $this->facts;
+    }
+
+    /**
      * @return list<Finding>
      */
     private function findings(): array

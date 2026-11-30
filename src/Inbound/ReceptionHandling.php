@@ -47,6 +47,21 @@ final readonly class ReceptionHandling
         }
 
         $source = $this->sources->get($reception->source);
+        if ($source->pull) {
+            // Nothing runs here for a pull source: a replay puts the reception back in the queue of the next run.
+            if (!$replay) {
+                return $reception;
+            }
+            $this->store->recordAttempt(new Attempt($reception->id, $this->now(), 0, ReceptionState::Received, null, true, $operator));
+            $waiting = new Reception(
+                $reception->id, $reception->source, $reception->channel, ReceptionState::Received, $reception->receivedAt, $reception->externalId,
+                $reception->fingerprint, $reception->size, $reception->contentType, $reception->contentPath, $reception->metadata,
+                $reception->verification, null, $reception->attempts, $reception->handledAt, $reception->duplicateOf, $reception->started,
+            );
+            $this->store->save($waiting);
+
+            return $waiting;
+        }
         $startedAt = $this->now();
         $started = hrtime(true);
         $failure = null;
@@ -85,6 +100,41 @@ final readonly class ReceptionHandling
         }
 
         return $updated;
+    }
+
+    /**
+     * Ends a pull reception its consumer read: handled (its outcomes published) or failed with $error, as a
+     * handler run would. $consumer is the work that read it, kept as the attempt's operator and as what it
+     * started.
+     */
+    public function settle(Reception $reception, bool $handled, ?string $error, string $consumer): Reception
+    {
+        $source = $this->sources->get($reception->source);
+        $state = $handled ? ReceptionState::Handled : ReceptionState::Failed;
+        $metadata = $reception->metadata;
+        if ($handled && null !== $source->outcomes) {
+            try {
+                if (null === $this->outcomes) {
+                    throw new \LogicException(\sprintf('Source "%s" publishes outcomes: install sevj/switchyard-contracts ^1.3.', $source->name));
+                }
+                $metadata['outcomes'] = (string) $this->outcomes->publish($source, $reception, new ReceptionContent($this->contents, $reception->contentPath));
+            } catch (\Throwable $exception) {
+                $state = ReceptionState::Failed;
+                $error = $exception::class.': '.$exception->getMessage();
+            }
+        }
+
+        $this->store->recordAttempt(new Attempt($reception->id, $this->now(), 0, $state, $error, false, $consumer));
+        $settled = new Reception(
+            $reception->id, $reception->source, $reception->channel, $state, $reception->receivedAt, $reception->externalId,
+            $reception->fingerprint, $reception->size, $reception->contentType, $reception->contentPath, $metadata,
+            $reception->verification, ReceptionState::Handled === $state ? null : $error, $reception->attempts + 1,
+            ReceptionState::Handled === $state ? $this->now() : $reception->handledAt, $reception->duplicateOf, $consumer,
+        );
+        $this->store->save($settled);
+        $this->signals?->emit($settled);
+
+        return $settled;
     }
 
     /**

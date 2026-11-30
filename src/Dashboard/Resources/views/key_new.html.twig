@@ -1,11 +1,10 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
 
-{% set group = shell.group %}
 
 {% block title %}{{ 'dashboard.keys.new'|trans }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_map', {group: group}) }}">{{ group }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_consumers', {group: group}) }}">{{ 'dashboard.consumers.crumb'|trans }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.keys.new_crumb'|trans }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_consumers') }}">{{ 'dashboard.consumers.crumb'|trans }}</a> <span class="slash">/</span> <span class="here">{{ 'dashboard.keys.new_crumb'|trans }}</span>{% endblock %}
 
 {% macro error(form, field) %}{% if form.errors[field] is defined %}<span class="sy-field-error" id="{{ field }}-error">{{ ('dashboard.keys.error.' ~ form.errors[field])|trans({}, 'tollbooth') }}</span>{% endif %}{% endmacro %}
 
@@ -18,15 +17,16 @@
 </div>
 
 <section class="sy-panel sy-form-panel">
-<form method="post" action="{{ path('tollbooth_dashboard_key_new', {group: group}) }}" class="sy-form" novalidate>
+<form method="post" action="{{ path('tollbooth_dashboard_key_new') }}" class="sy-form" novalidate>
 <input type="hidden" name="_token" value="{{ sy_token('create') }}">
 <label class="sy-field"><span>{{ 'dashboard.keys.name'|trans }}</span><input type="text" name="name" value="{{ form.name }}" required maxlength="64" placeholder="acme-erp"{% if form.errors.name is defined %} aria-invalid="true" aria-describedby="name-error"{% endif %}><small>{{ 'dashboard.keys.name_help'|trans }}</small>{{ _self.error(form, 'name') }}</label>
+<label class="sy-field"><span>{{ 'dashboard.keys.api'|trans }}</span><select name="api" required{% if form.errors.api is defined %} aria-invalid="true" aria-describedby="api-error"{% endif %}>{% if apis|length != 1 %}<option value="">{{ 'dashboard.keys.choose_api'|trans }}</option>{% endif %}{% for name in apis %}<option value="{{ name }}"{% if form.api == name %} selected{% endif %}>{{ name }}</option>{% endfor %}</select><small>{{ 'dashboard.keys.api_help'|trans }}</small>{{ _self.error(form, 'api') }}</label>
 <label class="sy-field"><span>{{ 'dashboard.keys.plan'|trans }}</span><select name="plan"{% if form.errors.plan is defined %} aria-invalid="true" aria-describedby="plan-error"{% endif %}><option value="">{{ 'dashboard.keys.no_plan'|trans }}</option>{% for plan in plans %}<option value="{{ plan }}"{% if form.plan == plan %} selected{% endif %}>{{ plan }}</option>{% endfor %}</select>{{ _self.error(form, 'plan') }}</label>
 <label class="sy-field"><span>{{ 'dashboard.keys.scopes'|trans }}</span><input type="text" name="scopes" value="{{ form.rawScopes }}" placeholder="orders:read orders:write"{% if form.errors.scopes is defined %} aria-invalid="true" aria-describedby="scopes-error"{% endif %}><small>{{ 'dashboard.keys.scopes_help'|trans }}</small>{{ _self.error(form, 'scopes') }}</label>
 <label class="sy-field"><span>{{ 'dashboard.keys.expires'|trans }}</span><input type="date" name="expires" value="{{ form.rawExpires }}"{% if form.errors.expires is defined %} aria-invalid="true" aria-describedby="expires-error"{% endif %}><small>{{ 'dashboard.keys.expires_help'|trans }}</small>{{ _self.error(form, 'expires') }}</label>
 <label class="sy-field"><span>{{ 'dashboard.keys.ips'|trans }}</span><input type="text" name="allowed_ips" value="{{ form.rawIps }}" placeholder="203.0.113.0/24"{% if form.errors.allowed_ips is defined %} aria-invalid="true" aria-describedby="allowed_ips-error"{% endif %}><small>{{ 'dashboard.keys.ips_help'|trans }}</small>{{ _self.error(form, 'allowed_ips') }}</label>
 <label class="sy-check"><input type="checkbox" name="test" value="1"{% if form.test %} checked{% endif %}><span>{{ 'dashboard.keys.test'|trans }}</span></label>
-<div class="sy-form-actions"><a class="sy-btn" href="{{ path('tollbooth_dashboard_consumers', {group: group}) }}">{{ 'dashboard.keys.cancel'|trans }}</a><button class="sy-btn pri" type="submit">{{ 'dashboard.keys.create'|trans }}</button></div>
+<div class="sy-form-actions"><a class="sy-btn" href="{{ path('tollbooth_dashboard_consumers') }}">{{ 'dashboard.keys.cancel'|trans }}</a><button class="sy-btn pri" type="submit">{{ 'dashboard.keys.create'|trans }}</button></div>
 </form>
 </section>
 {% endblock %}

@@ -21,20 +21,20 @@ final class KeysTest extends TestCase
 {
     public function testAValidFormIsReadIntoAKey(): void
     {
-        $form = KeyForm::submit(self::post(['name' => 'acme-erp', 'plan' => 'pro', 'scopes' => 'orders:read,orders:write orders:read', 'expires' => '2027-03-01', 'allowed_ips' => '203.0.113.0/24 2001:db8::1', 'test' => '1']), ['free', 'pro'], ['other'], new \DateTimeImmutable('2026-11-25'));
+        $form = KeyForm::submit(self::post(['name' => 'acme-erp', 'plan' => 'pro', 'scopes' => 'orders:read,orders:write orders:read', 'expires' => '2027-03-01', 'allowed_ips' => '203.0.113.0/24 2001:db8::1', 'test' => '1', 'api' => 'shop']), ['free', 'pro'], ['shop', 'wholesale'], ['other'], new \DateTimeImmutable('2026-11-25'));
 
         self::assertTrue($form->valid());
-        self::assertSame(['acme-erp', 'pro', ['orders:read', 'orders:write'], ['203.0.113.0/24', '2001:db8::1'], true], [$form->name, $form->plan, $form->scopes, $form->allowedIps, $form->test]);
+        self::assertSame(['acme-erp', 'shop', 'pro', ['orders:read', 'orders:write'], ['203.0.113.0/24', '2001:db8::1'], true], [$form->name, $form->api, $form->plan, $form->scopes, $form->allowedIps, $form->test]);
         self::assertSame('2027-03-01T00:00:00+00:00', $form->expiresAt?->format(\DATE_ATOM));
     }
 
     public function testInvalidFieldsAreReported(): void
     {
-        $form = KeyForm::submit(self::post(['name' => 'Acme ERP', 'plan' => 'gold', 'scopes' => 'orders read!', 'expires' => 'soon', 'allowed_ips' => '10.0.0.0/33']), ['free'], [], new \DateTimeImmutable('2026-11-25'));
+        $form = KeyForm::submit(self::post(['name' => 'Acme ERP', 'plan' => 'gold', 'scopes' => 'orders read!', 'expires' => 'soon', 'allowed_ips' => '10.0.0.0/33', 'api' => 'admin']), ['free'], ['shop'], [], new \DateTimeImmutable('2026-11-25'));
 
-        self::assertSame(['name' => 'name_format', 'plan' => 'plan_unknown', 'scopes' => 'scope_format', 'expires' => 'expires_format', 'allowed_ips' => 'ip_format'], $form->errors);
-        self::assertSame('name_taken', KeyForm::submit(self::post(['name' => 'ACME']), [], ['acme'], new \DateTimeImmutable())->errors['name'] ?? null);
-        self::assertSame('expires_past', KeyForm::submit(self::post(['name' => 'a', 'expires' => '2026-11-25']), [], [], new \DateTimeImmutable('2026-11-25 10:00'))->errors['expires'] ?? null);
+        self::assertSame(['name' => 'name_format', 'api' => 'api_unknown', 'plan' => 'plan_unknown', 'scopes' => 'scope_format', 'expires' => 'expires_format', 'allowed_ips' => 'ip_format'], $form->errors);
+        self::assertSame('name_taken', KeyForm::submit(self::post(['name' => 'ACME']), [], ['shop'], ['acme'], new \DateTimeImmutable())->errors['name'] ?? null);
+        self::assertSame('expires_past', KeyForm::submit(self::post(['name' => 'a', 'expires' => '2026-11-25']), [], ['shop'], [], new \DateTimeImmutable('2026-11-25 10:00'))->errors['expires'] ?? null);
     }
 
     public function testTheGuardChecksTheTokenAndWhereTheFormCameFrom(): void
@@ -60,7 +60,7 @@ final class KeysTest extends TestCase
     public function testTokensAreTiedToTheSessionWhenThereIsOne(): void
     {
         $stack = new RequestStack();
-        $request = Request::create('http://localhost/switchyard/tollbooth/default/configuration');
+        $request = Request::create('http://localhost/switchyard/tollbooth/configuration');
         $session = new Session(new MockArraySessionStorage());
         $session->start();
         $request->setSession($session);
@@ -72,7 +72,7 @@ final class KeysTest extends TestCase
 
     public function testConfiguredKeysStayReadOnlyNextToStoredOnes(): void
     {
-        $configured = new InMemoryApiKeyProvider(['legacy' => ['id' => 'conf00000001', 'hash' => 'h', 'scopes' => [], 'plan' => null, 'expires_at' => null, 'allowed_ips' => []]]);
+        $configured = new InMemoryApiKeyProvider(['legacy' => ['id' => 'conf00000001', 'hash' => 'h', 'scopes' => [], 'plan' => null, 'expires_at' => null, 'allowed_ips' => [], 'api' => 'default']]);
         $store = new class implements ManageableApiKeyProviderInterface {
             /** @var array<string, ApiKey> */
             public array $keys = [];

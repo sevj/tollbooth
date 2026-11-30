@@ -2,12 +2,11 @@
 {% trans_default_domain 'tollbooth' %}
 {% import '@TollboothDashboard/_inbound.html.twig' as inbound %}
 
-{% set group = shell.group %}
 {% set item = reception.metadata.name ?? reception.externalId ?? reception.id %}
 
 {% block title %}{{ item }} · {{ 'dashboard.inbound.title'|trans }}{% endblock %}
 
-{% block crumbs %}<a href="{{ path('tollbooth_dashboard_inbound', {group: group}) }}">{{ 'dashboard.inbound.crumb'|trans }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_inbound_source', {group: group, source: reception.source}) }}">{{ reception.source }}</a> <span class="slash">/</span> <span class="here sy-m">{{ reception.id }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('tollbooth_dashboard_inbound') }}">{{ 'dashboard.inbound.crumb'|trans }}</a> <span class="slash">/</span> <a href="{{ path('tollbooth_dashboard_inbound_source', {source: reception.source}) }}">{{ reception.source }}</a> <span class="slash">/</span> <span class="here sy-m">{{ reception.id }}</span>{% endblock %}
 
 {% block body %}
 <div class="sy-head">
@@ -16,9 +15,9 @@
 <div class="sub">{{ inbound.channel(reception.channel.value) }} {{ 'dashboard.inbound.received_at'|trans({'%date%': reception.receivedAt|date('Y-m-d H:i:s')}) }}</div>
 </div>
 <div class="sy-actions">
-{% if reception.contentPath and tb_can('operate') %}<a class="sy-btn" href="{{ path('tollbooth_dashboard_inbound_content', {group: group, id: reception.id}) }}">{{ 'dashboard.inbound.download'|trans }}</a>{% endif %}
+{% if reception.contentPath and tb_can('operate') %}<a class="sy-btn" href="{{ path('tollbooth_dashboard_inbound_content', {id: reception.id}) }}">{{ 'dashboard.inbound.download'|trans }}</a>{% endif %}
 {% if can_replay and tb_can('operate') %}
-<form method="post" action="{{ path('tollbooth_dashboard_inbound_replay', {group: group, id: reception.id}) }}"
+<form method="post" action="{{ path('tollbooth_dashboard_inbound_replay', {id: reception.id}) }}"
  data-confirm="{{ 'dashboard.inbound.confirm_replay'|trans }}"
  data-confirm-text="{{ (reception.state.value == 'handled' ? 'dashboard.inbound.confirm_replay_handled' : 'dashboard.inbound.confirm_replay_text')|trans({'%source%': reception.source}) }}"
  data-confirm-what="{{ item }}"
@@ -28,18 +27,18 @@
 {% endif %}
 </div>
 </div>
-{% if replayed %}<div class="sy-notice" role="status"><span class="sy-dot {{ replayed == 'handled' ? 'ok' : 'bad' }}"></span>{{ 'dashboard.inbound.replayed'|trans({'%state%': ('dashboard.inbound.state.' ~ replayed)|trans}) }}</div>{% endif %}
+{% if replayed == 'received' %}<div class="sy-notice" role="status"><span class="sy-dot ok"></span>{{ 'dashboard.inbound.replayed_pull'|trans }}</div>{% elseif replayed %}<div class="sy-notice" role="status"><span class="sy-dot {{ replayed == 'handled' ? 'ok' : 'bad' }}"></span>{{ 'dashboard.inbound.replayed'|trans({'%state%': ('dashboard.inbound.state.' ~ replayed)|trans}) }}</div>{% endif %}
 {% if reception.error %}<div class="sy-notice bad" role="alert"><span class="sy-dot bad"></span><span class="sy-m">{{ reception.error }}</span></div>{% endif %}
 
 <section class="sy-panel" aria-labelledby="facts-title">
 <div class="sy-ph"><h2 id="facts-title">{{ 'dashboard.inbound.reception'|trans }}</h2></div>
-<dl class="sy-kv inbound-pad">
-<dt>{{ 'dashboard.inbound.col.source'|trans }}</dt><dd><a href="{{ path('tollbooth_dashboard_inbound_source', {group: group, source: reception.source}) }}">{{ reception.source }}</a></dd>
+<dl class="sy-kv sy-pad">
+<dt>{{ 'dashboard.inbound.col.source'|trans }}</dt><dd><a href="{{ path('tollbooth_dashboard_inbound_source', {source: reception.source}) }}">{{ reception.source }}</a></dd>
 {% if reception.externalId %}<dt>{{ 'dashboard.inbound.external_id'|trans }}</dt><dd class="sy-m">{{ reception.externalId }}</dd>{% endif %}
 <dt>{{ 'dashboard.inbound.col.size'|trans }}</dt><dd>{{ inbound.bytes(reception.size) }}{% if reception.contentType %} · <span class="sy-m">{{ reception.contentType }}</span>{% endif %}</dd>
 {% if reception.fingerprint %}<dt>{{ 'dashboard.inbound.fingerprint'|trans }}</dt><dd class="sy-m sy-mu">sha256:{{ reception.fingerprint|slice(0, 16) }}…</dd>{% endif %}
 {% if reception.verification %}<dt>{{ 'dashboard.inbound.verification'|trans }}</dt><dd>{{ reception.verification }}</dd>{% endif %}
-{% if reception.duplicateOf %}<dt>{{ 'dashboard.inbound.duplicate_of'|trans }}</dt><dd><a class="sy-m" href="{{ path('tollbooth_dashboard_inbound_reception', {group: group, id: reception.duplicateOf}) }}">{{ reception.duplicateOf }}</a></dd>{% endif %}
+{% if reception.duplicateOf %}<dt>{{ 'dashboard.inbound.duplicate_of'|trans }}</dt><dd><a class="sy-m" href="{{ path('tollbooth_dashboard_inbound_reception', {id: reception.duplicateOf}) }}">{{ reception.duplicateOf }}</a></dd>{% endif %}
 {% if reception.handledAt %}<dt>{{ 'dashboard.inbound.handled_at'|trans }}</dt><dd>{{ reception.handledAt|date('Y-m-d H:i:s') }}</dd>{% endif %}
 {% for key, value in details %}<dt>{{ ('dashboard.inbound.meta.' ~ key)|trans }}</dt><dd class="sy-m">{{ value|sy_truncate(120) }}</dd>{% endfor %}
 {% if reception.contentPath is null and reception.state.value not in ['duplicate', 'rejected'] %}<dt>{{ 'dashboard.inbound.content'|trans }}</dt><dd class="sy-mu">{{ 'dashboard.inbound.pruned'|trans }}</dd>{% endif %}
@@ -49,12 +48,12 @@
 {% if started is not empty %}
 <section class="sy-panel" aria-labelledby="started-title">
 <div class="sy-ph"><h2 id="started-title">{{ 'dashboard.inbound.started_title'|trans }}</h2></div>
-<div class="inbound-pad">{% for object in started %}<div>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}<span class="sy-m">{{ object.label }}</span>{% endif %}</div>{% endfor %}</div>
+<div class="sy-pad">{% for object in started %}<div>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}<span class="sy-m">{{ object.label }}</span>{% endif %}</div>{% endfor %}</div>
 </section>
 {% elseif reception.started %}
 <section class="sy-panel" aria-labelledby="started-title">
 <div class="sy-ph"><h2 id="started-title">{{ 'dashboard.inbound.started_title'|trans }}</h2></div>
-<div class="inbound-pad sy-m">{{ reception.started }}</div>
+<div class="sy-pad sy-m">{{ reception.started }}</div>
 </section>
 {% endif %}
 
@@ -80,7 +79,7 @@
 
 {% if preview %}
 <section class="sy-panel" aria-labelledby="content-title">
-<div class="sy-ph"><h2 id="content-title">{{ 'dashboard.inbound.content'|trans }}</h2>{% if preview.truncated %}<span class="sy-m sy-mu" style="font-size: 12px">{{ 'dashboard.inbound.truncated'|trans }}</span>{% endif %}</div>
+<div class="sy-ph"><h2 id="content-title">{{ 'dashboard.inbound.content'|trans }}</h2>{% if preview.truncated %}<span class="sub">{{ 'dashboard.inbound.truncated'|trans }}</span>{% endif %}</div>
 {% if preview.kind == 'csv' %}
 <div class="sy-table-wrap"><div class="sy-table" role="table" style="--cols: repeat({{ max(1, (preview.rows|first)|length) }}, minmax(90px, 1fr)); --min: {{ max(1, (preview.rows|first)|length) * 110 }}px">
 {% for line in preview.rows %}<div class="sy-tr{% if loop.first %} head{% endif %}" role="row">{% for cell in line %}<span role="{{ loop.parent.loop.first ? 'columnheader' : 'cell' }}" class="sy-m">{{ cell|sy_truncate(40) }}</span>{% endfor %}</div>{% endfor %}
@@ -98,7 +97,7 @@
 {% if headers is not empty %}
 <section class="sy-panel" aria-labelledby="headers-title">
 <div class="sy-ph"><h2 id="headers-title">{{ 'dashboard.inbound.headers'|trans }}</h2></div>
-<dl class="sy-kv inbound-pad">{% for key, value in headers %}<dt class="sy-m">{{ key|slice(7) }}</dt><dd class="sy-m">{{ value|sy_truncate(160) }}</dd>{% endfor %}</dl>
+<dl class="sy-kv sy-pad">{% for key, value in headers %}<dt class="sy-m">{{ key|slice(7) }}</dt><dd class="sy-m">{{ value|sy_truncate(160) }}</dd>{% endfor %}</dl>
 </section>
 {% endif %}
 {% endblock %}

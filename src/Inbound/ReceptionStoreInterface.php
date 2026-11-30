@@ -16,6 +16,39 @@ interface ReceptionStoreInterface
     public function get(string $id): ?Reception;
 
     /**
+     * Takes up to $limit received receptions of a pull source, oldest first, for $consumer until $leaseUntil.
+     * Leases that ended by $now are given back first.
+     *
+     * @return list<Reception> what this consumer took
+     */
+    public function claim(string $source, string $consumer, int $limit, \DateTimeImmutable $leaseUntil, \DateTimeImmutable $now): array;
+
+    /**
+     * @return list<Reception> the receptions $consumer holds, oldest first
+     */
+    public function held(string $consumer): array;
+
+    /**
+     * @return int how many receptions $consumer holds
+     */
+    public function renew(string $consumer, \DateTimeImmutable $leaseUntil): int;
+
+    /**
+     * Gives back what $consumer holds: received again.
+     */
+    public function release(string $consumer): int;
+
+    /**
+     * Gives back the receptions whose lease ended before $now.
+     */
+    public function releaseExpired(\DateTimeImmutable $now): int;
+
+    /**
+     * @return array{count: int, oldest: ?\DateTimeImmutable} the receptions of a source waiting to be claimed
+     */
+    public function waiting(string $source): array;
+
+    /**
      * The id of the first reception of this source with the same external id or fingerprint.
      */
     public function original(string $source, ?string $externalId, string $fingerprint): ?string;

@@ -1,22 +1,78 @@
 dashboard:
   environment: Kernel environment
   nav:
+    home: Home
+    apis: APIs
     label: Dashboard
-    switch_group: Switch API
-    map: Map
-    endpoints: Endpoints
-    models: Models
-    requests: Requests
     consumers: Consumers
-    changes: Changes
     inbound: Inbound
-    health: Health
-    openapi: OpenAPI spec
     configuration: Configuration
     collector:
       ok: collector healthy
       warning: collector lagging
       critical: collector down
+  apis:
+    title: APIs
+    crumb: apis
+    summary: '{1}1 API · %endpoints% endpoints|]1,Inf[%count% APIs · %endpoints% endpoints'
+    list: Exposed APIs
+    none: This application declares no endpoint yet.
+    breaking: '{1}1 breaking|]1,Inf[%count% breaking'
+    col:
+      api: API
+      mount: Mounted on
+      endpoints: Endpoints
+      models: Models
+      changes: Changes
+  api:
+    tabs_label: 'Screens of the %api% API'
+    tab:
+      map: Map
+      endpoints: Endpoints
+      models: Models
+      requests: Requests
+      changes: Changes
+      settings: Configuration
+      docs: Documentation
+    settings:
+      title: Configuration
+      crumb: configuration
+      limits: Limits of this API
+      plans: Rate limit plans
+      limits_explain: These limits are counted per consumer on top of the consumer's plan. Plans are shared by every API.
+      limits_explain_default: 'These limits are counted per consumer on top of the consumer''s plan (%plan% by default). Plans are shared by every API.'
+      no_limit: This API adds no limit to the plans.
+      on_endpoints: '{1}on 1 endpoint of %total%|]1,Inf[on %count% endpoints of %total%'
+      entries: Settings
+      defaults: This API runs on the defaults of tollbooth.yaml.
+  home:
+    title: Home
+    crumb: home
+    failing:
+      title: '{1}One failure.|{2}Two failures.|{3}Three failures.|{4}Four failures.|{5}Five failures.|]5,Inf[%count% failures.'
+      since: Since %time%.
+      see: See the failures
+    calm:
+      title: All goes through.
+      apis: No API in error.
+      sources: No inbound source failing.
+      both: No API in error, no inbound source failing.
+      last_call: 'Last call:'
+      last_reception: 'Last reception:'
+      at: at %time%.
+      nothing_yet: Nothing has come in yet.
+    empty:
+      title: Nothing to let in.
+      text: No API and no inbound source are declared yet.
+  signal:
+    api: API
+    endpoint: Endpoint
+    consumer: Consumer
+    errors: Server errors of an endpoint (last 15 min)
+    latency: p95 latency of an endpoint (last 15 min)
+    quota: Calls refused for a consumer's quota (last 15 min)
+  alert:
+    create: Create an alert…
   search:
     label: Search
     placeholder: Search endpoints, models, consumers
@@ -71,9 +127,18 @@ dashboard:
       deprecated: DEPRECATED
     throttled_title: '%count% calls refused with 429'
     no_monitoring: Turn on tollbooth.monitoring to see traffic, errors and latency on the map.
+    consumers:
+      title: Consumers of this API
+      all: all its consumers
+      none: No key opens this API yet.
+      calls: '{0}no call · 24h|{1}1 call · 24h|]1,Inf[%count% calls · 24h'
     attention:
       title: Needs attention
       none: Nothing needs attention over the last %range%.
+      col:
+        kind: signal
+        endpoint: endpoint
+        what: what happens
       kind:
         deprecated: DEPRECATED
         errors: ERRORS
@@ -87,6 +152,43 @@ dashboard:
       slow: p95 %p95%, up %increase% against the last 7 days
       open: Open endpoint
   inbound:
+    step:
+      size: Size
+      ip: Address
+      signature: Signature
+      dedup: Duplicates
+      store: Kept
+      handle: Handling
+    pipeline:
+      title: Webhook pipeline
+      subtitle: every call goes through these checks, then is handled after the answer
+      note: At the bottom of each step, the status it answers with when it stops the call.
+      note_traffic: At the bottom of each step, the status it answers with when it stops the call, and the share of the calls of the last %range% that ended there.
+      size: '≤ %size%'
+      pull: read in batches by a workflow
+      any_address: any address
+      provider: provider verifier
+      unsigned: not signed
+      no_event_id: no event id
+      event_id: 'event id: %path%'
+      kept: 'content kept %days% d'
+      workflow: 'workflow %workflow%'
+      handled: '24 h: %handled% handled · %failed% to replay'
+    no_monitoring: The calls of this webhook are counted once tollbooth.monitoring is enabled.
+    kpi:
+      refused: Refused
+    tabs:
+      label: Webhook views
+      receptions: Receptions
+    calls:
+      title: Latest calls
+      latest: '{0}none|{1}the last one|]1,Inf[the last %count%'
+      col:
+        at: Received at (UTC)
+        status: Answer
+        duration: Time
+        ip: Address
+        refusal: Refusal
     title: Inbound
     crumb: inbound
     summary: '{0}No source yet|{1}1 source: what partners send outside the API|]1,Inf[%count% sources: what partners send outside the API'
@@ -125,6 +227,7 @@ dashboard:
       mailbox: mailbox
     state:
       received: received
+      claimed: claimed by a run
       handled: handled
       failed: failed
       quarantined: quarantined
@@ -144,6 +247,7 @@ dashboard:
       access_expired: 'The access %partner% gave us expired on %date%.'
       access_expires: '{1}The access %partner% gave us expires tomorrow (%date%).|]1,Inf[The access %partner% gave us expires in %count% days (%date%).'
       rejected: '%count% deliveries refused in the last hour: did %partner% change its secret?'
+      waiting: '{1}1 reception waiting for %hours% h: is the workflow that reads them scheduled?|]1,Inf[%count% receptions waiting for %hours% h: is the workflow that reads them scheduled?'
       to_replay: '{1}1 reception failed or quarantined in the last 24 h, to replay.|]1,Inf[%count% receptions failed or quarantined in the last 24 h, to replay.'
       expect:
         none: '%count% received in the last 24 h.'
@@ -175,6 +279,7 @@ dashboard:
       whole_mail: the whole mail
       after: Afterwards
       poll: Polled every
+      pull: read in batches by a workflow step (pull)
       handling: Handled by
       expect: Expected
       every: 'at least one every %span%'
@@ -199,7 +304,7 @@ dashboard:
     log: Log
     all_sources: All sources
     all_states: All states
-    filter: Filter
+    clear: 'Clear the %filter% filter'
     no_reception: Nothing received yet.
     started: started a workflow
     received_at: 'received %date%'
@@ -210,6 +315,7 @@ dashboard:
     confirm_replay_text: 'Its kept original goes to the handler of %source% again.'
     confirm_replay_handled: 'It was already handled: %source% will handle it a second time, which may duplicate what it did.'
     confirm_replay_ack: I understand it will be handled twice
+    replayed_pull: 'Back in the queue: the next run of the workflow that reads this source takes it again.'
     replayed: 'Replayed: the reception is now %state%.'
     reception: Reception
     external_id: Partner's id
@@ -344,7 +450,6 @@ dashboard:
   models:
     title: Models
     crumb: models
-    intro: The data classes the API receives and returns, read from your PHP types
     summary: '{1}1 model|]1,Inf[%count% models'
     list_uses: endpoints
     used_by_endpoints: '{1}used by 1 endpoint|]1,Inf[used by %count% endpoints'
@@ -391,8 +496,6 @@ dashboard:
     consumer_calls: (filter its calls)
     title: Requests
     crumb: requests
-    subtitle: every call as received · bodies, headers and query strings are never stored
-    live: Live tail
     export: Export · NDJSON
     filter: Filter requests
     any: any
@@ -439,6 +542,10 @@ dashboard:
     started: Started
     started_note: launched by this call in the other products
   changes:
+    col:
+      element: element
+      change: change
+      impact: impact on consumers
     kind:
       breaking: breaking
       risky: risky
@@ -447,7 +554,6 @@ dashboard:
       deprecated: deprecated
     title: Changes
     crumb: changes
-    subtitle: the API contract compared between two releases, read from the compiled metadata
     current: current code
     no_snapshot: No contract snapshot yet. Save one at each release, then this screen compares the code with it.
     next: Next version
@@ -466,30 +572,14 @@ dashboard:
     unchanged: no change
     breaking_count: "{0}0 breaking|{1}1 breaking|]1,Inf[%count% breaking"
   health:
-    title: Health
-    crumb: health
-    status:
-      ok: Healthy
-      warning: Degraded
-      critical: Down
-    summary: "%warnings% warning · %criticals% critical · %checks% checks"
-    checked: "checked at %time% UTC"
-    copy_probe: Copy probe URL
-    run: Run checks
-    checks: Checks
-    checks_sub: thresholds under tollbooth.health
-    source:
-      tollbooth: tollbooth
-      application: application · HealthCheckInterface
-    findings: Findings
-    findings_sub: worth a look, they do not change the status
-    no_findings: Nothing to report.
-    facts: Facts
-    probes: Probes
-    probes_sub: for uptime tools and orchestrators
-    live: 200 while PHP answers
-    ready: 503 only on critical
-    token: details are only shown to a probe that sends the token
+    finding: Finding
+    headline:
+      apis: '{0}no API|{1}1 API|]1,Inf[%count% APIs'
+      sources: '{0}no inbound source|{1}1 inbound source|]1,Inf[%count% inbound sources'
+    probe:
+      live: 200 while PHP answers
+      ready: 503 only when a check is critical
+      report: the report, with its details for a probe that sends the token
     label:
       inbound: 'Inbound · %source%'
       metadata: Endpoint metadata
@@ -497,6 +587,7 @@ dashboard:
       rate_limit_storage: Rate limit storage
       plan_storage: Rate limit plans
       api_key_storage: API key storage
+      api_key_api: API of the keys
     detail:
       inbound: *inbound_findings
       failed: 'The check failed with %exception%.'
@@ -524,7 +615,14 @@ dashboard:
         unreadable: 'The table of API keys cannot be read: calls with a key not declared in the configuration fail. Run tollbooth:api-key:setup, or check the connection.'
         outdated: The table of API keys is out of date. Run tollbooth:api-key:setup.
         ok: '{0}No stored key.|{1}1 stored key.|]1,Inf[%count% stored keys.'
+      api_key_api:
+        unlisted: The key provider cannot list its keys.
+        none: '{1}%keys% gives access to no API, so every call with it is refused: give it an API on its consumer page.|]1,Inf[%keys% give access to no API, so every call with them is refused: give each one an API on its consumer page.'
+        gone: '{1}%keys% opens an API that no longer exists, so every call with it is refused.|]1,Inf[%keys% open an API that no longer exists, so every call with them is refused.'
+        ok: '{0}No key.|{1}The key opens one API.|]1,Inf[Each of the %count% keys opens one API.'
   consumers:
+    api_filter: Narrow to one API
+    every_api: Every API
     manage_plans: Manage plans
     title: Consumers & quotas
     crumb: consumers
@@ -532,7 +630,7 @@ dashboard:
     plans: '{0}no plan|{1}1 plan|]1,Inf[%count% plans'
     default_plan: default
     keys: '{0}no key|{1}1 key|]1,Inf[%count% keys'
-    no_cap: no cap
+    no_cap: unlimited
     fixed_window: clock-aligned windows
     flow: Who calls what
     flow_sub: 'share of %count% calls in 24 h · consumer → resource'
@@ -547,6 +645,7 @@ dashboard:
       idle: idle
     col:
       consumer: consumer
+      api: API
       key: key
       plan: plan
       calls: calls 24h
@@ -554,12 +653,15 @@ dashboard:
       peak: peak / min
       errors: errors
       seen: last seen
-    anonymous: '{1}anonymous · 1 IP|]1,Inf[anonymous · %count% IPs'
+    anonymous: '{1}1 IP|]1,Inf[%count% IPs'
+    keyless: no key
     never: never
+    no_api: no API
     none: No consumer matches this filter.
     shown: '%shown% of %count% consumers'
   consumer:
     key_id: key %id%
+    api: API
     expires: expires %date%
     requests: Open requests
     kpi:
@@ -571,12 +673,10 @@ dashboard:
     of: '% of %count%'
     quota: Daily quota
     quota_sub: resets 00:00 UTC · clock-aligned window
-    quota_none: no daily limit on this plan
     quota_label: Calls since midnight, %count% so far
     exhausted: The quota ran out at %time%. Every call then gets a 429 until midnight.
     runs_out: At this pace the quota runs out around %time%. Every call then gets a 429 until midnight.
     within: '%count% calls today, within the quota at this pace.'
-    today: '%count% calls today.'
     minute: Minute limiter
     minute_sub: last hour
     minute_label: Calls per minute over the last hour
@@ -610,6 +710,9 @@ dashboard:
     new_sub: The key is shown once, then only its hash is kept.
     name: Name
     name_help: The consumer's name, as it appears in monitoring and on the dashboard.
+    api: API
+    choose_api: choose an API
+    api_help: The one API the key opens. It is refused on any other.
     plan: Plan
     no_plan: default plan
     scopes: Scopes
@@ -625,6 +728,7 @@ dashboard:
       name_format: 'Use letters, digits, dots, dashes and underscores, 64 at most.'
       name_taken: A key already has this name.
       plan_unknown: This plan does not exist.
+      api_unknown: Choose the API the key opens.
       scope_format: A scope has characters that are not allowed.
       expires_format: Use a date such as 2027-03-01.
       expires_past: The date must be in the future.
@@ -633,6 +737,7 @@ dashboard:
     created: Key created for %name%
     rotated: New key for %name%
     once: Copy it now. It is not stored and cannot be shown again.
+    opens: It opens the API %api%.
     copy: Copy the key
     created_note: Give it to the consumer through a secure channel.
     rotated_note: The previous key stopped working as soon as this one was created. Send it to the consumer now.
@@ -640,6 +745,7 @@ dashboard:
     back: Back to consumers
     rotate: Rotate key
     change_plan: Change plan
+    give_api: Give it an API
     revoke: Revoke
     confirm_rotate: 'Rotate the key of %name%? The current key stops working at once.'
     confirm_revoke: 'Revoke the key of %name%? Every call with it will be refused.'
@@ -680,6 +786,7 @@ dashboard:
       plan: plan
       limits: limits
       keys: keys
+      actions: actions
     form_sub: The limits apply to each consumer of the plan, over clock-aligned windows.
     name: Name
     name_help: Lowercase letters, digits, dashes and underscores. It cannot change later.

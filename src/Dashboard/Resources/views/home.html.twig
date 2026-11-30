@@ -1,0 +1,39 @@
+{% extends '@TollboothDashboard/layout.html.twig' %}
+{% trans_default_domain 'tollbooth' %}
+
+{# Tollbooth's entry point: one sentence on how Tollbooth is doing. It only links: nothing is done from here. #}
+{% block title %}{{ 'dashboard.home.title'|trans }}{% endblock %}
+
+{% block crumbs %}<span class="here">{{ 'dashboard.home.crumb'|trans }}</span>{% endblock %}
+
+{% macro time(at) %}{{ at|date(at|date('Y-m-d') == 'now'|date('Y-m-d') ? 'H:i' : 'Y-m-d H:i') }}{% endmacro %}
+
+{% block body %}
+{% import _self as home %}
+<div class="tb-hello-live">{{ sy_live('standard', {key: 'tollbooth-home'}) }}</div>
+
+<div data-refresh-region="home" class="tb-hello {{ status.state }}">
+{{ sy_mark('tollbooth', 56) }}
+
+{% if status.state == 'failing' %}
+<h1>{{ 'dashboard.home.failing.title'|trans({'%count%': status.problems|length}) }}</h1>
+<p class="tb-hello-text">{{ 'dashboard.home.failing.since'|trans({'%time%': home.time(status.failingSince)}) }}</p>
+<ul class="tb-hello-list">
+{% for problem in status.problems %}
+<li><a href="{{ problem.url }}"><strong>{{ problem.label }}</strong>{% if problem.detail %}<span class="what">{{ problem.detail }}</span>{% endif %}<span class="at">{{ home.time(problem.at) }}</span></a></li>
+{% endfor %}
+</ul>
+<p><a class="sy-btn pri" href="{{ status.screen }}">{{ 'dashboard.home.failing.see'|trans }} →</a></p>
+
+{% elseif status.state == 'empty' %}
+<h1>{{ 'dashboard.home.empty.title'|trans }}</h1>
+<p class="tb-hello-text">{{ 'dashboard.home.empty.text'|trans }}</p>
+
+{% else %}
+{% set last = status.last %}
+<h1>{{ 'dashboard.home.calm.title'|trans }}</h1>
+<p class="tb-hello-text">{{ ('dashboard.home.calm.' ~ status.scope)|trans }}
+{% if last %}{{ ('dashboard.home.calm.last_' ~ last.kind)|trans }} <a href="{{ last.url }}">{{ last.label }}</a> {{ 'dashboard.home.calm.at'|trans({'%time%': home.time(last.at)}) }}{% else %}{{ 'dashboard.home.calm.nothing_yet'|trans }}{% endif %}</p>
+{% endif %}
+</div>
+{% endblock %}

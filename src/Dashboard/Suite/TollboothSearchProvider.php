@@ -47,8 +47,7 @@ final readonly class TollboothSearchProvider implements SearchProviderInterface
     public function search(SearchQuery $query): iterable
     {
         $needle = mb_strtolower(trim($query->text));
-        $first = $this->groups->names()[0] ?? null;
-        if ('' === $needle || null === $first || $query->limit < 1 || !$this->access->can('view')) {
+        if ('' === $needle || $query->limit < 1 || !$this->access->can('view')) {
             return;
         }
 
@@ -103,7 +102,7 @@ final readonly class TollboothSearchProvider implements SearchProviderInterface
                     $keys[] = [$rank, new SearchResult(
                         $type,
                         $key->name,
-                        $this->urls->generate(Routes::CONSUMER, ['group' => $first, 'consumer' => $key->id]),
+                        $this->urls->generate(Routes::CONSUMER, ['consumer' => $key->id]),
                         $this->trans('key', ['%id%' => \sprintf('tb_%s_%s', $key->test ? 'test' : 'live', $key->id), '%plan%' => $key->plan ?? '–']),
                         $key->isExpired($now) ? Tone::Off : null,
                     )];
@@ -125,7 +124,7 @@ final readonly class TollboothSearchProvider implements SearchProviderInterface
                     $consumers[] = [$rank, new SearchResult(
                         $type,
                         $stats->label,
-                        $this->urls->generate(Routes::CONSUMER, ['group' => $first, 'consumer' => $stats->key]),
+                        $this->urls->generate(Routes::CONSUMER, ['consumer' => $stats->key]),
                         $this->trans('calls', ['%count%' => $stats->calls]),
                     )];
                 }

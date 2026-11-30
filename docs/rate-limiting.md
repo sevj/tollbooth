@@ -283,10 +283,10 @@ Once `doctrine_plans` is on, the plans, the default plan and the anonymous plan 
 | Column | Type | Content |
 | --- | --- | --- |
 | `name` | string(64), primary key | plan name |
-| `limits` | text | JSON list of `{name, limit, window, scope}` |
-| `is_default` | smallint | 1 for the default plan (at most one row) |
-| `is_anonymous` | smallint | 1 for the anonymous plan (at most one row) |
-| `updated_at` | bigint | Unix timestamp of the last change |
+| `limits` | json | list of `{name, limit, window, scope}` |
+| `is_default` | boolean | the default plan (at most one row) |
+| `is_anonymous` | boolean | the anonymous plan (at most one row) |
+| `updated_at` | UTC date (`utc_datetime_immutable`) | last change |
 
 The YAML keys `plans`, `default_plan` and `anonymous_plan` are optional and play two roles:
 

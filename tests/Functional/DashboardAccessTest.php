@@ -15,12 +15,12 @@ final class DashboardAccessTest extends FunctionalTestCase
             return $client->getResponse()->getStatusCode();
         };
 
-        self::assertSame(200, $status('viewer', '/switchyard/tollbooth/default/map'));
-        self::assertSame(403, $status('viewer', '/switchyard/tollbooth/default/consumers/keys/new'));
-        self::assertNotSame(403, $status('operator', '/switchyard/tollbooth/default/consumers/keys/new'));
-        self::assertSame(403, $status('operator', '/switchyard/tollbooth/default/configuration/plans/new'));
-        self::assertNotSame(403, $status('admin', '/switchyard/tollbooth/default/configuration/plans/new'));
-        self::assertSame(200, $status('admin', '/switchyard/tollbooth/default/map'));
-        self::assertSame(403, $status('stranger', '/switchyard/tollbooth/default/map'));
+        self::assertSame(200, $status('viewer', '/switchyard/tollbooth/apis/default/map'));
+        self::assertSame(403, $status('viewer', '/switchyard/tollbooth/consumers/keys/new'));
+        self::assertNotSame(403, $status('operator', '/switchyard/tollbooth/consumers/keys/new'));
+        self::assertSame(403, $status('operator', '/switchyard/tollbooth/configuration/plans/new'));
+        self::assertNotSame(403, $status('admin', '/switchyard/tollbooth/configuration/plans/new'));
+        self::assertSame(200, $status('admin', '/switchyard/tollbooth/apis/default/map'));
+        self::assertSame(403, $status('stranger', '/switchyard/tollbooth/apis/default/map'));
     }
 }
