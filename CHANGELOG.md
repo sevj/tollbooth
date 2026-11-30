@@ -61,7 +61,7 @@ of `README.md` for the definition of the public API.
   `tollbooth:api-key:generate` takes `--api=<group>`, required; the dashboard's new key form asks for the
   API, and rotating or re-planning a key keeps it. Stored keys get an `api` column
   (`tollbooth:api-key:setup` adds it): a stored key without one is refused, reported critical by the health
-  report, and gets one from its consumer page (**Give it an API**). The consumers screen shows the API of
+  report (the `api_key_api` check, also for a key whose API is gone), and gets one from its consumer page (**Give it an API**). The consumers screen shows the API of
   each key and, narrowed to an API (`?api=`), lists the keys that open it and whoever else called it; the
   consumer page shows its API; each API's map lists the consumers of that API. `Consumer` carries `api`.
 - The dashboard draws with switchyard-ui's building blocks: every table is a `sy-table` (cards on a phone

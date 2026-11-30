@@ -39,6 +39,7 @@ use Tollbooth\Auth\Command\SetupApiKeysCommand;
 use Tollbooth\Auth\ConsumerValueResolver;
 use Tollbooth\Auth\DependencyInjection\ManageableKeyProviderPass;
 use Tollbooth\Auth\Doctrine\DoctrineApiKeyStore;
+use Tollbooth\Auth\Health\ApiKeyApiCheck;
 use Tollbooth\Auth\Health\ApiKeyFindings;
 use Tollbooth\Auth\Health\ApiKeyStoreCheck;
 use Tollbooth\Auth\TokenConsumerResolver;
@@ -812,8 +813,12 @@ final class TollboothBundle extends AbstractBundle
         }
 
         $services->set(ApiKeyFindings::class)
-            ->args([service(ApiKeyProviderInterface::class), $health['key_expiry_days'], service('clock')->nullOnInvalid(), param(self::APIS_PARAMETER)])
+            ->args([service(ApiKeyProviderInterface::class), $health['key_expiry_days'], service('clock')->nullOnInvalid()])
             ->tag(FindingProviderInterface::TAG);
+        // A key that opens no API, or one that is gone, cuts its consumer off: a critical check.
+        $services->set(ApiKeyApiCheck::class)
+            ->args([service(ApiKeyProviderInterface::class), param(self::APIS_PARAMETER)])
+            ->tag(self::INTERNAL_CHECK, ['priority' => 50]);
 
         $exposed = ['health report' => rtrim($config['health']['probe_path'], '/').'.json'];
         if ($config['docs']['enabled']) {

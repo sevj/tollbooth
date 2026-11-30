@@ -555,7 +555,7 @@ WWW-Authenticate: ApiKey header="X-Api-Key", Bearer
 | Name | Kind | Registered when | Result |
 | --- | --- | --- | --- |
 | `api_key_storage` | check | `auth.doctrine_keys` on | Critical when the table cannot be read; warning when it is out of date (run `tollbooth:api-key:setup`); ok with the number of stored keys. |
-| API key API | finding | always, if the provider is listable | Critical for each key without an API (`The API key of "legacy" gives access to no API, so it is refused: give it one on its consumer page.`) or with an API that no longer exists. |
+| `api_key_api` | check | always | Critical when a key opens no API (`legacy gives access to no API, so every call with it is refused: give each one an API on its consumer page.`) or an API that no longer exists: its consumer is cut off. Ok when every key opens one API, or when the provider cannot list its keys. |
 | API key expiry | finding | always, if the provider is listable | Info for each expired key (`The API key of "acme-erp" expired on 2026-10-01 and is refused.`); warning for each key expiring within `health.key_expiry_days` days. |
 
 See [health.md](health.md).

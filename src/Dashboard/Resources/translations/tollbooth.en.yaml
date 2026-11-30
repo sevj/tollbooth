@@ -587,6 +587,7 @@ dashboard:
       rate_limit_storage: Rate limit storage
       plan_storage: Rate limit plans
       api_key_storage: API key storage
+      api_key_api: API of the keys
     detail:
       inbound: *inbound_findings
       failed: 'The check failed with %exception%.'
@@ -614,6 +615,11 @@ dashboard:
         unreadable: 'The table of API keys cannot be read: calls with a key not declared in the configuration fail. Run tollbooth:api-key:setup, or check the connection.'
         outdated: The table of API keys is out of date. Run tollbooth:api-key:setup.
         ok: '{0}No stored key.|{1}1 stored key.|]1,Inf[%count% stored keys.'
+      api_key_api:
+        unlisted: The key provider cannot list its keys.
+        none: '{1}%keys% gives access to no API, so every call with it is refused: give it an API on its consumer page.|]1,Inf[%keys% give access to no API, so every call with them is refused: give each one an API on its consumer page.'
+        gone: '{1}%keys% opens an API that no longer exists, so every call with it is refused.|]1,Inf[%keys% open an API that no longer exists, so every call with them is refused.'
+        ok: '{0}No key.|{1}The key opens one API.|]1,Inf[Each of the %count% keys opens one API.'
   consumers:
     api_filter: Narrow to one API
     every_api: Every API
