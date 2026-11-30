@@ -6,7 +6,6 @@ dashboard:
     label: Dashboard
     consumers: Consumers
     inbound: Inbound
-    health: Health
     configuration: Configuration
     collector:
       ok: collector healthy
@@ -573,30 +572,14 @@ dashboard:
     unchanged: no change
     breaking_count: "{0}0 breaking|{1}1 breaking|]1,Inf[%count% breaking"
   health:
-    title: Health
-    crumb: health
-    status:
-      ok: Healthy
-      warning: Degraded
-      critical: Down
-    summary: "%warnings% warning · %criticals% critical · %checks% checks"
-    checked: "checked at %time% UTC"
-    copy_probe: Copy probe URL
-    run: Run checks
-    checks: Checks
-    checks_sub: thresholds under tollbooth.health
-    source:
-      tollbooth: tollbooth
-      application: application · HealthCheckInterface
-    findings: Findings
-    findings_sub: worth a look, they do not change the status
-    no_findings: Nothing to report.
-    facts: Facts
-    probes: Probes
-    probes_sub: for uptime tools and orchestrators
-    live: 200 while PHP answers
-    ready: 503 only on critical
-    token: details are only shown to a probe that sends the token
+    finding: Finding
+    headline:
+      apis: '{0}no API|{1}1 API|]1,Inf[%count% APIs'
+      sources: '{0}no inbound source|{1}1 inbound source|]1,Inf[%count% inbound sources'
+    probe:
+      live: 200 while PHP answers
+      ready: 503 only when a check is critical
+      report: the report, with its details for a probe that sends the token
     label:
       inbound: 'Inbound · %source%'
       metadata: Endpoint metadata

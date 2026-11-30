@@ -371,16 +371,16 @@ final class DashboardTest extends FunctionalTestCase
         (new Filesystem())->remove(TestKernel::contractDirectory());
     }
 
-    public function testTheHealthScreenRunsTheChecks(): void
+    public function testTheHealthScreenMovedToTheSuitesGeneralPage(): void
     {
         $client = $this->monitoredClient();
-        $client->request('GET', '/switchyard/tollbooth/health', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('GET', '/switchyard/tollbooth/health');
 
-        self::assertResponseIsSuccessful();
-        $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('<span class="n">metadata</span>', $html);
-        self::assertStringContainsString('application · HealthCheckInterface', $html);
-        self::assertStringContainsString('/_tollbooth/health/ready', $html);
+        self::assertResponseRedirects('/switchyard#tollbooth', 301);
+        $client->request('GET', '/switchyard/tollbooth', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertStringNotContainsString('href="/switchyard/tollbooth/health"', (string) $client->getResponse()->getContent(), 'no Health item in the menu');
+        $client->request('GET', '/_tollbooth/health/ready');
+        self::assertResponseIsSuccessful('the probes stay');
     }
 
     public function testTheDashboardSpeaksTheLanguageOfTheBrowser(): void

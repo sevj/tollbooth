@@ -6,7 +6,6 @@ dashboard:
     label: Tableau de bord
     consumers: Consommateurs
     inbound: Entrant
-    health: Santé
     configuration: Configuration
     collector:
       ok: collecteur opérationnel
@@ -573,30 +572,14 @@ dashboard:
     unchanged: aucun changement
     breaking_count: "{0}0 cassant|{1}1 cassant|]1,Inf[%count% cassants"
   health:
-    title: Santé
-    crumb: santé
-    status:
-      ok: En bonne santé
-      warning: Dégradé
-      critical: En panne
-    summary: "%warnings% avertissement · %criticals% critique · %checks% vérifications"
-    checked: "vérifié à %time% UTC"
-    copy_probe: Copier l'URL de la sonde
-    run: Relancer
-    checks: Vérifications
-    checks_sub: seuils sous tollbooth.health
-    source:
-      tollbooth: tollbooth
-      application: application · HealthCheckInterface
-    findings: Constats
-    findings_sub: à regarder, ils ne changent pas le statut
-    no_findings: Rien à signaler.
-    facts: Faits
-    probes: Sondes
-    probes_sub: pour les outils de disponibilité et les orchestrateurs
-    live: 200 tant que PHP répond
-    ready: 503 seulement si critique
-    token: le détail n'est montré qu'à une sonde qui envoie le jeton
+    finding: Constat
+    headline:
+      apis: '{0}aucune API|{1}1 API|]1,Inf[%count% API'
+      sources: '{0}aucune source entrante|{1}1 source entrante|]1,Inf[%count% sources entrantes'
+    probe:
+      live: 200 tant que PHP répond
+      ready: 503 seulement quand un contrôle est critique
+      report: 'le rapport, avec son détail pour une sonde qui envoie le jeton'
     label:
       inbound: 'Entrant · %source%'
       metadata: Métadonnées des endpoints

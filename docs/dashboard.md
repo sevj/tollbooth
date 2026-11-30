@@ -58,7 +58,7 @@ The dashboard reads the rest of the configuration: `tollbooth.health.error_rate`
 | Consumers, consumer page | | nothing (without `monitoring`, the keys are listed without traffic) |
 | API key creation, rotation, plan change, revocation | | `monitoring` and `auth.doctrine_keys` |
 | Changes | | `changes` and `docs` (and at least one snapshot to compare) |
-| Health | | `health` |
+| Health (in the suite's general page) | | `health`, switchyard-kit |
 | Configuration | Settings, plans (read-only) | Plan editing: `rate_limit.doctrine_plans` |
 | "OpenAPI spec" link | | `docs` with `docs.ui: true` |
 
@@ -350,13 +350,13 @@ The side menu shows the number of breaking changes between the latest snapshot a
 
 ## Health
 
-`<path>/health`. Needs the Health module. See [health.md](health.md).
+Tollbooth has no health screen of its own: its health is in its block of the Switchyard suite's general page, `/switchyard#tollbooth`, where `<path>/health` leads with a 301. Needs the Health module and switchyard-kit. See [health.md](health.md).
 
-- Overall status (Healthy, Degraded, Down), number of warnings, criticals and checks, time of the run; **Copy probe URL** (the absolute URL of `/ready`) and **Run checks** (reloads the page, which runs every check again);
-- **Checks**, by source (`tollbooth`, or `application · HealthCheckInterface` for yours), each with its status, summary and duration;
-- **Findings**, warnings first in amber: they do not change the status;
-- **Facts**: Tollbooth, Symfony and PHP versions (with OPcache), environment, conventions, rate limit storage, monitoring storage, endpoint and model counts;
-- **Probes**: the `/live` and `/ready` URLs and what `/ready` answers to a probe that sends no token.
+- the block's head: the number of APIs and of inbound sources;
+- the checks, each with its status, detail and duration; an inbound source's check links to its page;
+- the findings, as checks that never change the status: a warning, or for information;
+- the facts: Tollbooth, Symfony and PHP versions (with OPcache), environment, conventions, rate limit storage, monitoring storage, and the endpoints of each API;
+- the probes: `/live`, `/ready` and the JSON report, with what each answers.
 
 ## Configuration
 
@@ -414,7 +414,7 @@ Every route is a `GET` unless stated otherwise. `{group}` matches `[A-Za-z0-9_.-
 | `tollbooth_dashboard_consumer` | `<path>/consumers/{consumer}` | Consumer page (`?api=`) | |
 | `tollbooth_dashboard_changes` | `<path>/apis/{group}/changes` | Changes (`?base=`, `?target=`) | yes |
 | `tollbooth_dashboard_api_configuration` | `<path>/apis/{group}/configuration` | Settings and limits of one API | yes |
-| `tollbooth_dashboard_health` | `<path>/health` | Health | yes |
+| `tollbooth_dashboard_health` | `<path>/health` | 301 to `/switchyard#tollbooth` | yes |
 | `tollbooth_dashboard_configuration` | `<path>/configuration` | Configuration | yes |
 | `tollbooth_dashboard_plan_new` | `<path>/configuration/plans/new` | New plan form, `GET` and `POST` | |
 | `tollbooth_dashboard_plan_edit` | `<path>/configuration/plans/{plan}` | Plan form, `GET` and `POST` | |

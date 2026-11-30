@@ -9,6 +9,14 @@ of `README.md` for the definition of the public API.
 ## [Unreleased]
 
 ### Added
+- The suite's links (switchyard-contracts' experimental `Link`, drawn by switchyard-kit's yard plan), with no code
+  to write: each source declares that its partner delivers to it, the Fluxx workflow it starts (`workflow`) and the
+  sends its outcomes answer (`outcomes`: the Signalbox file channel of the same partner, or Signalbox for mails
+  and calls). An API key gets two optional keys, `partner` (the Switchyard partner it belongs to) or `system` (the host's own system it is, from switchyard.systems),
+  so its calls are drawn from that partner or system to the one API the key opens. Tollbooth tells what went
+  through: the receptions of each source and the calls of each consumer tied to a partner, server errors counting
+  as failures. A `#[Link]` on a handler or an outcome reader starts from the sources it serves, and
+  `tollbooth:source:<name>` and `tollbooth:api:<group>` resolve to their pages.
 - Alerts on the APIs, with monitoring and an alerting product such as Flagman: `tollbooth.api.errors` (server
   error rate of an endpoint, %), `tollbooth.api.latency` (its p95, ms) and `tollbooth.api.quota` (calls refused
   for a consumer's quota) are state types over the last 15 minutes, filtered by API, endpoint or consumer.
@@ -41,6 +49,11 @@ of `README.md` for the definition of the public API.
   endpoint page and the webhook page draw them with the same components.
 
 ### Changed
+- The dashboard's Health screen is gone, and so is its menu item: Tollbooth's health is its block of the
+  Switchyard suite's general page (`/switchyard#tollbooth`, switchyard-kit's `ProductHealthDetailsProviderInterface`),
+  where `<path>/health` leads with a 301. The block shows the checks with their duration (an inbound source's
+  check links to its page), the findings as checks of their own (a warning, or for information), the number
+  of APIs and inbound sources, the facts, and the `/live`, `/ready` and JSON report probes, which stay.
 - **An API key opens one API.** `auth.api_keys.<name>.api` is required: the group the key opens, or
   `default` for the endpoints of no group; a key without it, or naming no declared group, stops the build.
   On another API the key is refused with a 403 (`This key gives access to the API shop, not to wholesale.`),
