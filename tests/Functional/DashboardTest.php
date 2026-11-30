@@ -29,13 +29,46 @@ final class DashboardTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('<a class="sy-nav on" href="/switchyard/tollbooth" aria-current="page">', $html);
-        self::assertStringContainsString('To handle', $html);
-        self::assertStringContainsString('data-refresh-region="home"', $html);
-        self::assertStringContainsString('href="/switchyard/tollbooth/apis/default/map"', $html);
+        self::assertStringContainsString('<h1>All goes through.</h1>', $html);
+        self::assertStringContainsString('data-refresh-region="home" class="tb-hello calm"', $html);
         self::assertStringNotContainsString('<form', $html, 'Nothing is done from the home page.');
+        self::assertStringNotContainsString('sy-stat', $html, 'The figures stay on their screens.');
 
         $client->request('GET', '/switchyard/tollbooth/apis');
         self::assertResponseRedirects('/switchyard/tollbooth/apis/default/map');
+    }
+
+    public function testTheHomePageNamesTheEndpointsFailingTodayAndLeadsToThem(): void
+    {
+        $client = $this->monitoredClient();
+        $storage = $this->storage();
+        for ($i = 0; $i < 25; ++$i) {
+            $this->record($storage, self::NOW - 300 + $i, 'tollbooth_create_thing', 422, 30.0, 'name: This value should not be blank.');
+        }
+
+        $client->request('GET', '/switchyard/tollbooth', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+
+        self::assertResponseIsSuccessful();
+        $html = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('class="tb-hello failing"', $html);
+        self::assertStringContainsString('<h1>One failure.</h1>', $html);
+        self::assertMatchesRegularExpression('#<span class="what">422 name: This value should not be blank\.</span><span class="at">[0-9 -]*13:57</span>#', $html);
+        self::assertStringContainsString('href="/switchyard/tollbooth/apis/default/endpoints/create_thing"', $html);
+        self::assertStringContainsString('<a class="sy-btn pri" href="/switchyard/tollbooth/apis/default/endpoints?sort=errors">See the failures →</a>', $html);
+    }
+
+    public function testTheCalmHomePageNamesTheLastCall(): void
+    {
+        $client = $this->monitoredClient();
+        $this->record($this->storage(), self::NOW - 120, 'tollbooth_get_thing', 200, 12.0);
+
+        $client->request('GET', '/switchyard/tollbooth', server: ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
+
+        self::assertResponseIsSuccessful();
+        $html = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('<h1>Tout passe.</h1>', $html);
+        self::assertStringContainsString('Dernier appel :', $html);
+        self::assertMatchesRegularExpression('#<a href="/switchyard/tollbooth/apis/default/requests\?call=[^"]+">GET /</a> à [0-9 -]*14:00\.#', $html);
     }
 
     public function testTheScreensOfOneApiCarryItsTabsAndTheOthersNoApi(): void

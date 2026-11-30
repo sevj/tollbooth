@@ -15,10 +15,12 @@ of `README.md` for the definition of the public API.
   An endpoint with fewer than 20 calls in that window is left out.
 - A "Create an alert" link on the screens of an API, on an endpoint and on an inbound source, when an alerting
   product offers one (switchyard-kit's `sy_alert_rule_url()`, switchyard-contracts ^1.4). Needs that kit.
-- A home page, now the dashboard's entry point (`<path>`) and the first item of its menu: what needs someone
-  (inbound sources in trouble, breaking changes, failing endpoints, keys about to expire), the figures of
-  the last 24 hours, the APIs, the busiest consumers and the inbound sources. It refreshes itself (live
-  indicator) and only links to the screens: nothing is done from it. `<path>/apis` stays the list of APIs.
+- A home page, now the dashboard's entry point (`<path>`) and the first item of its menu: one large sentence
+  on how Tollbooth is doing. When something fails, it names the endpoints over the error threshold today and
+  the inbound sources in trouble (a critical finding, or receptions to replay), each with its detail and time,
+  and leads to their screen. Otherwise it names the last call or reception that came in. No figures: they
+  stay on the screens. It refreshes itself (live indicator) and only links: nothing is done from it.
+  `<path>/apis` stays the list of APIs.
 - Pull sources: with `pull: true` (also on `#[Webhook]`), a source's receptions wait to be read in
   batches by a workflow step instead of being handled one by one. With switchyard-contracts ^1.4,
   `ReceptionFeed` implements `ReceptionFeedInterface` (tag `switchyard.reception_feed`): claim with a

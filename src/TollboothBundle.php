@@ -90,6 +90,7 @@ use Tollbooth\Dashboard\DashboardRouteProvider;
 use Tollbooth\Dashboard\Endpoint\EndpointPageBuilder;
 use Tollbooth\Dashboard\Endpoints\EndpointList;
 use Tollbooth\Dashboard\GroupCatalog;
+use Tollbooth\Dashboard\Home\HomeStatus;
 use Tollbooth\Dashboard\Inbound\InboundBoard;
 use Tollbooth\Dashboard\Inbound\InboundDashboard;
 use Tollbooth\Dashboard\Map\MapBuilder;
@@ -1041,19 +1042,18 @@ final class TollboothBundle extends AbstractBundle
                 ->tag('controller.service_arguments');
         }
 
-        $services->set(HomeController::class)
+        $services->set(HomeStatus::class)
             ->args([
                 service(GroupCatalog::class),
-                service(Shell::class),
-                service('twig'),
+                service(Thresholds::class),
                 service('router'),
                 service('translator'),
-                service(ConsumerDirectory::class)->nullOnInvalid(),
-                service(TrafficReader::class)->nullOnInvalid(),
+                $monitoring ? service(CallReaderInterface::class) : null,
                 service(InboundBoard::class)->nullOnInvalid(),
-                service(TollboothSummaryProvider::class)->nullOnInvalid(),
                 service('clock')->nullOnInvalid(),
-            ])
+            ]);
+        $services->set(HomeController::class)
+            ->args([service(HomeStatus::class), service(Shell::class), service('twig')])
             ->public()
             ->tag('controller.service_arguments');
         $services->set(ApisController::class)

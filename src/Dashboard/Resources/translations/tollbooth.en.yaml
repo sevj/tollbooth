@@ -49,22 +49,22 @@ dashboard:
   home:
     title: Home
     crumb: home
-    summary: '%apis% API · %endpoints% endpoints · %sources% inbound sources · %keys% keys'
-    todo: To handle
-    worst_first: worst first
-    nothing: Nothing needs anyone right now.
-    open: open
-    all: all
-    apis: APIs
-    calls: '{0}no call|{1}1 call|]1,Inf[%count% calls'
-    err: errors
-    consumers: Busiest consumers
-    kpi:
-      calls: API calls · 24h
-      errors: API errors · 24h
-      received: Receptions · 24h
-      refused: Refused · 24h
-      keys: API keys
+    failing:
+      title: '{1}One failure.|{2}Two failures.|{3}Three failures.|{4}Four failures.|{5}Five failures.|]5,Inf[%count% failures.'
+      since: Since %time%.
+      see: See the failures
+    calm:
+      title: All goes through.
+      apis: No API in error.
+      sources: No inbound source failing.
+      both: No API in error, no inbound source failing.
+      last_call: 'Last call:'
+      last_reception: 'Last reception:'
+      at: at %time%.
+      nothing_yet: Nothing has come in yet.
+    empty:
+      title: Nothing to let in.
+      text: No API and no inbound source are declared yet.
   signal:
     api: API
     endpoint: Endpoint

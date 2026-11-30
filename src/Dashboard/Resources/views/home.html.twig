@@ -1,107 +1,39 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
-{% import '@TollboothDashboard/_inbound.html.twig' as inbound %}
 
-{# Tollbooth's entry point. It only links to what it shows: nothing is done from here. #}
+{# Tollbooth's entry point: one sentence on how Tollbooth is doing. It only links: nothing is done from here. #}
 {% block title %}{{ 'dashboard.home.title'|trans }}{% endblock %}
 
 {% block crumbs %}<span class="here">{{ 'dashboard.home.crumb'|trans }}</span>{% endblock %}
 
+{% macro time(at) %}{{ at|date(at|date('Y-m-d') == 'now'|date('Y-m-d') ? 'H:i' : 'Y-m-d H:i') }}{% endmacro %}
+
 {% block body %}
-<div class="sy-head">
-<div>
-<h1>Tollbooth</h1>
-<div class="sub sy-m">{{ 'dashboard.home.summary'|trans({'%apis%': apis|length, '%endpoints%': endpoints, '%sources%': rows|length, '%keys%': keys ?? 0}) }}</div>
-</div>
-<div class="sy-actions">{{ sy_live('standard', {key: 'tollbooth-home'}) }}</div>
-</div>
+{% import _self as home %}
+<div class="tb-hello-live">{{ sy_live('standard', {key: 'tollbooth-home'}) }}</div>
 
-<div data-refresh-region="home">
-<section class="sy-panel" aria-labelledby="todo-title">
-<div class="sy-ph"><h2 id="todo-title">{{ 'dashboard.home.todo'|trans }}{% if attention is not empty %}<span class="sy-m">{{ attention|length }}</span>{% endif %}</h2><span class="sub">{{ 'dashboard.home.worst_first'|trans }}</span></div>
-{% if attention is empty %}
-<div class="sy-empty"><span class="sy-dot ok"></span> {{ 'dashboard.home.nothing'|trans }}</div>
-{% else %}
-<div class="sy-checks">
-{% for line in attention %}
-<div class="sy-check-row {{ line.tone }}"><span class="sy-dot {{ line.tone == 'bad' ? 'bad' : 'warning' }}"></span><span class="n">{{ line.subject ?? '' }}</span><span>{{ line.text }}</span>{% if line.url %}<a class="t" href="{{ line.url }}">{{ 'dashboard.home.open'|trans }} →</a>{% else %}<span></span>{% endif %}</div>
-{% endfor %}
-</div>
-{% endif %}
-</section>
+<div data-refresh-region="home" class="tb-hello {{ status.state }}">
+<img class="tb-hello-mark" src="{{ sy_asset('tollbooth', 'favicon.svg') }}" width="56" height="56" alt="">
 
-<div class="sy-stats">
-<a class="sy-stat" href="{{ path('tollbooth_dashboard_apis') }}"><div class="sy-th">{{ 'dashboard.home.kpi.calls'|trans }}</div><div class="v">{{ calls is null ? '—' : calls.calls|sy_number }}</div></a>
-<a class="sy-stat" href="{{ path('tollbooth_dashboard_apis') }}"><div class="sy-th">{{ 'dashboard.home.kpi.errors'|trans }}</div><div class="v{% if calls and calls.errorRate > 0.05 %} bad{% endif %}">{{ calls is null or calls.calls == 0 ? '—' : calls.errorRate|sy_percent(1) }}</div></a>
-{% if inbound %}
-<a class="sy-stat" href="{{ path('tollbooth_dashboard_inbound_receptions') }}"><div class="sy-th">{{ 'dashboard.home.kpi.received'|trans }}</div><div class="v">{{ received|sy_number }}</div></a>
-<a class="sy-stat" href="{{ path('tollbooth_dashboard_inbound_receptions', {state: 'rejected'}) }}"><div class="sy-th">{{ 'dashboard.home.kpi.refused'|trans }}</div><div class="v">{{ refused|sy_number }}</div></a>
-{% else %}
-<a class="sy-stat" href="{{ path('tollbooth_dashboard_consumers') }}"><div class="sy-th">{{ 'dashboard.home.kpi.keys'|trans }}</div><div class="v">{{ keys ?? '—' }}</div></a>
-{% endif %}
-</div>
+{% if status.state == 'failing' %}
+<h1>{{ 'dashboard.home.failing.title'|trans({'%count%': status.problems|length}) }}</h1>
+<p class="tb-hello-text">{{ 'dashboard.home.failing.since'|trans({'%time%': home.time(status.failingSince)}) }}</p>
+<ul class="tb-hello-list">
+{% for problem in status.problems %}
+<li><a href="{{ problem.url }}"><strong>{{ problem.label }}</strong>{% if problem.detail %}<span class="what">{{ problem.detail }}</span>{% endif %}<span class="at">{{ home.time(problem.at) }}</span></a></li>
+{% endfor %}
+</ul>
+<p><a class="sy-btn pri" href="{{ status.screen }}">{{ 'dashboard.home.failing.see'|trans }} →</a></p>
 
-<div class="{{ calls is not null ? 'sy-split' : '' }}">
-<section class="sy-panel" aria-labelledby="apis-title">
-<div class="sy-ph"><h2 id="apis-title">{{ 'dashboard.home.apis'|trans }}</h2><a class="more" href="{{ path('tollbooth_dashboard_apis') }}">{{ 'dashboard.home.all'|trans }} →</a></div>
-{% if apis is empty %}
-<div class="sy-empty">{{ 'dashboard.apis.none'|trans }}</div>
-{% else %}
-<div class="sy-table-wrap">
-<div class="sy-table" role="table" style="--cols: minmax(0, 1fr) auto">
-{% for api in apis %}
-<a class="sy-tr" role="row" href="{{ path('tollbooth_dashboard_map', {group: api.name}) }}"><span role="cell" class="cell-stack"><span class="strong">{{ api.name }}</span><small>{{ api.mount }} · {{ 'dashboard.map.count.endpoints'|trans({'%count%': api.endpoints}) }}</small></span>{% if api.stats %}{% set p95 = api.stats.percentile(0.95) %}<span role="cell" class="cell-stack r"><span>{{ 'dashboard.home.calls'|trans({'%count%': api.stats.calls}) }}</span><small{% if api.stats.errorRate > 0.05 %} class="sy-text-bad"{% endif %}>{{ api.stats.calls == 0 ? '—' : api.stats.errorRate|sy_percent(1) }} {{ 'dashboard.home.err'|trans }}{% if p95 is not null %} · p95 {{ p95|round }} ms{% endif %}</small></span>{% else %}<span role="cell"></span>{% endif %}</a>
-{% endfor %}
-</div>
-</div>
-{% endif %}
-</section>
-{% if calls is not null %}
-<section class="sy-panel" aria-labelledby="consumers-title">
-<div class="sy-ph"><h2 id="consumers-title">{{ 'dashboard.home.consumers'|trans }}</h2><a class="more" href="{{ path('tollbooth_dashboard_consumers') }}">{{ 'dashboard.home.all'|trans }} →</a></div>
-{% if consumers is empty %}
-<div class="sy-empty">{{ 'dashboard.consumers.no_traffic'|trans }}</div>
-{% else %}
-{% set top = (consumers|first).calls %}
-<div class="tb-ranking">
-{% for consumer in consumers %}
-<div><div class="line"><a href="{{ path('tollbooth_dashboard_consumer', {consumer: consumer.id}) }}">{{ consumer.name }}</a><span class="sy-mu">{{ consumer.calls|sy_number }}</span></div><span class="sy-bar-track"><span style="width: {{ (consumer.calls / max(top, 1) * 100)|round(1) }}%"></span></span></div>
-{% endfor %}
-</div>
-{% endif %}
-</section>
-{% endif %}
-</div>
+{% elseif status.state == 'empty' %}
+<h1>{{ 'dashboard.home.empty.title'|trans }}</h1>
+<p class="tb-hello-text">{{ 'dashboard.home.empty.text'|trans }}</p>
 
-{% if inbound %}
-<section class="sy-panel" aria-labelledby="inbound-title">
-<div class="sy-ph"><h2 id="inbound-title">{{ 'dashboard.nav.inbound'|trans }}</h2><a class="more" href="{{ path('tollbooth_dashboard_inbound_receptions') }}">{{ 'dashboard.inbound.all_receptions'|trans }} →</a></div>
-{% if rows is empty %}
-<div class="sy-empty">{{ 'dashboard.inbound.no_source'|trans }}</div>
 {% else %}
-<div class="sy-table-wrap">
-<div class="sy-table" role="table" style="--cols: minmax(180px, 1.4fr) 130px minmax(160px, 1.4fr) 90px 90px; --min: 720px">
-<div class="sy-tr head" role="row">
-<span role="columnheader">{{ 'dashboard.inbound.col.source'|trans }}</span>
-<span role="columnheader">{{ 'dashboard.inbound.col.channel'|trans }}</span>
-<span role="columnheader">{{ 'dashboard.inbound.col.last'|trans }}</span>
-<span role="columnheader" class="r">{{ 'dashboard.inbound.col.received'|trans }}</span>
-<span role="columnheader" class="r">{{ 'dashboard.inbound.col.replay'|trans }}</span>
-</div>
-{% for row in rows %}
-{% set replay = (row.counts.failed ?? 0) + (row.counts.quarantined ?? 0) %}
-<a class="sy-tr" role="row" href="{{ path('tollbooth_dashboard_inbound_source', {source: row.source.name}) }}">
-<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.col.source'|trans }}</span>{{ inbound.health(row.health.status.value) }} <strong>{{ row.source.name }}</strong></span>
-<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.col.channel'|trans }}</span>{{ inbound.channel(row.source.channel.value) }}</span>
-<span role="cell"><span class="sy-cell-label">{{ 'dashboard.inbound.col.last'|trans }}</span>{{ inbound.ago(row.last) }}</span>
-<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.inbound.col.received'|trans }}</span>{{ row.received|sy_number }}</span>
-<span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.inbound.col.replay'|trans }}</span>{% if replay > 0 %}<span class="sy-text-bad">{{ replay|sy_number }}</span>{% else %}<span class="sy-mu">0</span>{% endif %}</span>
-</a>
-{% endfor %}
-</div>
-</div>
-{% endif %}
-</section>
+{% set last = status.last %}
+<h1>{{ 'dashboard.home.calm.title'|trans }}</h1>
+<p class="tb-hello-text">{{ ('dashboard.home.calm.' ~ status.scope)|trans }}
+{% if last %}{{ ('dashboard.home.calm.last_' ~ last.kind)|trans }} <a href="{{ last.url }}">{{ last.label }}</a> {{ 'dashboard.home.calm.at'|trans({'%time%': home.time(last.at)}) }}{% else %}{{ 'dashboard.home.calm.nothing_yet'|trans }}{% endif %}</p>
 {% endif %}
 </div>
 {% endblock %}

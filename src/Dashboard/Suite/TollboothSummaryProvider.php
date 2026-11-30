@@ -73,24 +73,6 @@ final readonly class TollboothSummaryProvider implements ProductSummaryProviderI
     }
 
     /**
-     * Everything about the APIs that needs someone, worst first: breaking changes, failing endpoints, keys
-     * about to expire. The suite's home page shows the first lines; Tollbooth's home page shows them all.
-     *
-     * @return list<SummaryLine>
-     */
-    public function attention(): array
-    {
-        if (!$this->access->can('view')) {
-            return [];
-        }
-        $now = $this->now();
-        $endpoints = null === $this->calls ? [] : $this->calls->totals(ConsumerDirectory::startOfDay($now->getTimestamp()), $now->getTimestamp() + 60, 'endpoint');
-        $keys = $this->keys instanceof ListableApiKeyProviderInterface ? array_values([...$this->keys->all()]) : [];
-
-        return [...$this->breaking(), ...$this->failing($endpoints), ...$this->expiring($keys, $now)];
-    }
-
-    /**
      * @param list<Stats>|null  $endpoints
      * @param list<ApiKey>|null $keys
      *

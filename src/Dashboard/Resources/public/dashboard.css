@@ -180,4 +180,20 @@ a.sy-stat:hover .v{color:var(--sy-accent)}
 .tb-violet{color:var(--sy-violet);font-weight:600}
 .tb-center-self{align-self:center;font-size:12px}
 .tb-cd-block:last-child{border-bottom:0}
+/* Home page: one sentence on how Tollbooth is doing, large, and only links. */
+.tb-hello-live{display:flex;justify-content:flex-end}
+.tb-hello{display:flex;flex-direction:column;gap:28px;max-width:760px;min-height:60vh;justify-content:center;padding:0 0 8vh clamp(0px,3vw,40px)}
+.tb-hello-mark{border-radius:12px}
+.tb-hello h1{margin:0;font-size:clamp(44px,7vw,72px);line-height:1;font-weight:600;letter-spacing:-.035em;color:var(--sy-text-strong)}
+.tb-hello.failing h1{color:var(--sy-bad)}
+.tb-hello p{margin:0}
+.tb-hello-text{font-size:19px;line-height:1.5;color:var(--sy-muted);max-width:600px}
+.tb-hello-text a{color:var(--sy-text);text-decoration:none;border-bottom:1px solid var(--sy-edge)}
+.tb-hello-text a:hover{color:var(--sy-accent-hover);border-color:currentColor}
+.tb-hello-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--sy-line);max-width:680px}
+.tb-hello-list a{display:flex;align-items:baseline;gap:16px;padding:14px 4px;border-bottom:1px solid var(--sy-line);color:var(--sy-text);text-decoration:none}
+.tb-hello-list a:hover{background:var(--sy-row-hover)}
+.tb-hello-list strong{font-weight:500;font-size:15px;white-space:nowrap}
+.tb-hello-list .what{flex:1;min-width:0;font-size:14px;color:var(--sy-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-hello-list .at{margin-left:auto;font:12px var(--sy-mono);color:var(--sy-faint)}
 }

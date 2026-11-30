@@ -49,22 +49,22 @@ dashboard:
   home:
     title: Accueil
     crumb: accueil
-    summary: '%apis% API · %endpoints% endpoints · %sources% sources entrantes · %keys% clés'
-    todo: À traiter
-    worst_first: le plus grave d'abord
-    nothing: Rien ne demande personne pour l'instant.
-    open: ouvrir
-    all: tout
-    apis: API
-    calls: '{0}aucun appel|{1}1 appel|]1,Inf[%count% appels'
-    err: d'erreurs
-    consumers: Consommateurs les plus actifs
-    kpi:
-      calls: Appels API · 24 h
-      errors: Erreurs API · 24 h
-      received: Réceptions · 24 h
-      refused: Refusées · 24 h
-      keys: Clés d'API
+    failing:
+      title: '{1}Un échec.|{2}Deux échecs.|{3}Trois échecs.|{4}Quatre échecs.|{5}Cinq échecs.|]5,Inf[%count% échecs.'
+      since: Depuis %time%.
+      see: Voir les échecs
+    calm:
+      title: Tout passe.
+      apis: Aucune API en erreur.
+      sources: Aucune source entrante en échec.
+      both: Aucune API en erreur, aucune source entrante en échec.
+      last_call: 'Dernier appel :'
+      last_reception: 'Dernière réception :'
+      at: à %time%.
+      nothing_yet: Rien n'est encore arrivé.
+    empty:
+      title: Rien à laisser passer.
+      text: Aucune API ni source entrante déclarée pour l'instant.
   signal:
     api: API
     endpoint: Endpoint
