@@ -22,7 +22,6 @@ use Tollbooth\Inbound\SourceRegistry;
 use Tollbooth\Monitoring\CallBreakdownInterface;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
-use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
 /**
  * @internal
@@ -35,7 +34,7 @@ final class InboundDashboard
 
         if (!$monitoring) {
             $services->set(StartedObjects::class)
-                ->args([tagged_iterator('switchyard.caused_objects_provider'), tagged_iterator('switchyard.reference_resolver'), service('logger')->nullOnInvalid()]);
+                ->args([service('switchyard_kit.caused_objects')->nullOnInvalid()]);
         }
 
         $services->set(InboundBoard::class)

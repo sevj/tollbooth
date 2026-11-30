@@ -8,6 +8,15 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Changed
+- What an API call or a reception started in the other Switchyard products (the Fluxx runs its handler launched,
+  and now Signalbox calls and Flagman alerts once those products report them) comes from switchyard-kit's shared
+  `CausedObjects`, the same source as the "Started" block on Fluxx's and Headway's pages. The list on the call and
+  the reception looks as before; each object shows once, grouped by product.
+
+### Upgrade notes
+- Needs switchyard-kit 1.5.
+
 ## [1.1.1] - 2026-11-30
 
 ### Fixed
