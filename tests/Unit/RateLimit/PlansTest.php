@@ -62,12 +62,48 @@ final class PlansTest extends TestCase
     public function testChangesReplaceTheCachedPlans(): void
     {
         $plans = $this->plans();
-        self::assertSame([], $plans->all());
+        self::assertSame(['free', 'pro'], array_keys($plans->all()));
         $this->store->save('partner', Limit::parseAll(['1/second'], 'plan'));
-        self::assertSame([], $this->plans()->all(), 'The plans are cached between requests.');
+        self::assertSame(['free', 'pro'], array_keys($this->plans()->all()), 'The plans are cached between requests.');
 
         $plans->save('gold', Limit::parseAll(['5/second'], 'plan'));
         self::assertSame(['gold', 'partner'], array_keys($this->plans()->all()));
+    }
+
+    public function testAnEmptyTableLeavesTheDeclaredPlansInForce(): void
+    {
+        // As switchyard:setup leaves it: created, never seeded.
+        $plans = $this->plans();
+
+        self::assertSame(['free', 'pro'], $plans->names());
+        self::assertSame(['free', 'free'], [$plans->defaultPlan(), $plans->anonymousPlan()]);
+        self::assertSame(['minute'], self::names((new PlanRegistry($plans))->limitsFor(new Consumer('k1', 'acme', AuthMethod::ApiKey, [], 'pro'))));
+        self::assertSame([], $this->store->read()['plans'], 'Reading writes nothing.');
+    }
+
+    public function testTheFirstChangeToAnEmptyTableKeepsTheDeclaredPlans(): void
+    {
+        $this->plans()->save('gold', Limit::parseAll(['5/second'], 'plan'));
+
+        $plans = $this->plans();
+        self::assertSame(['free', 'gold', 'pro'], $plans->names());
+        self::assertSame('free', $plans->defaultPlan(), 'The declared default plan keeps its role.');
+
+        $this->store->remove('free');
+        $this->store->remove('gold');
+        $this->store->remove('pro');
+        $this->cache->clear();
+        $this->plans()->remove('pro');
+        self::assertSame(['free'], $this->plans()->names(), 'Removing a declared plan from an empty table keeps the others.');
+    }
+
+    public function testAnEmptyTableWithNothingDeclaredHasNoPlan(): void
+    {
+        $plans = new Plans([], null, null, $this->store, $this->cache);
+        self::assertSame([], $plans->all());
+
+        $plans->save('gold', Limit::parseAll(['5/second'], 'plan'));
+        self::assertSame(['gold'], (new Plans([], null, null, $this->store, $this->cache))->names());
     }
 
     public function testAnUnreadableTableLeavesTheDeclaredPlans(): void

@@ -90,12 +90,14 @@ final class Plans implements ResetInterface, PlanCatalogInterface
      */
     public function save(string $name, array $limits, bool $default = false, bool $anonymous = false): void
     {
+        $this->adoptDeclared();
         $this->store()->save($name, $limits, $default, $anonymous);
         $this->forget();
     }
 
     public function remove(string $name): void
     {
+        $this->adoptDeclared();
         $this->store()->remove($name);
         $this->forget();
     }
@@ -164,18 +166,33 @@ final class Plans implements ResetInterface, PlanCatalogInterface
         }
 
         try {
-            $this->set = $this->store->read();
+            $stored = $this->store->read();
         } catch (\Throwable $exception) {
             $this->logger?->error('Tollbooth cannot read the rate limit plans from their table; the plans declared in the configuration apply meanwhile.', ['exception' => $exception]);
 
             return $this->set = $declared;
         }
 
+        // A table nobody has written to yet, as switchyard:setup leaves it: the declared plans apply, instead of no
+        // limit at all. The first change made from the dashboard copies them into the table (adoptDeclared()).
+        $this->set = [] === $stored['plans'] ? $declared : $stored;
+
         if (null !== $item) {
             $this->cache->save($item->set($this->set)->expiresAfter(self::CACHE_SECONDS));
         }
 
         return $this->set;
+    }
+
+    /**
+     * Before the first change to an empty table, copies the declared plans into it: they are the ones in force, and
+     * the change must not make the others disappear.
+     */
+    private function adoptDeclared(): void
+    {
+        if ([] !== $this->declared && [] === $this->store()->read()['plans']) {
+            $this->import();
+        }
     }
 
     private function store(): DoctrinePlanStore

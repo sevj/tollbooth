@@ -338,11 +338,11 @@ The YAML keys `plans`, `default_plan` and `anonymous_plan` are optional and play
 | Role | When |
 | --- | --- |
 | **Seed** | `tollbooth:plan:setup` copies every declared plan into the table when the table holds no plan. The declared `default_plan` and `anonymous_plan` are flagged as such. With `--import`, it also copies the declared plans the table lacks when it is not empty, without overwriting existing plans and without moving existing default or anonymous flags. The command lists the plans it copied. |
-| **Fallback** | When the table cannot be read (missing table, database down), the declared plans apply and an error is logged. The `plan_storage` health check turns critical. |
+| **Fallback** | When the table cannot be read (missing table, database down), the declared plans apply and an error is logged. The `plan_storage` health check turns critical. They also apply while the table is empty, as `switchyard:setup` leaves it: the first plan saved or deleted from the dashboard copies them into the table first, so none disappears. |
 
 The same build-time rule applies: a `default_plan` or `anonymous_plan` must be declared under `plans`. If you keep plans only in the table, leave both keys out.
 
-If the table is readable but empty, no plan applies and calls are only limited by group and endpoint limits; the `plan_storage` check warns.
+If the table is empty and no plan is declared, no plan applies and calls are only limited by group and endpoint limits; the `plan_storage` check warns.
 
 ### Caching
 
