@@ -43,6 +43,8 @@
 <div class="sy-notice" role="status"><span class="sy-dot"></span>{{ 'dashboard.inbound.no_monitoring'|trans }}</div>
 {% endif %}
 
+{{ sy_links('tollbooth:source:' ~ source.name) }}
+
 <section class="sy-panel" aria-labelledby="pipeline-title">
 <div class="sy-ph"><h2 id="pipeline-title">{{ 'dashboard.inbound.pipeline.title'|trans }}</h2><span class="sub">{{ 'dashboard.inbound.pipeline.subtitle'|trans }}</span></div>
 {% include '@TollboothDashboard/_pipeline.html.twig' with {steps: steps, prefix: 'dashboard.inbound.'} only %}
