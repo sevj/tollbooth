@@ -9,6 +9,7 @@ use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Reference\ObjectReference;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
 use Switchyard\Contracts\Reference\ResolvedReference;
+use Switchyard\Kit\Correlation\CausedObjects;
 use Tollbooth\Dashboard\Requests\StartedObjects;
 use Tollbooth\Monitoring\CallRecord;
 
@@ -37,7 +38,7 @@ final class StartedObjectsTest extends TestCase
             }
         };
 
-        $started = (new StartedObjects([$failing, $fluxx, $headway], [$broken, $resolver]))->of(self::call());
+        $started = (new StartedObjects(new CausedObjects([$failing, $fluxx, $headway], [$broken, $resolver])))->of(self::call());
 
         self::assertSame(['tollbooth:call:019aa1b2c3d4e5f60718293a4b'], $asked);
         self::assertSame([

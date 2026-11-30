@@ -1147,11 +1147,7 @@ final class TollboothBundle extends AbstractBundle
                 ->public()
                 ->tag('controller.service_arguments');
             $services->set(StartedObjects::class)
-                ->args([
-                    tagged_iterator('switchyard.caused_objects_provider'),
-                    tagged_iterator('switchyard.reference_resolver'),
-                    service('logger')->nullOnInvalid(),
-                ]);
+                ->args([service('switchyard_kit.caused_objects')->nullOnInvalid()]);
             if (interface_exists(ObjectReferenceResolverInterface::class)) {
                 $services->set(TollboothReferenceResolver::class)
                     ->args([service(CallReaderInterface::class), service(GroupCatalog::class), service('router'), service(DashboardAccess::class)])
