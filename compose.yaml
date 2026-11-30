@@ -47,6 +47,9 @@ services:
       timeout: 3s
       retries: 20
 
+  redis:
+    image: redis:7-alpine
+
 volumes:
   vendor:
   cache:
