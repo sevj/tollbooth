@@ -180,7 +180,7 @@ final class SuiteProvidersTest extends TestCase
 
         self::assertSame('tollbooth', $details->product());
         self::assertSame(['1 API'], $details->headline(), 'no inbound board: the APIs only');
-        self::assertSame(['tollbooth' => '1.0', 'rate limit' => 'off', 'api default' => '3 endpoints'], array_column(array_map(static fn (HealthFact $fact): array => [$fact->label, $fact->value], $details->facts()), 1, 0));
+        self::assertSame(['rate limit' => 'off', 'api default' => '3 endpoints'], array_column(array_map(static fn (HealthFact $fact): array => [$fact->label, $fact->value], $details->facts()), 1, 0));
         self::assertSame([
             ['GET', '/_tollbooth/health/live', '200 tant que PHP répond'],
             ['GET', '/_tollbooth/health/ready', '503 seulement quand un contrôle est critique'],

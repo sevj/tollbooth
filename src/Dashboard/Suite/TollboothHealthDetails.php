@@ -15,13 +15,15 @@ use Tollbooth\Health\HealthRunner;
 
 /**
  * What Tollbooth's block of the suite's general page shows next to its checks: how many APIs and inbound
- * sources, the facts its health page showed (versions, conventions, storage), and the probes for an
- * orchestrator.
+ * sources, its own facts (conventions, rate limits, monitoring, APIs), and the probes for an orchestrator.
+ * Its version, PHP, Symfony and the environment are shared by every product and shown in the suite's block.
  *
  * @internal
  */
 final readonly class TollboothHealthDetails implements ProductHealthDetailsProviderInterface
 {
+    private const array SHARED = ['tollbooth', 'symfony', 'php', 'environment'];
+
     public function __construct(
         private GroupCatalog $groups,
         private UrlGeneratorInterface $urls,
@@ -50,6 +52,9 @@ final readonly class TollboothHealthDetails implements ProductHealthDetailsProvi
     {
         $facts = [];
         foreach ($this->runner?->facts() ?? [] as $name => $value) {
+            if (\in_array($name, self::SHARED, true)) {
+                continue;
+            }
             $facts[] = new HealthFact(str_replace('_', ' ', $name), $value);
         }
         foreach ($this->groups->names() as $group) {

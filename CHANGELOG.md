@@ -49,6 +49,9 @@ of `README.md` for the definition of the public API.
   endpoint page and the webhook page draw them with the same components.
 
 ### Changed
+- Tollbooth's block of the suite's general page no longer shows its version, PHP, Symfony and the environment:
+  they are shown once for every product in the suite's block (switchyard-kit `feature/overview`). The
+  `/health` JSON and the facts of `HealthRunner` keep them.
 - The dashboard's Health screen is gone, and so is its menu item: Tollbooth's health is its block of the
   Switchyard suite's general page (`/switchyard#tollbooth`, switchyard-kit's `ProductHealthDetailsProviderInterface`),
   where `<path>/health` leads with a 301. The block shows the checks with their duration (an inbound source's
