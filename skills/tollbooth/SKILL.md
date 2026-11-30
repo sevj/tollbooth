@@ -56,12 +56,12 @@ Moving an existing JSON API onto Tollbooth without breaking its clients is a gui
 
 ## Keys, scopes and plans
 
-- Keys in configuration (`tollbooth.auth.api_keys`, generated with `bin/console tollbooth:api-key:generate`), or created and revoked from the screens when `auth.doctrine_keys` is on. Keys are stored hashed and shown once.
+- A key opens one API (one group). `bin/console tollbooth:api-key:generate <consumer> --api=<group>` prints a key and the configuration to paste under `tollbooth.auth.api_keys`; with `auth.doctrine_keys` on, add `--store` to save it in the database instead (it is then managed from the screens too). Keys are stored hashed and shown once: hand it to the client right away.
 - Plans (`tollbooth.rate_limit.plans`): named limits (`'100/10 seconds'`, `'5000/day'`), a `default_plan`, an `anonymous_plan`; a key names its plan. Every response of a limited endpoint carries `RateLimit-Policy` and `RateLimit`; a 429 adds `Retry-After`. With several servers, `rate_limit.cache_pool` must be shared (Redis).
 
 ## Receiving what partners send (inbound)
 
-Partners' webhooks, files and mails become **receptions**: verified at the gate, kept (to replay them), then handed to a handler or a Fluxx workflow. Turn it on with `tollbooth.inbound.enabled: true`, one source per partner channel. Full reference: `docs/inbound.md`.
+Partners' webhooks, files and mails become **receptions**: verified at the gate, kept (to replay them), then handed to a handler or a Fluxx workflow. Turn it on with `tollbooth.inbound.enabled: true`, one source per partner channel. It needs `doctrine/dbal` (receptions are stored), `league/flysystem` (contents are kept, and files are read through a storage) and, to handle receptions in a worker, `symfony/messenger`. Full reference: `docs/inbound.md`.
 
 A webhook, declared on its handler (its route is the `path`, outside the API groups):
 
@@ -69,8 +69,8 @@ A webhook, declared on its handler (its route is the `path`, outside the API gro
 use Tollbooth\Inbound\Attribute\Webhook;
 use Tollbooth\Inbound\{InboundHandlerInterface, Reception, ReceptionContent, UnreadableReception};
 
-#[Webhook('/hooks/payments', partner: 'paybox', eventId: 'id', expect: '6 hours',
-    verify: ['type' => 'hmac', 'header' => 'Pay-Signature', 'secret' => '%env(PAYMENTS_WEBHOOK_SECRET)%', 'scheme' => 'timestamped'])]
+#[Webhook('/hooks/payments', partner: 'paybox', eventId: 'id',
+    verify: ['type' => 'hmac', 'header' => 'Pay-Signature', 'secret' => '%env(PAYMENTS_WEBHOOK_SECRET)%'])]
 final readonly class PaymentEventsHandler implements InboundHandlerInterface
 {
     public function handle(Reception $reception, ReceptionContent $content): void
@@ -80,6 +80,8 @@ final readonly class PaymentEventsHandler implements InboundHandlerInterface
     }
 }
 ```
+
+Match `verify` to how the partner signs, from its documentation; a mismatch refuses every legitimate event with 401. The defaults sign the raw body with HMAC-SHA256, hex-encoded (`scheme: plain`). Otherwise set `algorithm` (`sha256`, `sha512`, `sha1`), `encoding` (`hex`, `base64`), `prefix` (`sha256=` when the header carries one), and `scheme: timestamped` for Stripe-style headers (`t=…,v1=…`, signing `timestamp.body`, with a `tolerance` in seconds). `expect: '6 hours'` makes the health warn when nothing came for that long: set it only from the partner's real rhythm.
 
 Files and mailboxes are configured per environment (storage, credentials, rhythm):
 
