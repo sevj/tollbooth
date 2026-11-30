@@ -8,6 +8,17 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-11-30
+
+### Fixed
+- With `rate_limit.doctrine_plans` on, an application set up with `switchyard:setup` limited no call: the command
+  creates the plans table but leaves it empty, and an empty table meant no plan at all, so API keys could not even be
+  given a declared plan (`There is no plan "pro". Known plans: none.`). While the table is empty, the plans declared
+  under `rate_limit.plans` (with `default_plan` and `anonymous_plan`) now apply. The first plan saved or deleted from
+  the dashboard copies them into the table before the change, so none disappears. `tollbooth:plan:setup` still seeds
+  the table as before. The `plan_storage` health check reports an empty table with declared plans as ok; it still
+  warns when the table is empty and nothing is declared.
+
 ## [1.1.0] - 2026-11-30
 
 ### Added

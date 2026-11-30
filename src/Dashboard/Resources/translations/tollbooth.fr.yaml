@@ -609,7 +609,7 @@ dashboard:
       plan_storage:
         unreadable: 'La table des plans de limitation est illisible : seuls les plans déclarés dans la configuration s''appliquent. Lancez tollbooth:plan:setup, ou vérifiez la connexion.'
         outdated: La table des plans de limitation n'est pas à jour. Lancez tollbooth:plan:setup.
-        empty: La table des plans de limitation est vide, les appels ne sont donc pas limités. Lancez tollbooth:plan:setup pour y copier les plans déclarés.
+        declared: 'La table des plans de limitation est vide : les plans déclarés dans la configuration s''appliquent, et y sont copiés à la première modification faite depuis le tableau de bord.'
         none: Aucun plan de limitation n'existe encore, les appels ne sont donc pas limités. Créez des plans depuis le tableau de bord.
         ok: '{1}1 plan, par défaut %default%.|]1,Inf[%count% plans, par défaut %default%.'
         ok_no_default: '{1}1 plan, aucun par défaut.|]1,Inf[%count% plans, aucun par défaut.'

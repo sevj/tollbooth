@@ -42,7 +42,7 @@ final readonly class PlanStoreCheck implements HealthCheckInterface
         $count = \count($set['plans']);
         if (0 === $count) {
             return $this->declared
-                ? CheckResult::warning('The table of rate limit plans is empty, so calls are not limited. Run tollbooth:plan:setup to copy the declared plans into it.', 'plan_storage.empty')
+                ? CheckResult::ok('The table of rate limit plans is empty: the plans declared in the configuration apply, and are copied into it on the first change made from the dashboard.', 'plan_storage.declared')
                 : CheckResult::warning('No rate limit plan exists yet, so calls are not limited. Create plans from the dashboard.', 'plan_storage.none');
         }
 
