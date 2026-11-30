@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tollbooth\RateLimit\Doctrine;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Schema\Schema;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Types;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
+use Tollbooth\Core\Doctrine\StoredValue;
 use Tollbooth\Core\Metadata\Limit;
 
 /**
@@ -18,13 +20,15 @@ use Tollbooth\Core\Metadata\Limit;
  */
 final readonly class DoctrinePlanStore
 {
+    private PlanSchema $schema;
     private string $table;
 
     public function __construct(
         private Connection $connection,
         string $tablePrefix = 'tollbooth_',
     ) {
-        $this->table = $tablePrefix.'rate_limit_plan';
+        $this->schema = new PlanSchema($connection, $tablePrefix);
+        $this->table = $this->schema->table();
     }
 
     /**
@@ -44,10 +48,10 @@ final readonly class DoctrinePlanStore
             $name = \is_scalar($row['name'] ?? null) ? (string) $row['name'] : '';
             $limits = json_decode(\is_string($row['limits'] ?? null) ? $row['limits'] : '[]', true, 4, \JSON_THROW_ON_ERROR);
             $set['plans'][$name] = array_map(self::limit(...), array_values(\is_array($limits) ? $limits : []));
-            if (self::flag($row['is_default'] ?? null)) {
+            if (StoredValue::flag($row['is_default'] ?? null)) {
                 $set['default'] = $name;
             }
-            if (self::flag($row['is_anonymous'] ?? null)) {
+            if (StoredValue::flag($row['is_anonymous'] ?? null)) {
                 $set['anonymous'] = $name;
             }
         }
@@ -62,22 +66,23 @@ final readonly class DoctrinePlanStore
     {
         $this->connection->transactional(function (Connection $connection) use ($name, $limits, $default, $anonymous): void {
             if ($default) {
-                $connection->executeStatement(\sprintf('UPDATE %s SET is_default = 0 WHERE name <> ?', $this->table), [$name]);
+                $connection->executeStatement(\sprintf('UPDATE %s SET is_default = ? WHERE name <> ?', $this->table), [false, $name], [ParameterType::BOOLEAN, ParameterType::STRING]);
             }
             if ($anonymous) {
-                $connection->executeStatement(\sprintf('UPDATE %s SET is_anonymous = 0 WHERE name <> ?', $this->table), [$name]);
+                $connection->executeStatement(\sprintf('UPDATE %s SET is_anonymous = ? WHERE name <> ?', $this->table), [false, $name], [ParameterType::BOOLEAN, ParameterType::STRING]);
             }
 
             $row = [
-                'limits' => json_encode(array_map(static fn (Limit $limit): array => $limit->toArray(), $limits), \JSON_THROW_ON_ERROR),
-                'is_default' => $default ? 1 : 0,
-                'is_anonymous' => $anonymous ? 1 : 0,
-                'updated_at' => time(),
+                'limits' => array_map(static fn (Limit $limit): array => $limit->toArray(), $limits),
+                'is_default' => $default,
+                'is_anonymous' => $anonymous,
+                'updated_at' => new \DateTimeImmutable(),
             ];
+            $types = ['limits' => Types::JSON, 'is_default' => Types::BOOLEAN, 'is_anonymous' => Types::BOOLEAN, 'updated_at' => UtcDateTimeImmutableType::NAME];
             if (false !== $connection->fetchOne(\sprintf('SELECT 1 FROM %s WHERE name = ?', $this->table), [$name])) {
-                $connection->update($this->table, $row, ['name' => $name]);
+                $connection->update($this->table, $row, ['name' => $name], $types);
             } else {
-                $connection->insert($this->table, ['name' => $name, ...$row]);
+                $connection->insert($this->table, ['name' => $name, ...$row], $types);
             }
         });
     }
@@ -87,40 +92,12 @@ final readonly class DoctrinePlanStore
         $this->connection->delete($this->table, ['name' => $name]);
     }
 
-    public function schema(): Schema
-    {
-        $schema = new Schema();
-        $table = $schema->createTable($this->table);
-        $table->addColumn('name', Types::STRING, ['length' => 64]);
-        $table->addColumn('limits', Types::TEXT);
-        $table->addColumn('is_default', Types::SMALLINT, ['default' => 0]);
-        $table->addColumn('is_anonymous', Types::SMALLINT, ['default' => 0]);
-        $table->addColumn('updated_at', Types::BIGINT);
-        $table->setPrimaryKey(['name']);
-
-        return $schema;
-    }
-
     /**
      * @return list<string>
      */
     public function setupSql(): array
     {
-        $manager = $this->connection->createSchemaManager();
-        $platform = $this->connection->getDatabasePlatform();
-        $sql = [];
-        foreach ($this->schema()->getTables() as $table) {
-            if (!$manager->tablesExist([$table->getName()])) {
-                $sql = [...$sql, ...$platform->getCreateTableSQL($table)];
-                continue;
-            }
-            $diff = $manager->createComparator()->compareTables($manager->introspectTable($table->getName()), $table);
-            if (!$diff->isEmpty()) {
-                $sql = [...$sql, ...$platform->getAlterTableSQL($diff)];
-            }
-        }
-
-        return $sql;
+        return $this->schema->pendingSql();
     }
 
     /**
@@ -128,17 +105,7 @@ final readonly class DoctrinePlanStore
      */
     public function setup(): array
     {
-        $sql = $this->setupSql();
-        foreach ($sql as $statement) {
-            $this->connection->executeStatement($statement);
-        }
-
-        return $sql;
-    }
-
-    private static function flag(mixed $value): bool
-    {
-        return \in_array($value, [1, '1', true], true);
+        return $this->schema->apply();
     }
 
     /**

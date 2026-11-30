@@ -9,6 +9,11 @@ of `README.md` for the definition of the public API.
 ## [Unreleased]
 
 ### Added
+- `bin/console switchyard:setup` (switchyard-kit) creates and updates the tables of every Tollbooth feature that is
+  on (API keys, plans, monitoring, inbound), each on its own connection, together with the other Switchyard
+  products' tables. The feature commands (`tollbooth:api-key:setup`, `tollbooth:plan:setup`,
+  `tollbooth:monitoring:setup`, `tollbooth:inbound:setup`) do the same for one feature, and the health checks
+  that report an out-of-date table read the same pending changes.
 - The suite's links (switchyard-contracts' experimental `Link`, drawn by switchyard-kit's yard plan), with no code
   to write: each source declares that its partner delivers to it, the Fluxx workflow it starts (`workflow`) and the
   sends its outcomes answer (`outcomes`: the Signalbox file channel of the same partner, or Signalbox for mails
@@ -49,6 +54,14 @@ of `README.md` for the definition of the public API.
   endpoint page and the webhook page draw them with the same components.
 
 ### Changed
+- The stored columns follow the Switchyard storage conventions: dates are `utc_datetime_immutable` columns
+  (PostgreSQL `timestamp`, MySQL `datetime`) in UTC instead of Unix timestamps, flags are booleans instead of
+  0/1 `smallint`, and JSON is kept in `json` columns instead of `text`. Affected: `api_key` (`expires_at`,
+  `created_at`, `test`, `scopes`, `allowed_ips`), `rate_limit_plan` (`updated_at`, `is_default`, `is_anonymous`,
+  `limits`), `call` (`steps`, `limiters`) and the inbound tables (`received_at`, `handled_at`, `lease_until`,
+  `metadata`, `started_at`, `replay`, `polled_at`, `last_success_at`). A call's `occurred_at` (milliseconds) and
+  the `minute` buckets stay integers: they are the keys the monitoring queries sort and group on.
+- `<prefix>inbound_attempt.reception_id` has a foreign key to its reception, deleted with it.
 - Tollbooth's block of the suite's general page no longer shows its version, PHP, Symfony and the environment:
   they are shown once for every product in the suite's block (switchyard-kit `feature/overview`). The
   `/health` JSON and the facts of `HealthRunner` keep them.
@@ -89,6 +102,14 @@ of `README.md` for the definition of the public API.
   not change.
 - The configuration screen no longer shows the settings of the API that was selected. They moved to that
   API's Configuration tab.
+
+### Upgrade notes
+- Run `bin/console switchyard:setup` (or each feature's setup command, or put their `--dump-sql` output in a
+  migration): the existing rows are converted in place, once, and the conversion is recorded in
+  `switchyard_schema_version`. Attempts whose reception no longer exists are deleted first. On a large
+  `<prefix>call` table, PostgreSQL rewrites the table while converting `steps` and `limiters`: run it outside
+  peak hours. Code or reports that read these tables directly must read dates and booleans instead of
+  numbers. Tollbooth requires switchyard-kit with `switchyard:setup`.
 
 ### Fixed
 - An application with inbound sources but no endpoint can open the dashboard: the home page, the

@@ -54,6 +54,7 @@ Modules live side by side under `src/`, one namespace each:
 - Inside a module, keep layers apart: public API (attributes, interfaces, value objects), compile time (metadata extraction, compiler passes, cache warmers), runtime (listeners, controllers, services) and infrastructure (storage adapters).
 - Reflection happens at compile time only. The request path reads compiled metadata.
 - Every module except `Core` can be disabled in `tollbooth.*` config. A disabled module registers no service.
+- Stored columns follow the Switchyard storage conventions (`docs/storage.md` of the suite): dates in `utc_datetime_immutable` (UTC), `boolean` flags, `json` for structured data, foreign keys inside a feature. Exception: the monitoring keys `occurred_at` (ms) and `minute` stay integers. Each feature's tables are declared once, in its `*Schema` class (extending `Core\Doctrine\TollboothSchema`), which `switchyard:setup` and the feature's setup command both run; a conversion of existing rows is an upgrade step named after the version and the feature.
 - Heavy dependencies (Doctrine, Redis, OpenTelemetry) stay in `suggest`, never in `require`. Adapters are registered only when their library is installed.
 - Prefer Symfony components (HttpKernel argument resolvers, Serializer, Validator, RateLimiter, Messenger) over custom infrastructure.
 - Listeners and controllers stay thin. Logic lives in small services named after their intent. Constructor injection, `final` classes, `readonly` wherever possible.

@@ -409,12 +409,12 @@ The table `<prefix>api_key`:
 | `id` | string(32), primary key | key id |
 | `name` | string(190), unique | consumer name |
 | `hash` | string(128) | SHA-256 of the secret |
-| `scopes` | text | JSON list |
+| `scopes` | json | list |
 | `plan` | string(64), nullable | plan |
-| `expires_at` | bigint, nullable | Unix timestamp |
-| `allowed_ips` | text | JSON list |
-| `created_at` | bigint | Unix timestamp |
-| `test` | smallint | 1 for a `tb_test_` key |
+| `expires_at` | UTC date (`utc_datetime_immutable`), nullable | expiry |
+| `allowed_ips` | json | list |
+| `created_at` | UTC date (`utc_datetime_immutable`) | creation |
+| `test` | boolean | true for a `tb_test_` key |
 
 Then generate keys straight into it:
 

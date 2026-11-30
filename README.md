@@ -315,6 +315,8 @@ Create the tables once (PostgreSQL, MySQL and SQLite are supported through DBAL)
 bin/console tollbooth:monitoring:setup             # or --dump-sql to put it in a migration
 ```
 
+With other Switchyard products, `bin/console switchyard:setup` creates and updates every product's tables at once, Tollbooth's features included (see the suite's `docs/storage.md`).
+
 Each call costs one append-only `INSERT`: no row is updated on every call, so calls do not wait on each other's locks. Finished minutes are aggregated in batch into per-minute counters with a latency histogram, from which percentiles are estimated; the current minutes are read from the raw calls. With `auto_maintenance`, the end of a request runs that aggregation at most once a minute and the purge at most once an hour, after the response is sent and under a lock. Set it to `false` and schedule `tollbooth:monitoring:maintain` instead to keep that work off the web servers.
 
 Under heavy traffic, point `connection` at a dedicated database so that monitoring never competes with the application's queries.

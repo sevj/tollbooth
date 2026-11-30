@@ -38,6 +38,7 @@ use Tollbooth\Auth\Command\GenerateApiKeyCommand;
 use Tollbooth\Auth\Command\SetupApiKeysCommand;
 use Tollbooth\Auth\ConsumerValueResolver;
 use Tollbooth\Auth\DependencyInjection\ManageableKeyProviderPass;
+use Tollbooth\Auth\Doctrine\ApiKeySchema;
 use Tollbooth\Auth\Doctrine\DoctrineApiKeyStore;
 use Tollbooth\Auth\Health\ApiKeyApiCheck;
 use Tollbooth\Auth\Health\ApiKeyFindings;
@@ -142,12 +143,14 @@ use Tollbooth\Monitoring\Command\MaintenanceCommand;
 use Tollbooth\Monitoring\Command\SetupCommand;
 use Tollbooth\Monitoring\CurrentCallCause;
 use Tollbooth\Monitoring\Doctrine\DoctrineCallStorage;
+use Tollbooth\Monitoring\Doctrine\MonitoringSchema;
 use Tollbooth\Monitoring\Health\DeprecatedUsageFindings;
 use Tollbooth\Monitoring\Health\MonitoringCheck;
 use Tollbooth\Monitoring\Health\TrafficFindings;
 use Tollbooth\Monitoring\RollupInterface;
 use Tollbooth\RateLimit\Command\SetupPlansCommand;
 use Tollbooth\RateLimit\Doctrine\DoctrinePlanStore;
+use Tollbooth\RateLimit\Doctrine\PlanSchema;
 use Tollbooth\RateLimit\Health\CounterStorageCheck;
 use Tollbooth\RateLimit\Health\PlanStoreCheck;
 use Tollbooth\RateLimit\PlanRegistry;
@@ -701,6 +704,9 @@ final class TollboothBundle extends AbstractBundle
             $services->set(DoctrineApiKeyStore::class)
                 ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $auth['doctrine_keys']['table_prefix']])
                 ->tag('kernel.reset', ['method' => 'reset']);
+            $services->set(ApiKeySchema::class)
+                ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $auth['doctrine_keys']['table_prefix']])
+                ->tag('switchyard.schema');
             $services->set(ChainApiKeyProvider::class)
                 ->args([service(InMemoryApiKeyProvider::class), service(DoctrineApiKeyStore::class)]);
             $services->alias(ManageableApiKeyProviderInterface::class, ChainApiKeyProvider::class);
@@ -1271,6 +1277,9 @@ final class TollboothBundle extends AbstractBundle
         $services->alias(CallReaderInterface::class, DoctrineCallStorage::class);
         $services->alias(RollupInterface::class, DoctrineCallStorage::class);
         $services->alias(CallBreakdownInterface::class, DoctrineCallStorage::class);
+        $services->set(MonitoringSchema::class)
+            ->args([service($connection), $monitoring['table_prefix']])
+            ->tag('switchyard.schema');
 
         $services->set(AutoRollup::class)
             ->args([
@@ -1333,6 +1342,9 @@ final class TollboothBundle extends AbstractBundle
             $connection = $rateLimit['doctrine_plans']['connection'];
             $services->set(DoctrinePlanStore::class)
                 ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $rateLimit['doctrine_plans']['table_prefix']]);
+            $services->set(PlanSchema::class)
+                ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $rateLimit['doctrine_plans']['table_prefix']])
+                ->tag('switchyard.schema');
             if (class_exists(Application::class)) {
                 $services->set(SetupPlansCommand::class)
                     ->args([service(DoctrinePlanStore::class), service(Plans::class)])

@@ -130,8 +130,8 @@ What is stored can still be personal data: the client IP, the consumer name (an 
 | `ip` | string(45), nullable |
 | `response_size` | integer, nullable |
 | `error` | string(255), nullable |
-| `steps` | text, JSON object |
-| `limiters` | text, JSON list, nullable |
+| `steps` | json, object |
+| `limiters` | json, list, nullable |
 
 Indexes: `(minute)`, `(occurred_at)`, `(endpoint, occurred_at)`, `(consumer_id, occurred_at)`.
 

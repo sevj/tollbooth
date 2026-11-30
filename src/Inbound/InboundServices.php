@@ -24,6 +24,7 @@ use Tollbooth\Inbound\Command\PruneCommand;
 use Tollbooth\Inbound\Command\ReplayCommand;
 use Tollbooth\Inbound\Command\SetupCommand;
 use Tollbooth\Inbound\Doctrine\DoctrineReceptionStore;
+use Tollbooth\Inbound\Doctrine\InboundSchema;
 use Tollbooth\Inbound\Expectation\Expectations;
 use Tollbooth\Inbound\Feed\ReceptionFeed;
 use Tollbooth\Inbound\Files\FilePoller;
@@ -124,6 +125,9 @@ final class InboundServices
         $services->set(DoctrineReceptionStore::class)
             ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $config['table_prefix']]);
         $services->alias(ReceptionStoreInterface::class, DoctrineReceptionStore::class);
+        $services->set(InboundSchema::class)
+            ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $config['table_prefix']])
+            ->tag('switchyard.schema');
 
         if (null === $config['storage']) {
             $services->set(self::LOCAL_FILESYSTEM, Filesystem::class)

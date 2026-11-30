@@ -15,8 +15,8 @@ composer require doctrine/dbal league/flysystem symfony/messenger
 ```
 
 - Doctrine DBAL stores the receptions (`tollbooth_inbound_reception`, `tollbooth_inbound_attempt`,
-  `tollbooth_inbound_source_state`). Create them with `bin/console tollbooth:inbound:setup`, or put the
-  output of `--dump-sql` in a migration.
+  `tollbooth_inbound_source_state`). Create them with `bin/console tollbooth:inbound:setup` (or `switchyard:setup`
+  for every Switchyard product), or put the output of `--dump-sql` in a migration.
 - Flysystem keeps the raw contents, and reads partners' storages. Add the adapter of each storage you
   read: `league/flysystem-sftp-v3`, `league/flysystem-async-aws-s3` or `league/flysystem-aws-s3-v3`.
 - Messenger is optional: route `Tollbooth\Inbound\Messenger\HandleReception` to a transport so handling
