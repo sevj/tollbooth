@@ -319,6 +319,14 @@ final class TollboothBundle extends AbstractBundle
                                             ->thenInvalid('%s is not a partner key: a lower-case slug such as "web-shop".')
                                         ->end()
                                     ->end()
+                                    ->scalarNode('system')
+                                        ->defaultNull()
+                                        ->info('Or the host\'s own system this consumer is (a key of switchyard.systems), when it is not a partner: the application\'s own front end, its ERP.')
+                                        ->validate()
+                                            ->ifTrue(static fn (mixed $key): bool => !\is_string($key) || 1 !== preg_match('/^[a-z][a-z0-9_-]{0,63}$/', $key))
+                                            ->thenInvalid('%s is not a system key: a lower-case slug such as "roastery_erp".')
+                                        ->end()
+                                    ->end()
                                     ->arrayNode('apis')
                                         ->info('The API groups this consumer calls, for the yard plan. Empty: every group.')
                                         ->scalarPrototype()->end()
@@ -929,8 +937,9 @@ final class TollboothBundle extends AbstractBundle
         if (interface_exists(LinkProviderInterface::class) && interface_exists(LinkOriginProviderInterface::class)) {
             $consumers = [];
             foreach ($config['auth']['api_keys'] as $key) {
-                if (null !== ($key['partner'] ?? null)) {
-                    $consumers[$key['id']] = ['partner' => $key['partner'], 'apis' => $key['apis'] ?? []];
+                $end = null !== ($key['partner'] ?? null) ? 'partner:'.$key['partner'] : (null !== ($key['system'] ?? null) ? 'system:'.$key['system'] : null);
+                if (null !== $end) {
+                    $consumers[$key['id']] = ['end' => $end, 'apis' => $key['apis'] ?? []];
                 }
             }
             $inbound = $config['inbound']['enabled'];

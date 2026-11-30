@@ -27,7 +27,7 @@ use Tollbooth\Monitoring\CallReaderInterface;
  *  - tollbooth:source:<name> → fluxx:workflow:<code>, starts, for a source with "workflow";
  *  - tollbooth:source:<name> → signalbox:channel:<partner>, answers, for a source with "outcomes" on files
  *    (Signalbox names a file channel after its partner), or → product:signalbox for mails and calls;
- *  - partner → tollbooth:api:<group>, delivers, for an API consumer with "partner".
+ *  - partner → tollbooth:api:<group>, delivers, for an API consumer with "partner", or system → tollbooth:api:<group> with "system".
  *
  * What it saw: the receptions of each source, and the calls of each consumer tied to a partner, server
  * errors counting as failures. The handlers and outcome readers it runs give the start of a #[Link] on them.
@@ -39,8 +39,8 @@ final readonly class TollboothLinks implements LinkProviderInterface, LinkActivi
     public const string PRODUCT = 'tollbooth';
 
     /**
-     * @param list<string>                                              $groups    the API groups
-     * @param array<string, array{partner: string, apis: list<string>}> $consumers by consumer id: the partner it belongs to and the APIs it calls (all when empty)
+     * @param list<string>                                          $groups    the API groups
+     * @param array<string, array{end: string, apis: list<string>}> $consumers by consumer id: the partner or host system it belongs to ("partner:x", "system:x") and the APIs it calls (all when empty)
      */
     public function __construct(
         private array $groups,
@@ -67,7 +67,7 @@ final readonly class TollboothLinks implements LinkProviderInterface, LinkActivi
 
         foreach ($this->consumers as $consumer) {
             foreach ([] === $consumer['apis'] ? $this->groups : $consumer['apis'] as $group) {
-                yield new Link(LinkEnd::partner($consumer['partner']), self::api($group), LinkKind::Delivers, self::PRODUCT);
+                yield new Link(LinkEnd::fromString($consumer['end']), self::api($group), LinkKind::Delivers, self::PRODUCT);
             }
         }
     }
@@ -98,7 +98,7 @@ final readonly class TollboothLinks implements LinkProviderInterface, LinkActivi
                     $lastFailed = $stats->serverErrors > 0 ? ($this->calls->recent(new CallQuery(group: $group, consumerId: $stats->key, statusClass: 5, limit: 1))[0] ?? null) : null;
 
                     yield new LinkActivity(
-                        new Link(LinkEnd::partner($consumer['partner']), self::api($group), LinkKind::Delivers, self::PRODUCT),
+                        new Link(LinkEnd::fromString($consumer['end']), self::api($group), LinkKind::Delivers, self::PRODUCT),
                         $stats->calls,
                         min($stats->serverErrors, $stats->calls),
                         null === $last ? null : self::at($last->occurredAt),
