@@ -7,10 +7,12 @@ namespace Tollbooth;
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
 use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
+use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
 use Switchyard\Contracts\Signal\SignalStateProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
+use Switchyard\Kit\Link\LinkOriginProviderInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Switchyard\Ui\Form\FormGuard;
@@ -102,6 +104,8 @@ use Tollbooth\Dashboard\Shell;
 use Tollbooth\Dashboard\Suite\ApiSignals;
 use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
 use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
+use Tollbooth\Dashboard\Suite\TollboothLinkReferences;
+use Tollbooth\Dashboard\Suite\TollboothLinks;
 use Tollbooth\Dashboard\Suite\TollboothNavigation;
 use Tollbooth\Dashboard\Suite\TollboothProduct;
 use Tollbooth\Dashboard\Suite\TollboothReferenceResolver;
@@ -122,6 +126,8 @@ use Tollbooth\Health\HealthRunner;
 use Tollbooth\Inbound\Attribute\Webhook;
 use Tollbooth\Inbound\InboundConfiguration;
 use Tollbooth\Inbound\InboundServices;
+use Tollbooth\Inbound\ReceptionStoreInterface;
+use Tollbooth\Inbound\SourceRegistry;
 use Tollbooth\Inbound\WebhookPass;
 use Tollbooth\Monitoring\AutoRollup;
 use Tollbooth\Monitoring\CallBreakdownInterface;
@@ -305,6 +311,18 @@ final class TollboothBundle extends AbstractBundle
                                     ->end()
                                     ->arrayNode('allowed_ips')->scalarPrototype()->end()->end()
                                     ->booleanNode('test')->defaultFalse()->info('Whether the key starts with tb_test_ rather than tb_live_.')->end()
+                                    ->scalarNode('partner')
+                                        ->defaultNull()
+                                        ->info('The partner this consumer belongs to (a Switchyard partner key): its calls are drawn from that partner on the suite\'s yard plan.')
+                                        ->validate()
+                                            ->ifTrue(static fn (mixed $key): bool => !\is_string($key) || 1 !== preg_match('/^[a-z][a-z0-9_-]{0,63}$/', $key))
+                                            ->thenInvalid('%s is not a partner key: a lower-case slug such as "web-shop".')
+                                        ->end()
+                                    ->end()
+                                    ->arrayNode('apis')
+                                        ->info('The API groups this consumer calls, for the yard plan. Empty: every group.')
+                                        ->scalarPrototype()->end()
+                                    ->end()
                                 ->end()
                             ->end()
                         ->end()
@@ -908,6 +926,30 @@ final class TollboothBundle extends AbstractBundle
         $services->set(TollboothProduct::class)
             ->args([self::version()])
             ->tag('switchyard.product');
+        if (interface_exists(LinkProviderInterface::class) && interface_exists(LinkOriginProviderInterface::class)) {
+            $consumers = [];
+            foreach ($config['auth']['api_keys'] as $key) {
+                if (null !== ($key['partner'] ?? null)) {
+                    $consumers[$key['id']] = ['partner' => $key['partner'], 'apis' => $key['apis'] ?? []];
+                }
+            }
+            $inbound = $config['inbound']['enabled'];
+            $services->set(TollboothLinks::class)
+                ->args([
+                    array_keys($config['groups']),
+                    $consumers,
+                    $inbound ? service(SourceRegistry::class) : null,
+                    $inbound ? service(ReceptionStoreInterface::class) : null,
+                    $monitoring ? service(CallReaderInterface::class) : null,
+                    service('logger')->nullOnInvalid(),
+                ])
+                ->tag('switchyard.link_provider')
+                ->tag('switchyard.link_activity_provider')
+                ->tag('switchyard.link_origin_provider');
+            $services->set(TollboothLinkReferences::class)
+                ->args([array_keys($config['groups']), service('router'), $inbound ? service(SourceRegistry::class) : null])
+                ->tag('switchyard.reference_resolver');
+        }
         $services->set(TollboothNavigation::class)
             ->args([service(Shell::class), $config['inbound']['enabled'] ? service(InboundBoard::class) : null])
             ->tag('switchyard.navigation');

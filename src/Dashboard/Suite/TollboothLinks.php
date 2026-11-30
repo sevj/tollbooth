@@ -1,0 +1,182 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tollbooth\Dashboard\Suite;
+
+use Psr\Log\LoggerInterface;
+use Switchyard\Contracts\Link\Link;
+use Switchyard\Contracts\Link\LinkActivity;
+use Switchyard\Contracts\Link\LinkActivityProviderInterface;
+use Switchyard\Contracts\Link\LinkEnd;
+use Switchyard\Contracts\Link\LinkKind;
+use Switchyard\Contracts\Link\LinkProviderInterface;
+use Switchyard\Kit\Link\LinkOriginProviderInterface;
+use Tollbooth\Inbound\ReceptionQuery;
+use Tollbooth\Inbound\ReceptionState;
+use Tollbooth\Inbound\ReceptionStoreInterface;
+use Tollbooth\Inbound\Source;
+use Tollbooth\Inbound\SourceRegistry;
+use Tollbooth\Monitoring\CallQuery;
+use Tollbooth\Monitoring\CallReaderInterface;
+
+/**
+ * Tollbooth's links (links.md, section 3), from its configuration:
+ *
+ *  - partner → tollbooth:source:<name>, delivers, for every source;
+ *  - tollbooth:source:<name> → fluxx:workflow:<code>, starts, for a source with "workflow";
+ *  - tollbooth:source:<name> → signalbox:channel:<partner>, answers, for a source with "outcomes" on files
+ *    (Signalbox names a file channel after its partner), or → product:signalbox for mails and calls;
+ *  - partner → tollbooth:api:<group>, delivers, for an API consumer with "partner".
+ *
+ * What it saw: the receptions of each source, and the calls of each consumer tied to a partner, server
+ * errors counting as failures. The handlers and outcome readers it runs give the start of a #[Link] on them.
+ *
+ * @internal
+ */
+final readonly class TollboothLinks implements LinkProviderInterface, LinkActivityProviderInterface, LinkOriginProviderInterface
+{
+    public const string PRODUCT = 'tollbooth';
+
+    /**
+     * @param list<string>                                              $groups    the API groups
+     * @param array<string, array{partner: string, apis: list<string>}> $consumers by consumer id: the partner it belongs to and the APIs it calls (all when empty)
+     */
+    public function __construct(
+        private array $groups,
+        private array $consumers,
+        private ?SourceRegistry $sources = null,
+        private ?ReceptionStoreInterface $receptions = null,
+        private ?CallReaderInterface $calls = null,
+        private ?LoggerInterface $logger = null,
+    ) {
+    }
+
+    public function links(): iterable
+    {
+        foreach ($this->sources?->all() ?? [] as $source) {
+            $end = self::source($source->name);
+            yield new Link(LinkEnd::partner($source->partner), $end, LinkKind::Delivers, self::PRODUCT, $source->channel->value);
+            if (null !== $source->workflow) {
+                yield new Link($end, LinkEnd::fromString('fluxx:workflow:'.$source->workflow), LinkKind::Starts, self::PRODUCT);
+            }
+            if (null !== $source->outcomes) {
+                yield new Link($end, self::answered($source), LinkKind::Answers, self::PRODUCT);
+            }
+        }
+
+        foreach ($this->consumers as $consumer) {
+            foreach ([] === $consumer['apis'] ? $this->groups : $consumer['apis'] as $group) {
+                yield new Link(LinkEnd::partner($consumer['partner']), self::api($group), LinkKind::Delivers, self::PRODUCT);
+            }
+        }
+    }
+
+    public function activity(\DateTimeImmutable $since): iterable
+    {
+        foreach ($this->sources?->all() ?? [] as $source) {
+            try {
+                yield from $this->sourceActivity($source, $since);
+            } catch (\Throwable $exception) {
+                $this->logger?->warning('Tollbooth could not read the receptions of {source}: {message}', ['source' => $source->name, 'message' => $exception->getMessage()]);
+            }
+        }
+
+        if (null === $this->calls || [] === $this->consumers) {
+            return;
+        }
+        $from = $since->getTimestamp();
+        $to = time() + 1;
+        foreach ($this->groups as $group) {
+            try {
+                foreach ($this->calls->totals($from, $to, 'consumer', new CallQuery(group: $group)) as $stats) {
+                    $consumer = $this->consumers[$stats->key] ?? null;
+                    if (null === $consumer || 0 === $stats->calls) {
+                        continue;
+                    }
+                    $last = $this->calls->recent(new CallQuery(group: $group, consumerId: $stats->key, limit: 1))[0] ?? null;
+                    $lastFailed = $stats->serverErrors > 0 ? ($this->calls->recent(new CallQuery(group: $group, consumerId: $stats->key, statusClass: 5, limit: 1))[0] ?? null) : null;
+
+                    yield new LinkActivity(
+                        new Link(LinkEnd::partner($consumer['partner']), self::api($group), LinkKind::Delivers, self::PRODUCT),
+                        $stats->calls,
+                        min($stats->serverErrors, $stats->calls),
+                        null === $last ? null : self::at($last->occurredAt),
+                        null === $lastFailed ? null : self::at($lastFailed->occurredAt),
+                    );
+                }
+            } catch (\Throwable $exception) {
+                $this->logger?->warning('Tollbooth could not read the calls of {group}: {message}', ['group' => $group, 'message' => $exception->getMessage()]);
+            }
+        }
+    }
+
+    public function origins(string $class): iterable
+    {
+        foreach ($this->sources?->all() ?? [] as $source) {
+            if ($class === $source->handler || $class === ($source->outcomes['reader'] ?? null)) {
+                yield self::source($source->name);
+            }
+        }
+    }
+
+    /**
+     * @return iterable<LinkActivity>
+     */
+    private function sourceActivity(Source $source, \DateTimeImmutable $since): iterable
+    {
+        if (null === $this->receptions) {
+            return;
+        }
+        $counts = $this->receptions->counts($source->name, $since);
+        unset($counts[ReceptionState::Duplicate->value]);
+        $total = array_sum($counts);
+        if (0 === $total) {
+            return;
+        }
+
+        $failedStates = [ReceptionState::Failed, ReceptionState::Quarantined, ReceptionState::Rejected];
+        $failed = array_sum(array_map(static fn (ReceptionState $state): int => $counts[$state->value] ?? 0, $failedStates));
+        $lastFailed = $failed > 0 ? ($this->receptions->find(new ReceptionQuery($source->name, $failedStates, $since, 1))[0] ?? null) : null;
+        $lastAt = $this->receptions->lastReceivedAt($source->name);
+        $end = self::source($source->name);
+
+        yield new LinkActivity(new Link(LinkEnd::partner($source->partner), $end, LinkKind::Delivers, self::PRODUCT), $total, $failed, $lastAt, $lastFailed?->receivedAt);
+
+        if (null !== $source->workflow) {
+            $handled = $counts[ReceptionState::Handled->value] ?? 0;
+            $notStarted = $counts[ReceptionState::Failed->value] ?? 0;
+            if ($handled + $notStarted > 0) {
+                yield new LinkActivity(
+                    new Link($end, LinkEnd::fromString('fluxx:workflow:'.$source->workflow), LinkKind::Starts, self::PRODUCT),
+                    $handled + $notStarted,
+                    $notStarted,
+                    $lastAt,
+                    $notStarted > 0 ? $lastFailed?->receivedAt : null,
+                );
+            }
+        }
+    }
+
+    private static function answered(Source $source): LinkEnd
+    {
+        return 'file' === ($source->outcomes['kind'] ?? null)
+            ? LinkEnd::fromString('signalbox:channel:'.$source->partner)
+            : LinkEnd::product('signalbox');
+    }
+
+    public static function source(string $name): LinkEnd
+    {
+        return LinkEnd::fromString('tollbooth:source:'.$name);
+    }
+
+    public static function api(string $group): LinkEnd
+    {
+        return LinkEnd::fromString('tollbooth:api:'.$group);
+    }
+
+    private static function at(int $milliseconds): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('@'.intdiv($milliseconds, 1000));
+    }
+}
