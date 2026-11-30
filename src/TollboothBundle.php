@@ -12,6 +12,7 @@ use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
 use Switchyard\Contracts\Signal\SignalStateProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
+use Switchyard\Kit\Health\ProductHealthDetailsProviderInterface;
 use Switchyard\Kit\Link\LinkOriginProviderInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
@@ -103,6 +104,7 @@ use Tollbooth\Dashboard\Requests\StartedObjects;
 use Tollbooth\Dashboard\Shell;
 use Tollbooth\Dashboard\Suite\ApiSignals;
 use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
+use Tollbooth\Dashboard\Suite\TollboothHealthDetails;
 use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
 use Tollbooth\Dashboard\Suite\TollboothLinkReferences;
 use Tollbooth\Dashboard\Suite\TollboothLinks;
@@ -963,6 +965,12 @@ final class TollboothBundle extends AbstractBundle
                 ->args([service(HealthRunner::class), service('router'), service('translator')])
                 ->tag('switchyard.health');
         }
+        // Tollbooth's block of the suite's general page, where its health page went.
+        if (interface_exists(ProductHealthDetailsProviderInterface::class)) {
+            $services->set(TollboothHealthDetails::class)
+                ->args([service(GroupCatalog::class), service('router'), service('translator'), service(HealthRunner::class)->nullOnInvalid(), service(InboundBoard::class)->nullOnInvalid()])
+                ->tag('switchyard.health_details');
+        }
         $changes = $config['changes']['enabled'] && $config['docs']['enabled'] ? service(ContractChanges::class) : null;
         // The API states an alerting product watches: error rate, latency, quotas. They read the recorded calls.
         if ($config['monitoring']['enabled'] && interface_exists(SignalStateProviderInterface::class)) {
@@ -1024,7 +1032,7 @@ final class TollboothBundle extends AbstractBundle
         }
         if ($config['health']['enabled']) {
             $services->set(DashboardHealthController::class)
-                ->args([service(HealthRunner::class), service(Shell::class), service('twig'), service('router')])
+                ->args([service('router')])
                 ->public()
                 ->tag('controller.service_arguments');
         }

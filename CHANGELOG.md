@@ -49,6 +49,11 @@ of `README.md` for the definition of the public API.
   endpoint page and the webhook page draw them with the same components.
 
 ### Changed
+- The dashboard's Health screen is gone, and so is its menu item: Tollbooth's health is its block of the
+  Switchyard suite's general page (`/switchyard#tollbooth`, switchyard-kit's `ProductHealthDetailsProviderInterface`),
+  where `<path>/health` leads with a 301. The block shows the checks with their duration (an inbound source's
+  check links to its page), the findings as checks of their own (a warning, or for information), the number
+  of APIs and inbound sources, the facts, and the `/live`, `/ready` and JSON report probes, which stay.
 - **An API key opens one API.** `auth.api_keys.<name>.api` is required: the group the key opens, or
   `default` for the endpoints of no group; a key without it, or naming no declared group, stops the build.
   On another API the key is refused with a 403 (`This key gives access to the API shop, not to wholesale.`),
