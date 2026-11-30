@@ -31,6 +31,11 @@ of `README.md` for the definition of the public API.
 - Without `rate_limit.redis`, nothing changes: counters stay in `rate_limit.cache_pool` under a lock, over fixed
   windows. The counter is chosen when the container is built, not on each call.
 
+### Upgrade notes
+- Nothing to do to keep counting as before. Setting `rate_limit.redis` starts every counter from zero: the calls
+  already counted in the cache pool are not carried over, so for at most one window each consumer may make up to its
+  quota again. Switch outside a busy hour if that matters.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added
