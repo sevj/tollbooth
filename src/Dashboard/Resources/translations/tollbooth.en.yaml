@@ -128,6 +128,11 @@ dashboard:
       deprecated: DEPRECATED
     throttled_title: '%count% calls refused with 429'
     no_monitoring: Turn on tollbooth.monitoring to see traffic, errors and latency on the map.
+    consumers:
+      title: Consumers of this API
+      all: all its consumers
+      none: No key opens this API yet.
+      calls: '{0}no call · 24h|{1}1 call · 24h|]1,Inf[%count% calls · 24h'
     attention:
       title: Needs attention
       none: Nothing needs attention over the last %range%.
@@ -651,6 +656,7 @@ dashboard:
       idle: idle
     col:
       consumer: consumer
+      api: API
       key: key
       plan: plan
       calls: calls 24h
@@ -660,10 +666,12 @@ dashboard:
       seen: last seen
     anonymous: '{1}anonymous · 1 IP|]1,Inf[anonymous · %count% IPs'
     never: never
+    no_api: no API
     none: No consumer matches this filter.
     shown: '%shown% of %count% consumers'
   consumer:
     key_id: key %id%
+    api: API
     expires: expires %date%
     requests: Open requests
     kpi:
@@ -712,6 +720,9 @@ dashboard:
     new_sub: The key is shown once, then only its hash is kept.
     name: Name
     name_help: The consumer's name, as it appears in monitoring and on the dashboard.
+    api: API
+    choose_api: choose an API
+    api_help: The one API the key opens. It is refused on any other.
     plan: Plan
     no_plan: default plan
     scopes: Scopes
@@ -727,6 +738,7 @@ dashboard:
       name_format: 'Use letters, digits, dots, dashes and underscores, 64 at most.'
       name_taken: A key already has this name.
       plan_unknown: This plan does not exist.
+      api_unknown: Choose the API the key opens.
       scope_format: A scope has characters that are not allowed.
       expires_format: Use a date such as 2027-03-01.
       expires_past: The date must be in the future.
@@ -735,6 +747,7 @@ dashboard:
     created: Key created for %name%
     rotated: New key for %name%
     once: Copy it now. It is not stored and cannot be shown again.
+    opens: It opens the API %api%.
     copy: Copy the key
     created_note: Give it to the consumer through a secure channel.
     rotated_note: The previous key stopped working as soon as this one was created. Send it to the consumer now.
@@ -742,6 +755,7 @@ dashboard:
     back: Back to consumers
     rotate: Rotate key
     change_plan: Change plan
+    give_api: Give it an API
     revoke: Revoke
     confirm_rotate: 'Rotate the key of %name%? The current key stops working at once.'
     confirm_revoke: 'Revoke the key of %name%? Every call with it will be refused.'

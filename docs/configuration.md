@@ -47,6 +47,7 @@ tollbooth:
             <name>:
                 id: ~              # required
                 hash: ~            # required
+                api: ~             # required: the one API (group) the key opens
                 scopes: []
                 plan: null
                 expires_at: null
@@ -191,6 +192,7 @@ The Auth module is always loaded: it has no `enabled` key.
 | `auth.api_keys` | map | `{}` | API keys declared in configuration, keyed by consumer name. Read-only. |
 | `auth.api_keys.<name>.id` | string, required | none | The 12 character key id, as printed by `tollbooth:api-key:generate`. Cannot be empty. |
 | `auth.api_keys.<name>.hash` | string, required | none | SHA-256 hex digest of the secret part of the key. Cannot be empty. |
+| `auth.api_keys.<name>.api` | string, required | none | The one API the key opens: a group of `groups`, or `default` for the endpoints of no group. On any other API the key is refused with a 403. Missing, empty, or naming no declared group: the build stops. |
 | `auth.api_keys.<name>.scopes` | list of strings | `[]` | Scopes granted to the key. |
 | `auth.api_keys.<name>.plan` | string or null | `null` | Rate limit plan of the consumer. `null`, or a plan that does not exist, falls back to `rate_limit.default_plan`. Not validated at build time. |
 | `auth.api_keys.<name>.expires_at` | string or null | `null` | Date or date-time parsed by `new \DateTimeImmutable()`, for instance `'2027-03-02'` (midnight at the start of that day, in PHP's default timezone). From that instant the key is refused. A value that is not a date stops the build. |
@@ -209,6 +211,7 @@ tollbooth:
             acme-erp:
                 id: qi9ywjy0lp8x
                 hash: 8395c743d4b6c0a1b4a2d8a6e3c5f0e9a7b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5
+                api: shop                   # the one API the key opens
                 scopes: [orders:read, orders:write]
                 plan: pro
                 expires_at: '2027-03-02'
@@ -425,7 +428,7 @@ An empty list in `auth.default` or `groups.<name>.auth` stops the build, since e
 
 | Command | Registered when | Arguments and options | Exit code |
 | --- | --- | --- | --- |
-| `tollbooth:api-key:generate` | always | `name` (required): consumer name. `--scope=<scope>`: scope granted, repeatable. `--plan=<plan>`: plan of the consumer. `--test`: generate a `tb_test_` key instead of `tb_live_`. `--store`: save it in the key table instead of printing its configuration. | 0; 1 with `--store` when `doctrine_keys` is off. |
+| `tollbooth:api-key:generate` | always | `name` (required): consumer name. `--api=<group>` (required): the one API the key opens, `default` or a declared group. `--scope=<scope>`: scope granted, repeatable. `--plan=<plan>`: plan of the consumer. `--test`: generate a `tb_test_` key instead of `tb_live_`. `--store`: save it in the key table instead of printing its configuration. | 0; 1 without `--api` or with an unknown API, or with `--store` when `doctrine_keys` is off. |
 | `tollbooth:api-key:setup` | `auth.doctrine_keys` on | `--dump-sql`: print the SQL instead of running it, to put it in a migration. | 0 |
 | `tollbooth:plan:setup` | `rate_limit` and `rate_limit.doctrine_plans` on | `--dump-sql`: print the SQL and do nothing else. `--import`: also copy the declared plans the table lacks when it already holds plans. | 0 |
 | `tollbooth:monitoring:setup` | `monitoring` on | `--dump-sql`: print the SQL instead of running it. | 0 |

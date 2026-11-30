@@ -85,6 +85,7 @@ final readonly class ConsumersController
             'manageable' => null !== $page->consumer->key && ($this->keys?->manages($page->consumer->key->id) ?? false),
             'stored' => null !== $this->keys,
             'plans' => array_column($this->directory->plans(), 'name'),
+            'apis' => $this->groups->names(),
         ]), headers: ['Cache-Control' => 'no-store']);
     }
 

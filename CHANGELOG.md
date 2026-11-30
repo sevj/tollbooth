@@ -41,6 +41,16 @@ of `README.md` for the definition of the public API.
   endpoint page and the webhook page draw them with the same components.
 
 ### Changed
+- **An API key opens one API.** `auth.api_keys.<name>.api` is required: the group the key opens, or
+  `default` for the endpoints of no group; a key without it, or naming no declared group, stops the build.
+  On another API the key is refused with a 403 (`This key gives access to the API shop, not to wholesale.`),
+  recorded like any refusal; a consumer calling two APIs gets one key per API.
+  `tollbooth:api-key:generate` takes `--api=<group>`, required; the dashboard's new key form asks for the
+  API, and rotating or re-planning a key keeps it. Stored keys get an `api` column
+  (`tollbooth:api-key:setup` adds it): a stored key without one is refused, reported critical by the health
+  report, and gets one from its consumer page (**Give it an API**). The consumers screen shows the API of
+  each key and, narrowed to an API (`?api=`), lists the keys that open it and whoever else called it; the
+  consumer page shows its API; each API's map lists the consumers of that API. `Consumer` carries `api`.
 - The dashboard draws with switchyard-ui's building blocks: every table is a `sy-table` (cards on a phone
   instead of clipped columns), statuses and kinds are `sy-badge`, methods `sy-method`, bars `sy-bar-track` and
   `sy-progress`, dropdowns `sy-menu`, two-column pages `sy-split`, the API tabs links. What stays Tollbooth's

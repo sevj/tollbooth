@@ -48,6 +48,7 @@ final readonly class DashboardRouteProvider implements RouteProviderInterface
     public const string KEY_NEW = 'tollbooth_dashboard_key_new';
     public const string KEY_ROTATE = 'tollbooth_dashboard_key_rotate';
     public const string KEY_PLAN = 'tollbooth_dashboard_key_plan';
+    public const string KEY_API = 'tollbooth_dashboard_key_api';
     public const string KEY_REVOKE = 'tollbooth_dashboard_key_revoke';
     public const string CHANGES = 'tollbooth_dashboard_changes';
     public const string HEALTH = 'tollbooth_dashboard_health';
@@ -105,7 +106,7 @@ final readonly class DashboardRouteProvider implements RouteProviderInterface
         $routes->add(self::API_CONFIGURATION, new Route($api.'/configuration', ['_controller' => ConfigurationController::class.'::api'], $group, methods: ['GET']));
         $routes->add(self::CONSUMERS, new Route($base.'/consumers', ['_controller' => ConsumersController::class.'::list'], methods: ['GET']));
         $routes->add(self::KEY_NEW, new Route($base.'/consumers/keys/new', ['_controller' => KeysController::class.'::create'], methods: ['GET', 'POST']));
-        foreach (['rotate' => self::KEY_ROTATE, 'plan' => self::KEY_PLAN, 'revoke' => self::KEY_REVOKE] as $action => $name) {
+        foreach (['rotate' => self::KEY_ROTATE, 'plan' => self::KEY_PLAN, 'api' => self::KEY_API, 'revoke' => self::KEY_REVOKE] as $action => $name) {
             $routes->add($name, new Route($base.'/consumers/{consumer}/'.$action, ['_controller' => KeysController::class.'::'.$action], ['consumer' => '[^/]+'], methods: ['POST']));
         }
         $routes->add(self::CONSUMER, new Route($base.'/consumers/{consumer}', ['_controller' => ConsumersController::class.'::page'], ['consumer' => '[^/]+'], methods: ['GET']));

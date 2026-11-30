@@ -49,7 +49,7 @@ final readonly class ApiKeyAuthenticator
             throw $this->reject('The API key is not allowed from this address.');
         }
 
-        return new Consumer($key->id, $key->name, AuthMethod::ApiKey, $key->scopes, $key->plan);
+        return new Consumer($key->id, $key->name, AuthMethod::ApiKey, $key->scopes, $key->plan, $key->api);
     }
 
     private function reject(string $message): UnauthorizedHttpException

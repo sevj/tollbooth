@@ -148,4 +148,20 @@
 {% elseif not traffic %}
 <section class="sy-panel"><div class="sy-empty">{{ 'dashboard.map.no_monitoring'|trans }}</div></section>
 {% endif %}
+
+{# The keys that open this API: a key opens one API only. #}
+<section class="sy-panel" aria-labelledby="consumers-title">
+<div class="sy-ph"><h2 id="consumers-title">{{ 'dashboard.map.consumers.title'|trans }}<span class="sy-m">{{ consumers|length }}</span></h2><a class="more" href="{{ path('tollbooth_dashboard_consumers', {api: map.group}) }}">{{ 'dashboard.map.consumers.all'|trans }} →</a></div>
+{% if consumers is empty %}
+<div class="sy-empty">{{ 'dashboard.map.consumers.none'|trans }}</div>
+{% else %}
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(0, 1fr) 110px 120px">
+{% for consumer in consumers|slice(0, 8) %}
+<a class="sy-tr" role="row" href="{{ path('tollbooth_dashboard_consumer', {consumer: consumer.id}) }}"><span role="cell"><strong>{{ consumer.name }}</strong></span><span role="cell">{% if consumer.plan %}<span class="sy-tag">{{ consumer.plan|upper }}</span>{% else %}<span class="sy-mu">—</span>{% endif %}</span><span role="cell" class="r">{% if consumer.calls is not null %}{{ 'dashboard.map.consumers.calls'|trans({'%count%': consumer.calls}) }}{% endif %}</span></a>
+{% endfor %}
+</div>
+</div>
+{% endif %}
+</section>
 {% endblock %}

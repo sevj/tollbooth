@@ -10,7 +10,7 @@
 <div class="sy-head">
 <div>
 <h1>{{ rotated ? 'dashboard.keys.rotated'|trans({'%name%': key.name}) : 'dashboard.keys.created'|trans({'%name%': key.name}) }}</h1>
-<div class="sub">{{ 'dashboard.keys.once'|trans }}</div>
+<div class="sub">{% if key.api %}{{ 'dashboard.keys.opens'|trans({'%api%': key.api}) }} {% endif %}{{ 'dashboard.keys.once'|trans }}</div>
 </div>
 </div>
 

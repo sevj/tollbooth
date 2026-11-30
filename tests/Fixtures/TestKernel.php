@@ -136,7 +136,7 @@ final class TestKernel extends Kernel implements CompilerPassInterface
             ],
             'auth' => [
                 'path_prefix' => '/api',
-                'auth' => ['default' => ['anonymous'], 'api_keys' => TestKeys::config()],
+                'auth' => ['default' => ['anonymous'], 'api_keys' => TestKeys::config('secured')],
                 'groups' => [
                     'secured' => [
                         'namespace' => 'Tollbooth\\Tests\\Fixtures\\Secured',

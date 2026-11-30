@@ -7,6 +7,10 @@ namespace Tollbooth\Dashboard\Controller;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Tollbooth\Auth\ApiKey\ApiKeyProviderInterface;
+use Tollbooth\Auth\ApiKey\ListableApiKeyProviderInterface;
+use Tollbooth\Dashboard\Consumers\ConsumerDirectory;
+use Tollbooth\Dashboard\Consumers\ConsumerRow;
 use Tollbooth\Dashboard\Map\ApiMap;
 use Tollbooth\Dashboard\Map\MapBuilder;
 use Tollbooth\Dashboard\Map\MermaidExporter;
@@ -23,7 +27,35 @@ final readonly class MapController
         private MapBuilder $maps,
         private Shell $shell,
         private Environment $twig,
+        private ?ApiKeyProviderInterface $keys = null,
+        private ?ConsumerDirectory $directory = null,
     ) {
+    }
+
+    /**
+     * The keys that open this API, busiest first when the calls are recorded.
+     *
+     * @return list<array{id: string, name: string, plan: ?string, calls: ?int}>
+     */
+    private function consumers(string $group): array
+    {
+        if (null !== $this->directory) {
+            $rows = array_filter($this->directory->rows($group), static fn (ConsumerRow $row): bool => null !== $row->key);
+
+            return array_values(array_map(static fn (ConsumerRow $row): array => ['id' => $row->id, 'name' => $row->name, 'plan' => $row->plan, 'calls' => $row->calls()], $rows));
+        }
+        if (!$this->keys instanceof ListableApiKeyProviderInterface) {
+            return [];
+        }
+
+        $consumers = [];
+        foreach ($this->keys->all() as $key) {
+            if ($key->api === $group) {
+                $consumers[] = ['id' => $key->id, 'name' => $key->name, 'plan' => $key->plan, 'calls' => null];
+            }
+        }
+
+        return $consumers;
     }
 
     public function page(Request $request, string $group): Response
@@ -39,6 +71,7 @@ final readonly class MapController
             'ranges' => Range::cases(),
             'live' => $live,
             'traffic' => $this->maps->hasTraffic(),
+            'consumers' => $this->consumers($group),
         ]), headers: ['Cache-Control' => 'no-store']);
     }
 

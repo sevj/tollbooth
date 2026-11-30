@@ -128,6 +128,11 @@ dashboard:
       deprecated: DÉPRÉCIÉ
     throttled_title: '%count% appels refusés en 429'
     no_monitoring: Activez tollbooth.monitoring pour voir le trafic, les erreurs et la latence sur la carte.
+    consumers:
+      title: Consommateurs de cette API
+      all: tous ses consommateurs
+      none: 'Aucune clé n''ouvre encore cette API.'
+      calls: '{0}aucun appel · 24 h|{1}1 appel · 24 h|]1,Inf[%count% appels · 24 h'
     attention:
       title: À surveiller
       none: Rien à signaler sur les dernières %range%.
@@ -651,6 +656,7 @@ dashboard:
       idle: inactifs
     col:
       consumer: consommateur
+      api: API
       key: clé
       plan: plan
       calls: appels 24h
@@ -660,10 +666,12 @@ dashboard:
       seen: vu
     anonymous: '{1}anonyme · 1 IP|]1,Inf[anonyme · %count% IP'
     never: jamais
+    no_api: aucune API
     none: Aucun consommateur ne correspond à ce filtre.
     shown: '%shown% sur %count% consommateurs'
   consumer:
     key_id: clé %id%
+    api: API
     expires: expire le %date%
     requests: Voir les requêtes
     kpi:
@@ -712,6 +720,9 @@ dashboard:
     new_sub: La clé n'est affichée qu'une fois, seul son hachage est conservé.
     name: Nom
     name_help: Le nom du consommateur, tel qu'il apparaît dans le monitoring et le tableau de bord.
+    api: API
+    choose_api: choisir une API
+    api_help: La seule API que la clé ouvre. Elle est refusée sur toute autre.
     plan: Plan
     no_plan: plan par défaut
     scopes: Scopes
@@ -727,6 +738,7 @@ dashboard:
       name_format: 'Lettres, chiffres, points, tirets et soulignés, 64 au plus.'
       name_taken: Une clé porte déjà ce nom.
       plan_unknown: Ce plan n'existe pas.
+      api_unknown: 'Choisissez l''API que la clé ouvre.'
       scope_format: Un scope contient des caractères non autorisés.
       expires_format: Utilisez une date comme 2027-03-01.
       expires_past: La date doit être dans le futur.
@@ -735,6 +747,7 @@ dashboard:
     created: Clé créée pour %name%
     rotated: Nouvelle clé pour %name%
     once: Copiez-la maintenant. Elle n'est pas stockée et ne pourra plus être affichée.
+    opens: 'Elle ouvre l''API %api%.'
     copy: Copier la clé
     created_note: Transmettez-la au consommateur par un canal sûr.
     rotated_note: L'ancienne clé a cessé de fonctionner dès la création de celle-ci. Envoyez-la au consommateur maintenant.
@@ -742,6 +755,7 @@ dashboard:
     back: Retour aux consommateurs
     rotate: Renouveler la clé
     change_plan: Changer de plan
+    give_api: Lui donner une API
     revoke: Révoquer
     confirm_rotate: "Renouveler la clé de %name% ? La clé actuelle cessera aussitôt de fonctionner."
     confirm_revoke: "Révoquer la clé de %name% ? Tous les appels avec elle seront refusés."

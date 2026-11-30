@@ -18,6 +18,7 @@ final readonly class KeyForm
      */
     private function __construct(
         public string $name,
+        public ?string $api,
         public ?string $plan,
         public array $scopes,
         public ?\DateTimeImmutable $expiresAt,
@@ -30,16 +31,17 @@ final readonly class KeyForm
     ) {
     }
 
-    public static function empty(?string $plan = null): self
+    public static function empty(?string $plan = null, ?string $api = null): self
     {
-        return new self('', $plan, [], null, [], false, []);
+        return new self('', $api, $plan, [], null, [], false, []);
     }
 
     /**
      * @param list<string> $plans
+     * @param list<string> $apis       the APIs a key may give access to
      * @param list<string> $takenNames
      */
-    public static function submit(Request $request, array $plans, array $takenNames, \DateTimeImmutable $now): self
+    public static function submit(Request $request, array $plans, array $apis, array $takenNames, \DateTimeImmutable $now): self
     {
         $errors = [];
         $name = trim($request->request->getString('name'));
@@ -47,6 +49,12 @@ final readonly class KeyForm
             $errors['name'] = 'name_format';
         } elseif (\in_array(strtolower($name), array_map('strtolower', $takenNames), true)) {
             $errors['name'] = 'name_taken';
+        }
+
+        // A key opens one API, chosen from those the application exposes.
+        $api = trim($request->request->getString('api'));
+        if (!\in_array($api, $apis, true)) {
+            $errors['api'] = 'api_unknown';
         }
 
         $plan = trim($request->request->getString('plan'));
@@ -81,7 +89,7 @@ final readonly class KeyForm
             }
         }
 
-        return new self($name, '' === $plan ? null : $plan, $scopes, $expires, $ips, $request->request->getBoolean('test'), $errors, $rawScopes, $rawExpires, $rawIps);
+        return new self($name, '' === $api ? null : $api, '' === $plan ? null : $plan, $scopes, $expires, $ips, $request->request->getBoolean('test'), $errors, $rawScopes, $rawExpires, $rawIps);
     }
 
     public function valid(): bool

@@ -22,7 +22,7 @@
 {% endif %}
 {% if plans is not empty %}<a class="sy-btn" href="{{ path('tollbooth_dashboard_configuration') }}#plans-title">{{ 'dashboard.consumers.manage_plans'|trans }}</a>{% endif %}
 {% if can_create and tb_can('operate') %}
-<a class="sy-btn pri" href="{{ path('tollbooth_dashboard_key_new') }}"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9"></path></svg>{{ 'dashboard.keys.new'|trans }}</a>
+<a class="sy-btn pri" href="{{ path('tollbooth_dashboard_key_new', narrow) }}"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9"></path></svg>{{ 'dashboard.keys.new'|trans }}</a>
 {% endif %}
 </div>
 </div>
@@ -74,12 +74,13 @@
 <div class="sy-empty">{{ 'dashboard.consumers.none'|trans }}</div>
 {% else %}
 <div class="sy-table-wrap">
-<div class="sy-table" role="table" style="--cols: minmax(150px, 1.3fr) minmax(110px, 130px) 84px 90px minmax(150px, 1.2fr) 90px 56px 70px 110px; --min: 1040px">
-<div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.consumers.col.consumer'|trans }}</span><span role="columnheader">{{ 'dashboard.consumers.col.key'|trans }}</span><span role="columnheader">{{ 'dashboard.consumers.col.plan'|trans }}</span><span role="columnheader" class="r">{{ 'dashboard.consumers.col.calls'|trans }}</span><span role="columnheader">{{ 'dashboard.consumers.col.quota'|trans }}</span><span role="columnheader" class="r">{{ 'dashboard.consumers.col.peak'|trans }}</span><span role="columnheader" class="r">429</span><span role="columnheader" class="r">{{ 'dashboard.consumers.col.errors'|trans }}</span><span role="columnheader" class="r">{{ 'dashboard.consumers.col.seen'|trans }}</span></div>
+<div class="sy-table" role="table" style="--cols: minmax(150px, 1.3fr) minmax(90px, 120px) minmax(110px, 130px) 84px 90px minmax(150px, 1.2fr) 90px 56px 70px 110px; --min: 1140px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.consumers.col.consumer'|trans }}</span><span role="columnheader">{{ 'dashboard.consumers.col.api'|trans }}</span><span role="columnheader">{{ 'dashboard.consumers.col.key'|trans }}</span><span role="columnheader">{{ 'dashboard.consumers.col.plan'|trans }}</span><span role="columnheader" class="r">{{ 'dashboard.consumers.col.calls'|trans }}</span><span role="columnheader">{{ 'dashboard.consumers.col.quota'|trans }}</span><span role="columnheader" class="r">{{ 'dashboard.consumers.col.peak'|trans }}</span><span role="columnheader" class="r">429</span><span role="columnheader" class="r">{{ 'dashboard.consumers.col.errors'|trans }}</span><span role="columnheader" class="r">{{ 'dashboard.consumers.col.seen'|trans }}</span></div>
 {% for row in rows %}
 {% set quota = row.quota %}
 <div class="sy-tr{% if row.nearLimit %} warn{% endif %}{% if not row.anonymous %} link{% endif %}" role="row"{% if not row.anonymous %} data-href="{{ path('tollbooth_dashboard_consumer', {consumer: row.id}) }}"{% endif %} data-search-text="{{ row.name|lower }}">
 <span role="cell"><span class="sy-cell-label">{{ 'dashboard.consumers.col.consumer'|trans }}</span>{% if row.anonymous %}<span>{{ 'dashboard.consumers.anonymous'|trans({'%count%': row.members}) }}</span>{% else %}<a href="{{ path('tollbooth_dashboard_consumer', {consumer: row.id}) }}">{{ row.name }}</a>{% endif %}{% if row.key is null and not row.anonymous %}<span class="sy-badge neutral">{{ ('dashboard.auth.' ~ row.method)|trans }}</span>{% endif %}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'dashboard.consumers.col.api'|trans }}</span>{% if row.key is null %}<span class="sy-mu">—</span>{% elseif row.key.api %}<a href="{{ path('tollbooth_dashboard_map', {group: row.key.api}) }}">{{ row.key.api }}</a>{% else %}<span class="sy-badge bad">{{ 'dashboard.consumers.no_api'|trans }}</span>{% endif %}</span>
 <span role="cell"><span class="sy-cell-label">{{ 'dashboard.consumers.col.key'|trans }}</span><span class="sy-mu">{{ row.key ? row.key.id : '—' }}</span></span>
 <span role="cell"><span class="sy-cell-label">{{ 'dashboard.consumers.col.plan'|trans }}</span>{% if row.plan %}<span class="sy-tag">{{ row.plan|upper }}</span>{% else %}<span class="sy-mu">—</span>{% endif %}</span>
 <span role="cell" class="r"><span class="sy-cell-label">{{ 'dashboard.consumers.col.calls'|trans }}</span>{{ row.calls|sy_number }}</span>

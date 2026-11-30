@@ -8,6 +8,7 @@ use Psr\Cache\CacheItemPoolInterface;
 use Switchyard\Ui\Form\FormGuard;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Filesystem\Filesystem;
+use Tollbooth\Auth\ApiKey\ApiKey;
 use Tollbooth\Auth\ApiKey\ApiKeyFormat;
 use Tollbooth\Auth\Doctrine\DoctrineApiKeyStore;
 use Tollbooth\Changes\CurrentContract;
@@ -460,6 +461,30 @@ final class DashboardTest extends FunctionalTestCase
         return $store;
     }
 
+    public function testTheApiOfEachKeyIsShownAndAnApiListsItsConsumers(): void
+    {
+        $client = $this->monitoredClient();
+        $this->keyStore()->save(new ApiKey('webshop00001', 'web-shop', 'h', createdAt: new \DateTimeImmutable(), api: 'default'));
+        $this->keyStore()->save(new ApiKey('legacy000001', 'legacy-erp', 'h', createdAt: new \DateTimeImmutable()));
+
+        $client->request('GET', '/switchyard/tollbooth/consumers', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $html = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('<a href="/switchyard/tollbooth/apis/default/map">default</a>', $html, 'the API a key opens');
+        self::assertStringContainsString('<span class="sy-badge bad">no API</span>', $html, 'a key without one');
+
+        $client->request('GET', '/switchyard/tollbooth/consumers?api=default', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $html = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('web-shop', $html);
+        self::assertStringNotContainsString('legacy-erp', $html, 'the list of one API holds the keys that open it');
+        self::assertStringContainsString('href="/switchyard/tollbooth/consumers/keys/new?api=default"', $html, 'a new key starts on that API');
+
+        $client->request('GET', '/switchyard/tollbooth/apis/default/map', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $html = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('Consumers of this API<span class="sy-m">1</span>', $html);
+        self::assertStringContainsString('href="/switchyard/tollbooth/consumers/webshop00001"', $html);
+        self::assertStringContainsString('href="/switchyard/tollbooth/consumers?api=default"', $html);
+    }
+
     public function testKeysAreCreatedRotatedAndRevokedFromTheDashboard(): void
     {
         $client = $this->monitoredClient();
@@ -475,13 +500,13 @@ final class DashboardTest extends FunctionalTestCase
             self::assertStringContainsString($message, $html);
         }
 
-        $client->request('POST', '/switchyard/tollbooth/consumers/keys/new', ['_token' => $guard->token('create'), 'name' => 'acme-erp', 'scopes' => 'orders:read, orders:write', 'expires' => '2027-03-01', 'allowed_ips' => '203.0.113.0/24'], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->request('POST', '/switchyard/tollbooth/consumers/keys/new', ['_token' => $guard->token('create'), 'name' => 'acme-erp', 'api' => 'default', 'scopes' => 'orders:read, orders:write', 'expires' => '2027-03-01', 'allowed_ips' => '203.0.113.0/24'], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
         $first = self::capture('/tb_live_([a-z0-9]{12})_([A-Za-z0-9]{32})/', (string) $client->getResponse()->getContent());
         $key = $this->keyStore()->find($first[1]);
         self::assertNotNull($key);
-        self::assertSame(['acme-erp', ['orders:read', 'orders:write'], ['203.0.113.0/24'], '2027-03-01'], [$key->name, $key->scopes, $key->allowedIps, $key->expiresAt?->format('Y-m-d')]);
+        self::assertSame(['acme-erp', 'default', ['orders:read', 'orders:write'], ['203.0.113.0/24'], '2027-03-01'], [$key->name, $key->api, $key->scopes, $key->allowedIps, $key->expiresAt?->format('Y-m-d')]);
         self::assertTrue(ApiKeyFormat::verify($first[2], $key->hash));
 
         $client->request('POST', '/switchyard/tollbooth/consumers/keys/new', ['_token' => $guard->token('create'), 'name' => 'ACME-ERP'], server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
@@ -497,6 +522,19 @@ final class DashboardTest extends FunctionalTestCase
         self::assertNotNull($rotated);
         self::assertTrue(ApiKeyFormat::verify($second[1], $rotated->hash));
         self::assertFalse(ApiKeyFormat::verify($first[2], $rotated->hash));
+        self::assertSame('default', $rotated->api, 'a rotated key keeps its API');
+
+        // A key stored before keys had an API is refused until its page gives it one.
+        $this->keyStore()->save(new ApiKey('legacy000001', 'legacy-erp', 'h', createdAt: new \DateTimeImmutable()));
+        $client->request('GET', '/switchyard/tollbooth/consumers/legacy000001', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $html = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('<span class="sy-badge bad">no API</span>', $html);
+        self::assertStringContainsString('Give it an API', $html);
+        $client->request('POST', '/switchyard/tollbooth/consumers/legacy000001/api', ['_token' => $guard->token('api', 'legacy000001'), 'api' => 'default']);
+        self::assertResponseRedirects('/switchyard/tollbooth/consumers/legacy000001', 303);
+        self::assertSame('default', $this->keyStore()->find('legacy000001')?->api);
+        $client->request('GET', '/switchyard/tollbooth/consumers/legacy000001', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertStringContainsString('API <a href="/switchyard/tollbooth/apis/default/map">default</a>', (string) $client->getResponse()->getContent());
 
         $client->request('POST', '/switchyard/tollbooth/consumers/'.$key->id.'/revoke', ['_token' => $guard->token('revoke', $key->id)], server: ['HTTP_ORIGIN' => 'https://evil.example']);
         self::assertResponseStatusCodeSame(403);

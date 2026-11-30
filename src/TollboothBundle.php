@@ -15,6 +15,7 @@ use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Switchyard\Ui\Form\FormGuard;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Console\Application;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
@@ -167,6 +168,8 @@ final class TollboothBundle extends AbstractBundle
 {
     private const string INTERNAL_CHECK = 'tollbooth.health_check.internal';
     private const string DASHBOARD_AVAILABLE = '.tollbooth.dashboard_available';
+    /** The APIs a key may give access to: "default" and the declared groups. */
+    private const string APIS_PARAMETER = '.tollbooth.apis';
 
     protected string $extensionAlias = 'tollbooth';
 
@@ -286,6 +289,11 @@ final class TollboothBundle extends AbstractBundle
                                 ->children()
                                     ->scalarNode('id')->isRequired()->cannotBeEmpty()->end()
                                     ->scalarNode('hash')->isRequired()->cannotBeEmpty()->end()
+                                    ->scalarNode('api')
+                                        ->isRequired()
+                                        ->cannotBeEmpty()
+                                        ->info('The one API (group) the key gives access to, such as "shop"; "default" for the endpoints of no group. The key is refused on any other.')
+                                    ->end()
                                     ->arrayNode('scopes')->scalarPrototype()->end()->end()
                                     ->scalarNode('plan')->defaultNull()->end()
                                     ->scalarNode('expires_at')
@@ -538,6 +546,15 @@ final class TollboothBundle extends AbstractBundle
             ->set(EndpointPass::GROUPS_PARAMETER, $config['groups'])
             ->set(EndpointPass::AUTH_PARAMETER, $config['auth']['default']);
 
+        // A key opens one API: one the application declares, or "default" for the endpoints of no group.
+        $apis = [Group::DEFAULT, ...array_keys($config['groups'])];
+        foreach ($config['auth']['api_keys'] as $name => $key) {
+            if (!\in_array($key['api'], $apis, true)) {
+                throw new InvalidConfigurationException(\sprintf('The API key "%s" gives access to the API "%s", which no group declares. Give it one of: %s.', $name, $key['api'], implode(', ', $apis)));
+            }
+        }
+        $container->parameters()->set(self::APIS_PARAMETER, $apis);
+
         $this->loadAuth($config['auth'], $container);
         if ($config['rate_limit']['enabled']) {
             $this->loadRateLimit($config['rate_limit'], $container);
@@ -680,7 +697,7 @@ final class TollboothBundle extends AbstractBundle
 
         if (class_exists(Application::class)) {
             $services->set(GenerateApiKeyCommand::class)
-                ->args([service(ManageableApiKeyProviderInterface::class)->nullOnInvalid(), service(Plans::class)->nullOnInvalid()])
+                ->args([service(ManageableApiKeyProviderInterface::class)->nullOnInvalid(), service(Plans::class)->nullOnInvalid(), param(self::APIS_PARAMETER)])
                 ->tag('console.command');
             if ($stored) {
                 $services->set(SetupApiKeysCommand::class)
@@ -771,7 +788,7 @@ final class TollboothBundle extends AbstractBundle
         }
 
         $services->set(ApiKeyFindings::class)
-            ->args([service(ApiKeyProviderInterface::class), $health['key_expiry_days'], service('clock')->nullOnInvalid()])
+            ->args([service(ApiKeyProviderInterface::class), $health['key_expiry_days'], service('clock')->nullOnInvalid(), param(self::APIS_PARAMETER)])
             ->tag(FindingProviderInterface::TAG);
 
         $exposed = ['health report' => rtrim($config['health']['probe_path'], '/').'.json'];
@@ -999,6 +1016,7 @@ final class TollboothBundle extends AbstractBundle
             ->args([
                 service(ManageableApiKeyProviderInterface::class)->nullOnInvalid(),
                 service(ConsumerDirectory::class),
+                service(GroupCatalog::class),
                 service(FormGuard::class),
                 service(Shell::class),
                 service('twig'),
@@ -1065,7 +1083,7 @@ final class TollboothBundle extends AbstractBundle
             ->public()
             ->tag('controller.service_arguments');
         $services->set(MapController::class)
-            ->args([service(MapBuilder::class), service(Shell::class), service('twig')])
+            ->args([service(MapBuilder::class), service(Shell::class), service('twig'), service(ApiKeyProviderInterface::class), service(ConsumerDirectory::class)->nullOnInvalid()])
             ->public()
             ->tag('controller.service_arguments');
         $services->set(EndpointList::class)

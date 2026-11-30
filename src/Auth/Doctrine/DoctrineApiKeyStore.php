@@ -69,6 +69,7 @@ final class DoctrineApiKeyStore implements ManageableApiKeyProviderInterface, Re
             'allowed_ips' => json_encode($key->allowedIps, \JSON_THROW_ON_ERROR),
             'created_at' => ($key->createdAt ?? new \DateTimeImmutable())->getTimestamp(),
             'test' => $key->test ? 1 : 0,
+            'api' => $key->api,
         ];
 
         if ($this->manages($key->id)) {
@@ -108,6 +109,8 @@ final class DoctrineApiKeyStore implements ManageableApiKeyProviderInterface, Re
         $table->addColumn('allowed_ips', Types::TEXT);
         $table->addColumn('created_at', Types::BIGINT);
         $table->addColumn('test', Types::SMALLINT, ['default' => 0]);
+        // Null for a key created before keys had an API: it is refused until it gets one.
+        $table->addColumn('api', Types::STRING, ['length' => 190, 'notnull' => false]);
         $table->setPrimaryKey(['id']);
         $table->addUniqueIndex(['name'], $this->table.'_name');
 
@@ -167,6 +170,7 @@ final class DoctrineApiKeyStore implements ManageableApiKeyProviderInterface, Re
             allowedIps: self::list($row['allowed_ips'] ?? '[]'),
             createdAt: is_numeric($created) ? new \DateTimeImmutable('@'.(int) $created) : null,
             test: (bool) ($row['test'] ?? false),
+            api: null === ($row['api'] ?? null) || '' === $row['api'] ? null : self::string($row['api']),
         );
     }
 

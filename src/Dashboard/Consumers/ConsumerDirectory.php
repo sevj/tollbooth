@@ -78,14 +78,19 @@ final class ConsumerDirectory
             $activity = [$this->calls->lastCalls($ids), $this->calls->minutePeaks($now - 86400, $now + 60)];
         }
 
+        // For one API: the keys that open it, and whoever else called it (tokens, users, visitors). A key of
+        // another API that knocked on this one was refused: it belongs to its own API's list.
         $rows = [];
         foreach ($this->keys() as $key) {
+            if (null !== $group && $key->api !== $group) {
+                continue;
+            }
             $rows[$key->id] = $this->row($key->id, $key->name, $key, $traffic[$key->id] ?? null, $today, $activity);
         }
 
         $anonymous = [];
         foreach ($traffic as $id => $stats) {
-            if (isset($rows[$id])) {
+            if (isset($rows[$id]) || isset($this->keys()[$id])) {
                 continue;
             }
             if (str_starts_with($id, 'ip:')) {

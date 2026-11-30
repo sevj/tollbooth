@@ -16,12 +16,19 @@
 <div class="tb-meta">
 {% if not consumer.key %}<span>{{ ('dashboard.auth.' ~ consumer.method)|trans }}</span>{% endif %}
 {% if consumer.key %}<span>{{ 'dashboard.consumer.key_id'|trans({'%id%': consumer.key.id}) }}</span>{% else %}<span>{{ consumer.id }}</span>{% endif %}
+{% if consumer.key %}{% if consumer.key.api %}<span>{{ 'dashboard.consumer.api'|trans }} <a href="{{ path('tollbooth_dashboard_map', {group: consumer.key.api}) }}">{{ consumer.key.api }}</a></span>{% else %}<span class="sy-badge bad">{{ 'dashboard.consumers.no_api'|trans }}</span>{% endif %}{% endif %}
 {% if consumer.key and consumer.key.expiresAt %}<span>{{ 'dashboard.consumer.expires'|trans({'%date%': consumer.key.expiresAt|date('Y-m-d')}) }}</span>{% endif %}
 </div>
 </div>
 <div class="sy-actions">
 {% if manageable and tb_can('operate') %}
 {% set key = consumer.key %}
+{% if not key.api and apis is not empty %}
+<details class="tb-menu end" data-menu>
+<summary class="sy-btn pri">{{ 'dashboard.keys.give_api'|trans }}</summary>
+<div class="sy-menu">{% for name in apis %}<form method="post" action="{{ path('tollbooth_dashboard_key_api', {consumer: key.id}) }}"><input type="hidden" name="_token" value="{{ sy_token('api', key.id) }}"><input type="hidden" name="api" value="{{ name }}"><button type="submit">{{ name }}</button></form>{% endfor %}</div>
+</details>
+{% endif %}
 <form method="post" action="{{ path('tollbooth_dashboard_key_rotate', {consumer: key.id}) }}" data-confirm="{{ 'dashboard.keys.confirm_rotate'|trans({'%name%': key.name}) }}"><input type="hidden" name="_token" value="{{ sy_token('rotate', key.id) }}"><button class="sy-btn" type="submit">{{ 'dashboard.keys.rotate'|trans }}</button></form>
 {% if plans is not empty %}
 <details class="tb-menu end" data-menu>

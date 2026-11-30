@@ -78,7 +78,7 @@ Every page answers `Cache-Control: no-store` and carries `<meta name="robots" co
 
 `<path>/apis/{group}/map`.
 
-`<path>` is the **home page**, the entry point: what needs someone (inbound sources in trouble, breaking changes, failing endpoints, keys about to expire), the figures of the last 24 hours, the APIs, the busiest consumers and the inbound sources. It refreshes itself every 5 seconds and only links to the screens: nothing is done from it.
+`<path>` is the **home page**, the entry point: one large sentence on how Tollbooth is doing. When something fails it names the endpoints whose server error rate is over the threshold today and the inbound sources in trouble (a critical finding, or receptions to replay), each with its detail and time, and one button leads to their screen; otherwise it names the last call or reception that came in. No figures: they stay on the screens. It refreshes itself every 5 seconds and only links to the screens: nothing is done from it.
 
 Each endpoint group is an **API**. `<path>/apis` lists the APIs with their mount path, endpoints, models and breaking changes; with a single API, it opens its map straight away. The screens of one API sit under `<path>/apis/{group}` and share its header (the API's name and mount path) and its tabs: **Map**, **Endpoints**, **Models**, **Requests**, **Changes**, **Configuration** and **Documentation** (which opens the API's reference in a new tab). The consumers, the inbound sources, health and the configuration belong to no API and sit directly under `<path>`.
 
@@ -125,6 +125,10 @@ In Live mode, a list of at most 10 items for the range, busiest endpoints first,
 | `SLOW` | p95 of at least 250 ms, at least 20 calls in the range and in the previous 7 days, and p95 up by at least 50% against those 7 days | `p95 410ms, up 64% against the last 7 days` |
 
 When nothing qualifies: "Nothing needs attention over the last 24h."
+
+### Consumers of this API
+
+The keys that open this API (a key opens one API), busiest first with their plan and their calls of the last 24 hours when monitoring is on, linked to their pages, and **all its consumers** for the consumers screen narrowed to this API.
 
 ### Mermaid export
 
@@ -275,7 +279,7 @@ Clicking a call (`?call=<id>`, the newest by default) opens its detail:
 
 `<path>/consumers`. Needs `monitoring`.
 
-A key and its plan hold for every API. The traffic figures count the calls to every API; with several APIs, the header narrows them to one (`?api={group}`, a 404 for an unknown API).
+A key opens one API, shown in its row. With several APIs, the header narrows the screen to one (`?api={group}`, a 404 for an unknown API): the keys that open it and whoever else called it (tokens, users, visitors), with the traffic on that API; **New API key** then starts on that API.
 
 - **Plans**: one card per rate limit plan with its main limits (day and minute), its other limits and the number of keys on it; **Manage plans** opens the configuration screen. **New API key** appears when keys are stored in the database (see below).
 - **Who calls what**: a flow diagram of the last 24 hours from consumers to resources, with each one's share; consumer names link to their pages.
@@ -284,6 +288,7 @@ A key and its plan hold for every API. The traffic figures count the calls to ev
 | Column | Content |
 | --- | --- |
 | consumer | Name (linked); `jwt` or `user` tag for consumers without an API key; anonymous calls are grouped in one row, "anonymous · N IPs" |
+| API | The API the key opens (linked to its map); `no API` in red for a stored key from before keys had one, which is refused |
 | key | Key id |
 | plan | Plan name |
 | calls 24h | Calls in the last 24 hours |
@@ -305,7 +310,7 @@ A key and its plan hold for every API. The traffic figures count the calls to ev
 
 | Panel | Content |
 | --- | --- |
-| Header | Name, plan, key id and expiry |
+| Header | Name, plan, key id, the API the key opens (linked) and expiry |
 | Figures | Calls in 24 h, daily quota used, peak per minute against the limit, throttled calls, error rate |
 | Daily quota | Only when the plan has a day limit: calls since 00:00 UTC against it, and at the current pace the time the quota runs out (after which every call gets a 429 until midnight UTC) |
 | Minute limiter | Calls per minute over the last hour against the minute limit, the minutes that refused calls highlighted |
@@ -320,8 +325,9 @@ When `tollbooth.auth.doctrine_keys` is enabled, or the key provider implements `
 
 | Action | Where | Effect |
 | --- | --- | --- |
-| **New API key** | Consumers screen → `<path>/consumers/keys/new` | Form: name (letters, digits, `.`, `-`, `_`, 64 at most, unique), plan (or the default plan), scopes (separated by spaces or commas), expiry date (in the future, optional), allowed IPs or ranges (optional), test key (`tb_test_` prefix). The key is then shown **once** with a copy button; only its hash is kept. |
-| **Rotate key** | Consumer page, after a confirmation | Same id, plan, scopes, expiry and IPs, new secret, shown once. The old secret stops working at once. |
+| **New API key** | Consumers screen → `<path>/consumers/keys/new` | Form: name (letters, digits, `.`, `-`, `_`, 64 at most, unique), API (the one API the key opens, required), plan (or the default plan), scopes (separated by spaces or commas), expiry date (in the future, optional), allowed IPs or ranges (optional), test key (`tb_test_` prefix). The key is then shown **once** with a copy button; only its hash is kept. |
+| **Give it an API** | Consumer page of a stored key without an API, menu of APIs | The key opens that API from the next call. |
+| **Rotate key** | Consumer page, after a confirmation | Same id, API, plan, scopes, expiry and IPs, new secret, shown once. The old secret stops working at once. |
 | **Change plan** | Consumer page, menu of plans | Applies from the next call. |
 | **Revoke** | Consumer page, after a confirmation | Deletes the key; every call with it is refused with 401. Back to the consumers screen with a confirmation. |
 

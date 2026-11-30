@@ -23,6 +23,8 @@ final readonly class GenerateApiKeyCommand
     public function __construct(
         private ?ManageableApiKeyProviderInterface $store = null,
         private ?PlanCatalogInterface $plans = null,
+        /** @var list<string> the APIs a key may give access to */
+        private array $apis = [],
     ) {
     }
 
@@ -32,11 +34,23 @@ final readonly class GenerateApiKeyCommand
     public function __invoke(
         SymfonyStyle $io,
         #[Argument('Name of the consumer, for instance "acme-erp"')] string $name,
+        #[Option('The one API (group) the key gives access to, for instance "shop": required')] ?string $api = null,
         #[Option('Scope granted to the key, repeatable')] array $scope = [],
         #[Option('Plan of the consumer')] ?string $plan = null,
         #[Option('Generate a tb_test_ key instead of a tb_live_ one')] bool $test = false,
         #[Option('Save the key in the database instead of printing its configuration')] bool $store = false,
     ): int {
+        if (null === $api || '' === $api) {
+            $io->error(\sprintf('A key gives access to one API: name it with --api.%s', [] === $this->apis ? '' : ' Known APIs: '.implode(', ', $this->apis).'.'));
+
+            return Command::FAILURE;
+        }
+        if ([] !== $this->apis && !\in_array($api, $this->apis, true)) {
+            $io->error(\sprintf('There is no API "%s". Known APIs: %s.', $api, implode(', ', $this->apis)));
+
+            return Command::FAILURE;
+        }
+
         if (null !== $plan && null !== $this->plans && !\in_array($plan, $this->plans->names(), true)) {
             $io->error(\sprintf('There is no plan "%s". Known plans: %s.', $plan, implode(', ', $this->plans->names()) ?: 'none'));
 
@@ -58,7 +72,7 @@ final readonly class GenerateApiKeyCommand
                     return Command::FAILURE;
                 }
             }
-            $this->store->save(new ApiKey($generated['id'], $name, $generated['hash'], $scope, $plan, createdAt: new \DateTimeImmutable(), test: $test));
+            $this->store->save(new ApiKey($generated['id'], $name, $generated['hash'], $scope, $plan, createdAt: new \DateTimeImmutable(), test: $test, api: $api));
             $io->success('The key is saved. Give it to the consumer now: it cannot be shown again.');
             $io->writeln('  '.$generated['key']);
 
@@ -77,6 +91,7 @@ final readonly class GenerateApiKeyCommand
             \sprintf('            %s:', $name),
             \sprintf('                id: %s', $generated['id']),
             \sprintf('                hash: %s', $generated['hash']),
+            \sprintf('                api: %s', $api),
             [] === $scope ? null : \sprintf('                scopes: [%s]', implode(', ', $scope)),
             null === $plan ? null : \sprintf('                plan: %s', $plan),
             $test ? '                test: true' : null,

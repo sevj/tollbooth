@@ -18,19 +18,19 @@ final class DemoKeys
     ];
 
     /**
-     * @return array<string, array{id: string, plan: string, scopes: list<string>, expires_at?: string, allowed_ips?: list<string>, test?: bool}>
+     * @return array<string, array{api: string, id: string, plan: string, scopes: list<string>, expires_at?: string, allowed_ips?: list<string>, test?: bool}>
      */
     public static function consumers(): array
     {
         return [
-            'mobile-app' => ['id' => 'mobileapp001', 'plan' => 'partner', 'scopes' => [...self::SHOP, 'profile']],
-            'web-front' => ['id' => 'webfront0001', 'plan' => 'partner', 'scopes' => [...self::SHOP, 'profile']],
-            'acme-erp' => ['id' => 'acmeerp00001', 'plan' => 'pro', 'scopes' => self::PARTNER, 'expires_at' => '2027-03-02'],
-            'legacy-ios' => ['id' => 'legacyios001', 'plan' => 'pro', 'scopes' => ['users:read', 'products:read', 'orders:read']],
-            'shopify-sync' => ['id' => 'shopifysync1', 'plan' => 'pro', 'scopes' => ['products:read', 'products:write']],
-            'zapier-hook' => ['id' => 'zapierhook01', 'plan' => 'free', 'scopes' => ['webhooks:read', 'webhooks:write', 'orders:read']],
-            'sandbox-test' => ['id' => 'sandboxtest1', 'plan' => 'free', 'scopes' => self::SHOP, 'expires_at' => '2026-12-04', 'test' => true],
-            'old-integration' => ['id' => 'oldintegrate', 'plan' => 'free', 'scopes' => ['orders:read'], 'expires_at' => '2026-10-01'],
+            'mobile-app' => ['api' => 'shop', 'id' => 'mobileapp001', 'plan' => 'partner', 'scopes' => [...self::SHOP, 'profile']],
+            'web-front' => ['api' => 'shop', 'id' => 'webfront0001', 'plan' => 'partner', 'scopes' => [...self::SHOP, 'profile']],
+            'acme-erp' => ['api' => 'partner', 'id' => 'acmeerp00001', 'plan' => 'pro', 'scopes' => self::PARTNER, 'expires_at' => '2027-03-02'],
+            'legacy-ios' => ['api' => 'legacy', 'id' => 'legacyios001', 'plan' => 'pro', 'scopes' => ['users:read', 'products:read', 'orders:read']],
+            'shopify-sync' => ['api' => 'partner', 'id' => 'shopifysync1', 'plan' => 'pro', 'scopes' => ['products:read', 'products:write']],
+            'zapier-hook' => ['api' => 'partner', 'id' => 'zapierhook01', 'plan' => 'free', 'scopes' => ['webhooks:read', 'webhooks:write', 'orders:read']],
+            'sandbox-test' => ['api' => 'shop', 'id' => 'sandboxtest1', 'plan' => 'free', 'scopes' => self::SHOP, 'expires_at' => '2026-12-04', 'test' => true],
+            'old-integration' => ['api' => 'shop', 'id' => 'oldintegrate', 'plan' => 'free', 'scopes' => ['orders:read'], 'expires_at' => '2026-10-01'],
         ];
     }
 
@@ -51,6 +51,7 @@ final class DemoKeys
             $keys[$name] = array_filter([
                 'id' => $consumer['id'],
                 'hash' => ApiKeyFormat::hash(self::secret($name)),
+                'api' => $consumer['api'],
                 'scopes' => $consumer['scopes'],
                 'plan' => $consumer['plan'],
                 'expires_at' => $consumer['expires_at'] ?? null,
