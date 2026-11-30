@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
 ### Added
 - `bin/console switchyard:setup` (switchyard-kit) creates and updates the tables of every Tollbooth feature that is
   on (API keys, plans, monitoring, inbound), each on its own connection, together with the other Switchyard
