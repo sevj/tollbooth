@@ -15,22 +15,18 @@ use Tollbooth\Tests\Fixtures\TestKernel;
 
 final class SuiteProvidersTest extends FunctionalTestCase
 {
-    public function testTheSuiteHomeShowsTollboothsFiguresFailingEndpointsAndActivity(): void
+    public function testTheSuiteHomeShowsTollboothsBlockWithItsHealthAndNoFigures(): void
     {
         $client = $this->monitoredClient();
         $this->issueKey('reporting-tool', '2026-11-20 09:00');
-        for ($i = 0; $i < 20; ++$i) {
-            $client->request('GET', '/api/things/404');
-        }
         $client->request('GET', '/api/things/1');
 
         $client->request('GET', '/switchyard', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        foreach (['Requests today', '>21<', 'Error rate', '95.2%', 'Active API keys', 'GET /api/things/{id} failing, 95.2% errors today', 'API key reporting-tool issued'] as $text) {
-            self::assertStringContainsString($text, $html);
-        }
-        self::assertStringContainsString('/switchyard/tollbooth/apis/default/endpoints/get_thing', $html);
+        self::assertStringContainsString('<details class="sy-panel gp-prod" id="tollbooth"', $html, 'the suite page has a block for Tollbooth, its health');
+        self::assertStringContainsString('1 API', $html, 'its headline, from the health details');
+        self::assertStringNotContainsString('Requests today', $html, 'the figures of the day are gone from the suite page');
     }
 
     public function testTheSuiteSearchFindsEndpointsAndKeysButNeverMatchesASecret(): void
