@@ -43,7 +43,8 @@ final class DashboardTest extends FunctionalTestCase
         $client = $this->monitoredClient();
         $storage = $this->storage();
         for ($i = 0; $i < 25; ++$i) {
-            $this->record($storage, self::NOW - 300 + $i, 'tollbooth_create_thing', 422, 30.0, 'name: This value should not be blank.');
+            $this->record($storage, self::NOW - 300 + $i, 'tollbooth_create_thing', 503, 30.0, 'The stock service did not answer.');
+            $this->record($storage, self::NOW - 300 + $i, 'tollbooth_get_thing', 422, 30.0, 'name: This value should not be blank.');
         }
 
         $client->request('GET', '/switchyard/tollbooth', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
@@ -51,8 +52,9 @@ final class DashboardTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('class="tb-hello failing"', $html);
-        self::assertStringContainsString('<h1>One failure.</h1>', $html);
-        self::assertMatchesRegularExpression('#<span class="what">422 name: This value should not be blank\.</span><span class="at">[0-9 -]*13:57</span>#', $html);
+        self::assertStringContainsString('<h1>One failure.</h1>', $html, 'client errors are the consumers\' mistakes: only the server errors count');
+        self::assertMatchesRegularExpression('#<span class="what">503 The stock service did not answer\.</span><span class="at">[0-9 -]*13:57</span>#', $html);
+        self::assertStringNotContainsString('This value should not be blank', $html);
         self::assertStringContainsString('href="/switchyard/tollbooth/apis/default/endpoints/create_thing"', $html);
         self::assertStringContainsString('<a class="sy-btn pri" href="/switchyard/tollbooth/apis/default/endpoints?sort=errors">See the failures →</a>', $html);
     }

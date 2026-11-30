@@ -16,7 +16,8 @@ of `README.md` for the definition of the public API.
 - A "Create an alert" link on the screens of an API, on an endpoint and on an inbound source, when an alerting
   product offers one (switchyard-kit's `sy_alert_rule_url()`, switchyard-contracts ^1.4). Needs that kit.
 - A home page, now the dashboard's entry point (`<path>`) and the first item of its menu: one large sentence
-  on how Tollbooth is doing. When something fails, it names the endpoints over the error threshold today and
+  on how Tollbooth is doing. When something fails, it names the endpoints over the error threshold today, counting only server
+  errors (a 401, 404 or 422 is the consumer's mistake; the map still counts them), and
   the inbound sources in trouble (a critical finding, or receptions to replay), each with its detail and time,
   and leads to their screen. Otherwise it names the last call or reception that came in. No figures: they
   stay on the screens. It refreshes itself (live indicator) and only links: nothing is done from it.

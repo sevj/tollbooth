@@ -19,8 +19,8 @@ use Tollbooth\Monitoring\CallRecord;
 use Tollbooth\Monitoring\Stats;
 
 /**
- * Reads what Tollbooth's home page says: the endpoints failing today and the inbound sources in trouble; else the
- * last call or reception that came in.
+ * Reads what Tollbooth's home page says: the endpoints failing today on the server side and the inbound sources
+ * in trouble; else the last call or reception that came in.
  *
  * An inbound source is in trouble when one of its findings is critical, or when receptions failed or went to
  * quarantine and wait to be replayed. A key about to expire or a breaking change is not a failure: their screens
@@ -55,7 +55,9 @@ final readonly class HomeStatus
     }
 
     /**
-     * The endpoints whose error rate is over the threshold today, with their last error.
+     * The endpoints whose server error rate is over the threshold today, with their last server error. Client
+     * errors (401, 404, 422…) are the consumers' mistakes, not the API down: they do not count here, while the
+     * map and the suite's card count them (Thresholds::failing).
      *
      * @return list<HomeProblemView>
      */
@@ -68,7 +70,7 @@ final readonly class HomeStatus
         $problems = [];
         $today = ConsumerDirectory::startOfDay($now->getTimestamp());
         foreach ($this->calls->totals($today, $now->getTimestamp() + 60, 'endpoint') as $stats) {
-            if (!$this->thresholds->failing($stats) || !$this->groups->has($stats->label)) {
+            if (!$this->thresholds->failingOnServer($stats) || !$this->groups->has($stats->label)) {
                 continue;
             }
             $group = $stats->label;
@@ -91,21 +93,13 @@ final readonly class HomeStatus
     }
 
     /**
-     * The last call of an endpoint that ended in error today, client or server: both count in its error rate.
+     * The last call of an endpoint that ended in a server error today.
      *
      * @param int $today the start of the day, in seconds
      */
     private function lastError(Stats $stats, int $today): ?CallRecord
     {
-        $last = null;
-        foreach ([5, 4] as $class) {
-            $call = $this->calls?->recent(new CallQuery(endpoint: $stats->key, group: $stats->label, statusClass: $class, since: $today * 1000, limit: 1))[0] ?? null;
-            if (null !== $call && (null === $last || $call->occurredAt > $last->occurredAt)) {
-                $last = $call;
-            }
-        }
-
-        return $last;
+        return $this->calls?->recent(new CallQuery(endpoint: $stats->key, group: $stats->label, statusClass: 5, since: $today * 1000, limit: 1))[0] ?? null;
     }
 
     /**
