@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
 ### Added
 - Rate limits can be counted on Redis: set `tollbooth.rate_limit.redis` to a DSN (`'%env(REDIS_URL)%'`, connected
   lazily with Symfony's `RedisAdapter`) or to `{client: <service id>}` to reuse a `\Redis`, `\RedisCluster` or Predis
