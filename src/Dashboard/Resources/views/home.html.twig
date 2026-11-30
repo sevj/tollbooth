@@ -13,7 +13,7 @@
 <div class="tb-hello-live">{{ sy_live('standard', {key: 'tollbooth-home'}) }}</div>
 
 <div data-refresh-region="home" class="tb-hello {{ status.state }}">
-<img class="tb-hello-mark" src="{{ sy_asset('tollbooth', 'favicon.svg') }}" width="56" height="56" alt="">
+{{ sy_mark('tollbooth', 56) }}
 
 {% if status.state == 'failing' %}
 <h1>{{ 'dashboard.home.failing.title'|trans({'%count%': status.problems|length}) }}</h1>
