@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-11-30
+
 ### Fixed
 - With `rate_limit.doctrine_plans` on, an application set up with `switchyard:setup` limited no call: the command
   creates the plans table but leaves it empty, and an empty table meant no plan at all, so API keys could not even be
