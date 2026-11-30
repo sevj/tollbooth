@@ -196,4 +196,6 @@ a.sy-stat:hover .v{color:var(--sy-accent)}
 .tb-hello-list strong{font-weight:500;font-size:15px;white-space:nowrap}
 .tb-hello-list .what{flex:1;min-width:0;font-size:14px;color:var(--sy-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tb-hello-list .at{margin-left:auto;font:12px var(--sy-mono);color:var(--sy-faint)}
+/* Consumers: the calls without a key, last and apart, so they read as a row and not as a section title. */
+.sy-tr.tb-keyless>*{border-top:1px dashed var(--sy-line-strong);background:var(--sy-sunken)}
 }

@@ -664,7 +664,8 @@ dashboard:
       peak: peak / min
       errors: errors
       seen: last seen
-    anonymous: '{1}anonymous · 1 IP|]1,Inf[anonymous · %count% IPs'
+    anonymous: '{1}1 IP|]1,Inf[%count% IPs'
+    keyless: no key
     never: never
     no_api: no API
     none: No consumer matches this filter.

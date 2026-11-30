@@ -664,7 +664,8 @@ dashboard:
       peak: pic / min
       errors: erreurs
       seen: vu
-    anonymous: '{1}anonyme · 1 IP|]1,Inf[anonyme · %count% IP'
+    anonymous: '{1}1 IP|]1,Inf[%count% IP'
+    keyless: sans clé
     never: jamais
     no_api: aucune API
     none: Aucun consommateur ne correspond à ce filtre.

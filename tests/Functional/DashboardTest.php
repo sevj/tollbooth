@@ -325,12 +325,12 @@ final class DashboardTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('<a href="/switchyard/tollbooth/consumers/acme">Acme ERP</a>', $html);
-        self::assertStringContainsString('anonymous · 1 IP', $html);
+        self::assertMatchesRegularExpression('~<div class="sy-tr tb-keyless" role="row"[^>]*>\s*<span role="cell"><span class="sy-cell-label">consumer</span><span class="sy-badge neutral">no key</span> <span class="sy-mu">1 IP</span>~', $html, 'the calls without a key read as a row: no key, their IPs');
         self::assertStringContainsString('Acme ERP <tspan class="pct">80%</tspan>', $html);
         self::assertMatchesRegularExpression('~<a href="/switchyard/tollbooth/consumers/acme"><text [^>]+>Acme ERP ~', $html);
 
         $client->request('GET', '/switchyard/tollbooth/consumers?show=throttled');
-        self::assertStringNotContainsString('anonymous · 1 IP', (string) $client->getResponse()->getContent());
+        self::assertStringNotContainsString('tb-keyless', (string) $client->getResponse()->getContent());
 
         $client->request('GET', '/switchyard/tollbooth/consumers/acme', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertResponseIsSuccessful();
