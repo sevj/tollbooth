@@ -31,7 +31,7 @@ Tollbooth is not on Packagist yet. Declare its repository in the application's `
 Then require it:
 
 ```
-composer require sevj/tollbooth:^1.0
+composer require sevj/tollbooth:^1.1
 ```
 
 ## 2. Register the bundle

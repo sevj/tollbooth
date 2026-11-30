@@ -234,7 +234,8 @@ tollbooth:
                 day: '200000/day'
         default_plan: free
         anonymous_plan: free
-        cache_pool: cache.app            # use a shared pool (Redis) with several servers
+        cache_pool: cache.app            # counters, unless redis is set
+        redis: '%env(REDIS_URL)%'        # optional: one atomic script per limit, sliding windows, no lock
         legacy_headers: false
     groups:
         partner:
@@ -250,7 +251,7 @@ An endpoint can add its own limits, counted for that endpoint only:
 final class SearchProducts { … }
 ```
 
-Limits are written `<count>/<interval>`, with intervals in seconds, minutes, hours or days (`100/10 seconds`, `50/5m`, `200000/day`). Windows are fixed and aligned on the clock: a minute window resets at the top of the minute, a day window at 00:00 UTC, so the reset time sent to clients is exact. A call refused by one limit is not counted against the others.
+Limits are written `<count>/<interval>`, with intervals in seconds, minutes, hours or days (`100/10 seconds`, `50/5m`, `200000/day`). By default, counters live in a cache pool, under a lock, over fixed windows aligned on the clock: a minute window resets at the top of the minute, a day window at 00:00 UTC, so the reset time sent to clients is exact. With `redis`, each limit is counted by one atomic Lua script, in one round trip and without a lock, so several servers share counters with nothing else to set up; windows then slide (the previous window weighs by the share of it still within the last `w` seconds), which removes the burst of twice the quota around a window boundary. A call refused by one limit is not counted against the others.
 
 Every response of a limited endpoint, errors included, reports every limit with the [IETF RateLimit headers](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/):
 
@@ -259,7 +260,7 @@ RateLimit-Policy: "burst";q=100;w=10, "minute";q=600;w=60, "day";q=200000;w=8640
 RateLimit: "burst";r=97;t=4, "minute";r=581;t=34, "day";r=46020;t=35869
 ```
 
-`q` is the quota, `w` the window and `t` the time until the reset, in seconds; `r` is what remains. A refused call answers 429 with `Retry-After` and the state of every limit:
+`q` is the quota, `w` the window and `t` the time until the reset, in seconds; `r` is what remains. On Redis, `t` is the time until the next call is accepted when `r` is 0, and until the whole quota is back otherwise (see [rate-limiting.md](docs/rate-limiting.md#response-headers)). A refused call answers 429 with `Retry-After` and the state of every limit:
 
 ```json
 {

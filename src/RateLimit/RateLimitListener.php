@@ -22,7 +22,7 @@ final readonly class RateLimitListener
 
     public function __construct(
         private PlanRegistry $plans,
-        private WindowCounter $counter,
+        private CounterInterface $counter,
         private bool $legacyHeaders = false,
     ) {
     }

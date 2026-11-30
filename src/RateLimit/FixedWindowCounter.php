@@ -13,7 +13,7 @@ use Tollbooth\Core\Metadata\Limit;
 /**
  * @internal
  */
-final readonly class WindowCounter
+final readonly class FixedWindowCounter implements CounterInterface
 {
     private LockFactory $locks;
 

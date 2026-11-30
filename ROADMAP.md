@@ -107,6 +107,7 @@ by default; design in [switchyard/docs/design/tollbooth-inbound.md](https://gith
 ## After 1.0
 
 - [ ] Inbound: content checks before handling (CSV header, JSON schema), PGP decryption
+- [x] Rate limit counters on Redis: one atomic Lua script per limit, no lock, sliding windows (`rate_limit.redis`)
 
 ## Later
 - [ ] HMAC request signatures and mTLS consumers
@@ -116,7 +117,7 @@ by default; design in [switchyard/docs/design/tollbooth-inbound.md](https://gith
 - [ ] Public documentation portal where each consumer follows its own usage and quota
 - [ ] Alerts through Symfony Notifier
 - [ ] Benchmarks with phpbench and an overhead budget
-- [ ] Token bucket and sliding window policies, `#[NoRateLimit]` to exempt an endpoint
+- [ ] Token bucket policy, sliding windows without Redis, `#[NoRateLimit]` to exempt an endpoint
 - [ ] Test helper asserting that a response matches its declared schema
 - [ ] Descriptions and examples on endpoints and fields, OpenAPI linting in CI
 - [ ] Documentation page assets shipped in the bundle instead of loaded from a CDN

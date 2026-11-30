@@ -31,6 +31,7 @@ docker compose run --rm php composer cs-fix
 
 - Read the exit code of the command itself (`composer qa; echo $?`), never through a pipe.
 - `TypedColumnsTest` also runs the conversion on PostgreSQL when `TOLLBOOTH_TEST_POSTGRES_URL` holds a connection URL.
+- The Redis rate limit tests run when `TOLLBOOTH_TEST_REDIS_URL` holds a DSN: `docker compose up -d redis`, then `docker compose run --rm -e TOLLBOOTH_TEST_REDIS_URL=redis://redis:6379 php composer test`.
 - `demo/` is a shop backend with six APIs on PostgreSQL, to try features by hand and develop the dashboard against real data (`demo/README.md`); it is excluded from the package. `demo:setup`, `demo:seed`, then `docker compose up -d demo` serves it on http://localhost:8080 and `demo:traffic` sends live calls. When a feature changes what an API can do, give the demo an endpoint that shows it. A bug the demo reveals is fixed on its own `fix/` branch with a regression test.
 - To see a page, `scripts/browse.ts` drives headless Edge over CDP on this repository's own port (9473); run it with a `tsx` from another project, for instance `../lignee/node_modules/.bin/tsx`. It refuses to start if the port is taken. Never open a visible browser window.
 
@@ -44,7 +45,7 @@ docker compose run --rm php composer cs-fix
   | `Core` | Endpoint attributes (auth and scope declarations included), groups, compiled metadata, routing, request hydration, responses, output conventions, problem details, the health contract, the storage base (`Core\Doctrine`) |
   | `Auth` | Consumers, API keys, reading the Symfony token for JWT and session users, access checks |
   | `Docs` | OpenAPI generation and the documentation UI |
-  | `RateLimit` | Plans, clock-aligned window counters, rate limit headers, 429 |
+  | `RateLimit` | Plans, window counters (cache pool and lock, or a Lua script on Redis), rate limit headers, 429 |
   | `Monitoring` | Call collection, storage adapters, aggregation |
   | `Health` | Runs the checks and findings, probes, report; each module ships the checks of its own parts |
   | `Changes` | Contract snapshots per release and their diff |

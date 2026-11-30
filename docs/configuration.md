@@ -64,6 +64,9 @@ tollbooth:
         default_plan: null
         anonymous_plan: null
         cache_pool: cache.app
+        redis:
+            dsn: null              # a string here is the DSN: redis: '%env(REDIS_URL)%'
+            client: null
         legacy_headers: false
         doctrine_plans:
             enabled: false
@@ -232,7 +235,10 @@ tollbooth:
 | `rate_limit.plans` | map of plan name to list or map of limit strings | `{}` | Limits of each plan, counted per consumer across every endpoint. `free: ['10/10 seconds', '60/minute']` or `pro: {burst: '100/10 seconds', day: '200000/day'}`. With `doctrine_plans`, these only seed the table and serve as fallback. |
 | `rate_limit.default_plan` | string or null | `null` | Plan of consumers that have none, or whose plan does not exist. Must be a key of `plans`. `null` means such consumers have no plan limits. |
 | `rate_limit.anonymous_plan` | string or null | `null` | Plan of `anonymous` consumers. Must be a key of `plans`. `null` falls back to `default_plan`. |
-| `rate_limit.cache_pool` | string | `cache.app` | Service id of the PSR-6 cache pool holding the counters, and, with `doctrine_plans`, the plans cached for 60 seconds. Use a shared pool (Redis, Memcached) when several servers answer. |
+| `rate_limit.cache_pool` | string | `cache.app` | Service id of the PSR-6 cache pool holding the counters (unless `redis` is set), and, with `doctrine_plans`, the plans cached for 60 seconds. Use a shared pool when several servers answer. |
+| `rate_limit.redis` | string or map | none | Count on Redis instead of `cache_pool`: one atomic Lua script per limit and per call, no lock, sliding windows. A string is the DSN. Leave it out to keep the cache pool. See [rate-limiting.md](rate-limiting.md#counting-on-redis). |
+| `rate_limit.redis.dsn` | string or null | `null` | Redis DSN (`redis://redis:6379`, `rediss://…`, `redis:?host[a]&host[b]&redis_cluster=1`), connected lazily with Symfony's `RedisAdapter::createConnection()`. Needs `ext-redis` or `predis/predis`. Hidden on the dashboard, since it may hold a password. |
+| `rate_limit.redis.client` | string or null | `null` | Service id of a `\Redis`, `\RedisCluster` or Predis client, to reuse a connection the application already has. Cannot be combined with `dsn`. |
 | `rate_limit.legacy_headers` | bool | `false` | Also send `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` for the tightest limit. |
 | `rate_limit.doctrine_plans.enabled` | bool | `false` | Keep the plans in a database table, edited from the dashboard. The table becomes the source of the plans and of the default and anonymous plans. Requires `doctrine/dbal`. |
 | `rate_limit.doctrine_plans.connection` | string | `default` | Doctrine DBAL connection name, or a service id when it contains a dot. |
@@ -388,6 +394,7 @@ Required libraries:
 | --- | --- | --- |
 | `auth.doctrine_keys.enabled: true` | `doctrine/dbal` | The build fails: *Tollbooth stores API keys with Doctrine DBAL. Run "composer require doctrine/dbal", or disable tollbooth.auth.doctrine_keys.* |
 | `rate_limit.doctrine_plans.enabled: true` | `doctrine/dbal` | The build fails: *Tollbooth stores rate limit plans with Doctrine DBAL. Run "composer require doctrine/dbal", or disable tollbooth.rate_limit.doctrine_plans.* |
+| `rate_limit.redis.dsn` | `ext-redis` or `predis/predis` | The build fails: *Tollbooth counts rate limits on Redis with ext-redis or predis/predis and symfony/cache. Install them, or remove tollbooth.rate_limit.redis.* |
 | `monitoring.enabled: true` | `doctrine/dbal` | The build fails: *Tollbooth monitoring stores calls with Doctrine DBAL. Run "composer require doctrine/dbal" (or doctrine/doctrine-bundle), or disable tollbooth.monitoring.* |
 | A connection name such as `default` | `doctrine/doctrine-bundle` | The service `doctrine.dbal.<name>_connection` does not exist and the container fails to compile. Without DoctrineBundle, register a `Doctrine\DBAL\Connection` service yourself and give its id (containing a dot) as `connection`. |
 | `jwt` or `user` on any endpoint | `symfony/security-bundle` | The build fails: *Endpoint "…" accepts the "jwt" authentication method, which needs symfony/security-bundle and a firewall in front of it.* |
@@ -408,6 +415,7 @@ These errors stop `cache:clear` or the first request in debug mode, so a misconf
 | A count of 0, or an interval of 0 | Same message, or `The interval of the rate limit "…" must be at least one minute.` |
 | Two limits of one plan, group or endpoint with the same name | `Two rate limits of "plan" are named "minute". Name them explicitly, for instance {burst: "100/1 minute"}.` |
 | `default_plan` or `anonymous_plan` not declared under `plans` | `Invalid configuration for path "tollbooth.rate_limit": The rate limit plan "gold" is not declared under "tollbooth.rate_limit.plans".` This also applies with `doctrine_plans`: leave both keys out when the plans exist only in the table. |
+| `rate_limit.redis` with both `dsn` and `client` | `Invalid configuration for path "tollbooth.rate_limit.redis": Give "tollbooth.rate_limit.redis" either a "dsn" or a "client", not both.` |
 | `auth.api_keys.<name>` without `id` or `hash`, or with an empty one | Symfony's required or empty-value error for that path. |
 | An enum value outside its list (`output.envelope`, `output.case`, group output, `dashboard.locale`) | Symfony's invalid-value error listing the permitted values. |
 | An integer below its minimum, `error_rate` outside 0 to 1 | Symfony's out-of-range error. |
@@ -420,7 +428,7 @@ Not checked at build time:
 - the `plan` of an API key: an unknown plan falls back to `default_plan` at runtime;
 - the format of `expires_at` and `allowed_ips`;
 - that a firewall actually covers the endpoints accepting `jwt` or `user`: only the presence of the security bundle is checked;
-- that the cache pools, connections and provider services behave: the [health checks](health.md) cover the pools and tables at runtime.
+- that the cache pools, connections, Redis and provider services behave: the [health checks](health.md) cover the pools, Redis and tables at runtime. A `redis.client` service that is not a `Redis`, `RedisCluster` or Predis client fails when the counter is first built.
 
 An empty list in `auth.default` or `groups.<name>.auth` stops the build, since every call would be refused. Use `#[PublicEndpoint]` or `[anonymous]` for open endpoints.
 

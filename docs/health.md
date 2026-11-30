@@ -106,7 +106,7 @@ Authorization: Bearer 9f2c…
 | `checks[].summary` | string | The check's summary. |
 | `checks[].duration_ms` | float | Time the check took. |
 | `findings` | list | `{"level": "warning" \| "info", "message": "…"}`, warnings first. |
-| `facts` | object | `tollbooth` (installed version, `dev` outside Composer), `symfony`, `php` (with `· opcache on` when OPcache is active), `environment`, `conventions` (top-level envelope and case), `rate_limit` (`cache pool <id>` or `off`), `monitoring` (`doctrine · <connection>` or `off`). |
+| `facts` | object | `tollbooth` (installed version, `dev` outside Composer), `symfony`, `php` (with `· opcache on` when OPcache is active), `environment`, `conventions` (top-level envelope and case), `rate_limit` (`cache pool <id>`, `redis · sliding windows` or `off`), `monitoring` (`doctrine · <connection>` or `off`). |
 
 The routes and this JSON shape are part of the public API.
 
@@ -157,7 +157,7 @@ They run first, in this order, each only when its part is enabled:
 | Name | Registered when | Ok | Warning | Critical |
 | --- | --- | --- | --- | --- |
 | `metadata` | always | `<n> endpoints compiled in <m> groups.` | No endpoint is compiled: *No endpoint is declared, or the container was built before they were.* | never |
-| `rate_limit_storage` | rate limiting on, with `plans` or `doctrine_plans` | Writes a random value to `rate_limit.cache_pool`, reads it back: *Cache pool "<id>" answers in <t> ms.* | never | The value read back differs: *The cache pool "<id>" does not keep what is written to it: rate limits cannot be counted.* An exception from the pool is also critical. |
+| `rate_limit_storage` | rate limiting on, with `plans` or `doctrine_plans` | Writes a random value to `rate_limit.cache_pool`, reads it back: *Cache pool "<id>" answers in <t> ms.* | never | The value read back differs: *The cache pool "<id>" does not keep what is written to it: rate limits cannot be counted.* An exception from the pool is also critical. With `rate_limit.redis`, the check runs a one-line Lua script instead (*Redis answers in <t> ms.*) and is critical when Redis cannot be reached or does not run it: *Redis does not run the rate limit script (<error>): calls are let through without being counted.* |
 | `plan_storage` | rate limiting on, with `doctrine_plans` | `<n> plans, default <name>.` | The table is out of date (*Run tollbooth:plan:setup.*), or holds no plan (calls are not limited; the message suggests `tollbooth:plan:setup` when plans are declared in YAML, the dashboard otherwise). | The table cannot be read: only the plans declared in configuration apply. |
 | `monitoring` | monitoring on | *Tables ready, no call recorded yet.*, *Recording calls, nothing to aggregate yet.* or *Recording calls, aggregated up to <time> UTC.* | Aggregation is more than `max_lag_minutes` behind (the lag counts from two minutes ago, since the last minute is aggregated one minute after it ends); or calls older than `monitoring.calls_retention_days` are still stored one day or more past their retention. | The tables cannot be read: *Run tollbooth:monitoring:setup, or check the connection.* |
 | `api_key_storage` | `auth.doctrine_keys` on | `<n> stored keys.` | The table is out of date: *Run tollbooth:api-key:setup.* | The table cannot be read: calls with a key not declared in configuration fail. |

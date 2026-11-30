@@ -121,6 +121,20 @@ final class TestKernel extends Kernel implements CompilerPassInterface
         ]);
 
         $open = ['default' => ['anonymous']];
+        $limited = [
+            'path_prefix' => '/api',
+            'auth' => ['default' => ['api_key'], 'api_keys' => TestKeys::config()],
+            'rate_limit' => [
+                'plans' => [
+                    'pro' => ['burst' => '3/10 seconds', 'minute' => '5/minute'],
+                    'open' => ['2/minute'],
+                ],
+                'default_plan' => 'pro',
+                'anonymous_plan' => 'open',
+                'cache_pool' => 'tollbooth.test_limits',
+                'legacy_headers' => true,
+            ],
+        ];
         $container->extension('tollbooth', match ($this->environment) {
             'json_api' => ['path_prefix' => '/api', 'auth' => $open, 'output' => ['envelope' => 'json_api', 'case' => 'snake_case']],
             'groups' => [
@@ -146,20 +160,8 @@ final class TestKernel extends Kernel implements CompilerPassInterface
                     ],
                 ],
             ],
-            'rate_limit' => [
-                'path_prefix' => '/api',
-                'auth' => ['default' => ['api_key'], 'api_keys' => TestKeys::config()],
-                'rate_limit' => [
-                    'plans' => [
-                        'pro' => ['burst' => '3/10 seconds', 'minute' => '5/minute'],
-                        'open' => ['2/minute'],
-                    ],
-                    'default_plan' => 'pro',
-                    'anonymous_plan' => 'open',
-                    'cache_pool' => 'tollbooth.test_limits',
-                    'legacy_headers' => true,
-                ],
-            ],
+            'rate_limit' => $limited,
+            'rate_limit_redis' => array_replace_recursive($limited, ['rate_limit' => ['redis' => getenv('TOLLBOOTH_TEST_REDIS_URL') ?: 'redis://redis:6379']]),
             'monitoring' => [
                 'path_prefix' => '/api',
                 'auth' => [...$open, 'doctrine_keys' => ['enabled' => true, 'connection' => 'tollbooth.test_connection']],
@@ -299,7 +301,7 @@ final class TestKernel extends Kernel implements CompilerPassInterface
         if ('auth' === $this->environment) {
             $services->load('Tollbooth\\Tests\\Fixtures\\Secured\\', __DIR__.'/Secured/');
         }
-        if ('rate_limit' === $this->environment) {
+        if (\in_array($this->environment, ['rate_limit', 'rate_limit_redis'], true)) {
             $services->load('Tollbooth\\Tests\\Fixtures\\Limited\\', __DIR__.'/Limited/');
             $services->set('clock', MockClock::class)->args([self::NOW, 'UTC'])->public();
         }

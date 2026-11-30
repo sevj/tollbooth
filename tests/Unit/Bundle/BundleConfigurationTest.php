@@ -8,9 +8,16 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
+use Symfony\Component\DependencyInjection\Reference;
 use Tollbooth\Auth\ApiKey\InMemoryApiKeyProvider;
 use Tollbooth\Auth\ApiKey\ManageableApiKeyProviderInterface;
 use Tollbooth\Auth\DependencyInjection\ManageableKeyProviderPass;
+use Tollbooth\RateLimit\CounterInterface;
+use Tollbooth\RateLimit\FixedWindowCounter;
+use Tollbooth\RateLimit\Health\CounterStorageCheck;
+use Tollbooth\RateLimit\Health\RedisCounterStorageCheck;
+use Tollbooth\RateLimit\Redis\RedisScripts;
+use Tollbooth\RateLimit\Redis\SlidingWindowCounter;
 use Tollbooth\Tests\Fixtures\Auth\ManagedKeys;
 use Tollbooth\TollboothBundle;
 
@@ -69,6 +76,41 @@ final class BundleConfigurationTest extends TestCase
         $readOnly->setDefinition('app.keys', new Definition(InMemoryApiKeyProvider::class));
         (new ManageableKeyProviderPass())->process($readOnly);
         self::assertFalse($readOnly->hasAlias(ManageableApiKeyProviderInterface::class));
+    }
+
+    public function testRateLimitsAreCountedOnTheCachePoolByDefault(): void
+    {
+        $container = $this->load(['rate_limit' => ['plans' => ['free' => ['60/minute']]]]);
+
+        self::assertSame(FixedWindowCounter::class, (string) $container->getAlias(CounterInterface::class));
+        self::assertTrue($container->hasDefinition(CounterStorageCheck::class));
+        self::assertFalse($container->hasDefinition(RedisScripts::class));
+    }
+
+    public function testARedisDsnCountsOnRedis(): void
+    {
+        $container = $this->load(['rate_limit' => ['plans' => ['free' => ['60/minute']], 'redis' => 'redis://redis:6379']]);
+
+        self::assertSame(SlidingWindowCounter::class, (string) $container->getAlias(CounterInterface::class));
+        self::assertSame(['redis://redis:6379'], $container->getDefinition(RedisScripts::class)->getArguments());
+        self::assertTrue($container->hasDefinition(RedisCounterStorageCheck::class));
+        self::assertFalse($container->hasDefinition(CounterStorageCheck::class));
+    }
+
+    public function testARedisClientServiceCountsOnRedis(): void
+    {
+        $container = $this->load(['rate_limit' => ['redis' => ['client' => 'app.redis']]]);
+
+        self::assertSame(SlidingWindowCounter::class, (string) $container->getAlias(CounterInterface::class));
+        self::assertEquals([new Reference('app.redis')], $container->getDefinition(RedisScripts::class)->getArguments());
+    }
+
+    public function testARedisDsnAndClientCannotBeCombined(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('either a "dsn" or a "client", not both');
+
+        $this->load(['rate_limit' => ['redis' => ['dsn' => 'redis://redis:6379', 'client' => 'app.redis']]]);
     }
 
     /**
