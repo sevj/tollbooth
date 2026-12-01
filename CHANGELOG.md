@@ -8,6 +8,13 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-01
+
+### Added
+- The inbound pages follow the receptions live, with the suite's live indicator (`sy_live()`, every 5 s, pause kept
+  per tab): the overview (figures and sources), a source's page, webhook or not (its health, pipeline, latest calls
+  and receptions) and the receptions list (its count and rows). A held reception is seen going on without reloading.
+
 ## [1.3.0] - 2026-12-01
 
 ### Added

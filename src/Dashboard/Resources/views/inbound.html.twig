@@ -13,17 +13,17 @@
 <h1>{{ 'dashboard.inbound.title'|trans }}</h1>
 <div class="sub">{{ 'dashboard.inbound.summary'|trans({'%count%': rows|length}) }}</div>
 </div>
-<div class="sy-actions"><a class="sy-btn" href="{{ path('tollbooth_dashboard_inbound_receptions') }}">{{ 'dashboard.inbound.all_receptions'|trans }}</a></div>
+<div class="sy-actions">{{ sy_live() }}<a class="sy-btn" href="{{ path('tollbooth_dashboard_inbound_receptions') }}">{{ 'dashboard.inbound.all_receptions'|trans }}</a></div>
 </div>
 
-<div class="sy-stats">
+<div class="sy-stats" data-refresh-region="figures">
 <div class="sy-stat"><div class="sy-th">{{ 'dashboard.inbound.stat.received'|trans }}</div><div class="v">{{ totals.received|sy_number }}</div></div>
 <div class="sy-stat"><div class="sy-th">{{ 'dashboard.inbound.stat.problems'|trans }}</div><div class="v{% if totals.problems > 0 %} bad{% endif %}">{{ totals.problems }}</div></div>
 <a class="sy-stat" href="{{ path('tollbooth_dashboard_inbound_receptions', {state: 'replay'}) }}"><div class="sy-th">{{ 'dashboard.inbound.stat.replay'|trans }}</div><div class="v{% if totals.replay > 0 %} warning{% endif %}">{{ totals.replay|sy_number }}</div></a>
 <a class="sy-stat" href="{{ path('tollbooth_dashboard_inbound_receptions', {state: 'rejected'}) }}"><div class="sy-th">{{ 'dashboard.inbound.stat.rejected'|trans }}</div><div class="v">{{ totals.rejected|sy_number }}</div></a>
 </div>
 
-<section class="sy-panel" aria-labelledby="sources-title">
+<section class="sy-panel" aria-labelledby="sources-title" data-refresh-region="sources">
 <div class="sy-ph"><h2 id="sources-title">{{ 'dashboard.inbound.sources'|trans }}</h2><span class="sub">{{ 'dashboard.inbound.worst_first'|trans }}</span></div>
 {% if rows is empty %}
 <div class="sy-empty">{{ 'dashboard.inbound.no_source'|trans }}</div>

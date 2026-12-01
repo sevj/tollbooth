@@ -11,10 +11,11 @@
 {% block body %}
 <div class="sy-head">
 <div>
-<h1>{{ inbound.health(row.health.status.value) }} {{ source.name }}</h1>
+<h1><span data-refresh-region="source-health">{{ inbound.health(row.health.status.value) }}</span> {{ source.name }}</h1>
 <div class="sub">{{ inbound.channel(source.channel.value) }} {{ 'dashboard.inbound.partner'|trans({'%partner%': source.partner}) }}</div>
 </div>
 <div class="sy-actions">
+{{ sy_live() }}
 {% set alert_url = sy_alert_rule_url('tollbooth.inbound.failed', {source: source.name}) %}{% if alert_url %}<a class="sy-btn" href="{{ alert_url }}">{{ sy_icon('alert', 14) }}{{ 'dashboard.alert.create'|trans }}</a>{% endif %}
 <a class="sy-btn" href="{{ path('tollbooth_dashboard_inbound_receptions', {source: source.name}) }}">{{ 'dashboard.inbound.all_receptions'|trans }}</a>
 {% if source.polled and tb_can('operate') %}
@@ -28,7 +29,7 @@
 
 {{ sy_links('tollbooth:source:' ~ source.name) }}
 
-<section class="sy-panel" aria-labelledby="recent-title">
+<section class="sy-panel" aria-labelledby="recent-title" data-refresh-region="recent">
 <div class="sy-ph"><h2 id="recent-title">{{ 'dashboard.inbound.recent'|trans }}</h2><span class="sub">{{ 'dashboard.inbound.last_day'|trans({'%count%': row.received}) }}</span></div>
 {% include '@TollboothDashboard/_inbound_receptions.html.twig' %}
 </section>
