@@ -11,6 +11,8 @@ use Switchyard\Contracts\Link\LinkActivityProviderInterface;
 use Switchyard\Contracts\Link\LinkEnd;
 use Switchyard\Contracts\Link\LinkKind;
 use Switchyard\Contracts\Link\LinkProviderInterface;
+use Switchyard\Contracts\Reference\ObjectReference;
+use Switchyard\Kit\Link\LinkCauseResolverInterface;
 use Switchyard\Kit\Link\LinkOriginProviderInterface;
 use Tollbooth\Inbound\ReceptionQuery;
 use Tollbooth\Inbound\ReceptionState;
@@ -34,7 +36,7 @@ use Tollbooth\Monitoring\CallReaderInterface;
  *
  * @internal
  */
-final readonly class TollboothLinks implements LinkProviderInterface, LinkActivityProviderInterface, LinkOriginProviderInterface
+final readonly class TollboothLinks implements LinkProviderInterface, LinkActivityProviderInterface, LinkOriginProviderInterface, LinkCauseResolverInterface
 {
     public const string PRODUCT = 'tollbooth';
 
@@ -177,5 +179,27 @@ final readonly class TollboothLinks implements LinkProviderInterface, LinkActivi
     private static function at(int $milliseconds): \DateTimeImmutable
     {
         return new \DateTimeImmutable('@'.intdiv($milliseconds, 1000));
+    }
+
+    /**
+     * A reception or an API call as the cause of what it started (a Fluxx run a host handler launched): the source
+     * it came in by, or the API it called, so that traffic counts on their declared links.
+     */
+    public function origin(ObjectReference $cause): ?LinkEnd
+    {
+        if (self::PRODUCT !== $cause->product) {
+            return null;
+        }
+        try {
+            return match ($cause->type) {
+                'reception' => null === ($reception = $this->receptions?->get($cause->id)) ? null : self::source($reception->source),
+                'call' => null === ($call = $this->calls?->find($cause->id)) ? null : self::api($call->group),
+                default => null,
+            };
+        } catch (\Throwable $exception) {
+            $this->logger?->warning('Tollbooth could not read {cause}: {message}', ['cause' => (string) $cause, 'message' => $exception->getMessage()]);
+
+            return null;
+        }
     }
 }

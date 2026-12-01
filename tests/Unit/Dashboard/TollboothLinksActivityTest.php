@@ -6,7 +6,12 @@ namespace Tollbooth\Tests\Unit\Dashboard;
 
 use PHPUnit\Framework\TestCase;
 use Switchyard\Contracts\Link\LinkActivity;
+use Switchyard\Contracts\Reference\ObjectReference;
 use Tollbooth\Dashboard\Suite\TollboothLinks;
+use Tollbooth\Inbound\Channel;
+use Tollbooth\Inbound\Reception;
+use Tollbooth\Inbound\ReceptionState;
+use Tollbooth\Inbound\ReceptionStoreInterface;
 use Tollbooth\Monitoring\CallQuery;
 use Tollbooth\Monitoring\CallReaderInterface;
 use Tollbooth\Monitoring\Stats;
@@ -28,5 +33,19 @@ final class TollboothLinksActivityTest extends TestCase
         $activity = iterator_to_array($links->activity(new \DateTimeImmutable('-1 hour')), false);
 
         self::assertSame(['system:web_shop|delivers|tollbooth:api:shop'], array_map(static fn (LinkActivity $activity): string => $activity->link->key(), $activity));
+    }
+
+    public function testAReceptionAsACauseIsTheSourceItCameInBy(): void
+    {
+        $receptions = $this->createStub(ReceptionStoreInterface::class);
+        $receptions->method('get')->willReturnCallback(static fn (string $id): ?Reception => 'r1' === $id
+            ? new Reception('r1', 'hubspot', Channel::Webhook, ReceptionState::Handled, new \DateTimeImmutable(), null, 'f', 10, null, null)
+            : null);
+        $links = new TollboothLinks([], [], receptions: $receptions);
+
+        self::assertSame('tollbooth:source:hubspot', (string) $links->origin(new ObjectReference('tollbooth', 'reception', 'r1')));
+        self::assertNull($links->origin(new ObjectReference('tollbooth', 'reception', 'gone')), 'a reception no longer kept');
+        self::assertNull($links->origin(new ObjectReference('tollbooth', 'call', 'r1')), 'no call reader: no API');
+        self::assertNull($links->origin(new ObjectReference('fluxx', 'run', 'r1')));
     }
 }
