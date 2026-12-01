@@ -241,6 +241,20 @@ final class TestKernel extends Kernel implements CompilerPassInterface
                             'max_hold' => '10 minutes',
                             'handler' => RecordingHandler::class,
                         ],
+                        'carrier_by_id' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/carrier-by-id',
+                            'event_id' => 'id',
+                            'deduplicate' => ['by' => 'external_id'],
+                            'handler' => RecordingHandler::class,
+                        ],
+                        'carrier_window' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/carrier-window',
+                            'event_id' => 'id',
+                            'deduplicate' => ['within' => '10 minutes'],
+                            'handler' => RecordingHandler::class,
+                        ],
                         // The same content within 10 minutes is a duplicate, not after.
                         'recent' => [
                             'channel' => 'webhook',

@@ -15,6 +15,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Tollbooth\Core\Health\HealthStatus;
 use Tollbooth\Inbound\Expectation\Expectations;
 use Tollbooth\Inbound\Health\InboundSourceCheck;
+use Tollbooth\Inbound\ReceptionHandling;
 use Tollbooth\Inbound\ReceptionQuery;
 use Tollbooth\Inbound\ReceptionState;
 use Tollbooth\Inbound\ReceptionStoreInterface;
@@ -126,9 +127,60 @@ final class InboundHeldTest extends FunctionalTestCase
 
         $failed = $this->store()->get($id);
         self::assertSame(ReceptionState::Failed, $failed?->state);
-        self::assertStringContainsString('longer than its source allows: run r1 is running on 7:123', (string) $failed->error);
+        self::assertStringContainsString('beyond the max_hold of its source', (string) $failed->error);
+        self::assertStringContainsString('run r1 is running on 7:123', (string) $failed->error);
         self::assertCount(1, $signals, 'a failed reception is a signal, as any other');
         self::assertSame([ReceptionState::Failed], array_map(static fn (object $reception): ReceptionState => $reception->state, $this->store()->find(new ReceptionQuery('notify'))));
+    }
+
+    #[Test]
+    public function aHeldReceptionIsTakenByOneResumeOnlyAndIgnoresStaleMessages(): void
+    {
+        RecordingHandler::$retryLater = new RetryLater($this->clock()->now()->modify('+30 seconds'), 'run r1 is running on 7:123');
+        $this->post('notify', '{"id":7}');
+        $id = $this->receptionId();
+
+        // A message left from an earlier dispatch does not handle it before its time.
+        $handling = self::getContainer()->get(ReceptionHandling::class);
+        self::assertInstanceOf(ReceptionHandling::class, $handling);
+        $handling->handle($id);
+        self::assertSame(ReceptionState::Held, $this->store()->get($id)?->state);
+        self::assertCount(1, $this->store()->attempts($id), 'not even attempted');
+
+        $this->clock()->sleep(31);
+        self::assertSame([$id], $this->store()->heldDue($this->clock()->now()));
+        self::assertSame([], $this->store()->heldDue($this->clock()->now()), 'a second resume finds it taken');
+        self::assertSame(ReceptionState::Received, $this->store()->get($id)?->state);
+        self::assertNotNull($this->store()->get($id)->heldSince, 'its wait goes on counting while it is handled again');
+    }
+
+    #[Test]
+    public function aHeldReceptionIsNotPruned(): void
+    {
+        RecordingHandler::$retryLater = new RetryLater($this->clock()->now()->modify('+30 seconds'), 'run r1 is running on 7:123');
+        $this->post('notify', '{"id":7}');
+        $id = $this->receptionId();
+
+        $future = $this->clock()->now()->modify('+1 year');
+        self::assertSame([], $this->store()->expiredContents('notify', $future), 'its content is kept to handle it again');
+        self::assertSame(0, $this->store()->deleteBefore('notify', $future));
+        self::assertNotNull($this->store()->get($id)?->contentPath);
+    }
+
+    #[Test]
+    public function aSourceCanDeduplicateOnItsEventIdOnlyOrWithinAWindow(): void
+    {
+        // carrier: event_id "id", the default rule (either), the whole retention.
+        $this->post('carrier_by_id', '{"id":"evt_1","n":1}');
+        $this->post('carrier_by_id', '{"id":"evt_1","n":2}');
+        self::assertTrue($this->json($this->client)['duplicate'], 'same event id, other content');
+        $this->post('carrier_by_id', '{"id":"evt_2","n":2}');
+        self::assertFalse($this->json($this->client)['duplicate'], 'same content as nothing kept, other event id');
+
+        $this->post('carrier_window', '{"id":"evt_3"}');
+        $this->clock()->sleep(11 * 60);
+        $this->post('carrier_window', '{"id":"evt_3"}');
+        self::assertFalse($this->json($this->client)['duplicate'], 'either, within 10 minutes: an old event id no longer counts');
     }
 
     #[Test]
@@ -147,7 +199,7 @@ final class InboundHeldTest extends FunctionalTestCase
 
     private function post(string $source, string $body): void
     {
-        $this->client->request('POST', '/hooks/'.$source, server: ['CONTENT_TYPE' => 'application/json'], content: $body);
+        $this->client->request('POST', '/hooks/'.str_replace('_', '-', $source), server: ['CONTENT_TYPE' => 'application/json'], content: $body);
     }
 
     private function resume(): string

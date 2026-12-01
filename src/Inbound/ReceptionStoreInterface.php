@@ -49,7 +49,9 @@ interface ReceptionStoreInterface
     public function waiting(string $source): array;
 
     /**
-     * @return list<string> the held receptions due again at $now, the earliest first
+     * Takes the held receptions due again at $now back to "received", each one for a single caller.
+     *
+     * @return list<string> the receptions taken, the earliest first
      */
     public function heldDue(\DateTimeImmutable $now, int $limit = 100): array;
 

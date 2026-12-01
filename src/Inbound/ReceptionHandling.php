@@ -43,6 +43,11 @@ final readonly class ReceptionHandling
         if (!$replay && ReceptionState::Handled === $reception->state) {
             return $reception;
         }
+        // A held reception goes on only once the resume task takes it back (or an operator replays it): a message
+        // left from an earlier dispatch must not handle it before its time, nor twice.
+        if (!$replay && ReceptionState::Held === $reception->state) {
+            return $reception;
+        }
         if ($replay && !$reception->state->canReplay()) {
             throw new \LogicException(\sprintf('Reception %s is %s and cannot be replayed.', $reception->id, $reception->state->value));
         }
@@ -87,12 +92,13 @@ final readonly class ReceptionHandling
             $retryLater = self::retryLater($exception);
             if (null !== $retryLater) {
                 $now = $this->now();
-                $heldSince = ReceptionState::Held === $reception->state && null !== $reception->heldSince ? $reception->heldSince : $now;
+                // Kept by the resume task, which takes a held reception back to "received": the wait goes on counting.
+                $heldSince = $reception->heldSince ?? $now;
                 $heldReason = $retryLater->reason();
                 $failure = null;
                 if ($retryLater->retryAt() > $heldSince->modify(\sprintf('+%d seconds', $source->maxHold))) {
                     // Not rethrown: Messenger's retry would hold it again, for another max_hold.
-                    $error = \sprintf('Held since %s, longer than its source allows: %s', $heldSince->format(\DATE_ATOM), $heldReason);
+                    $error = \sprintf('Told to wait until %s, beyond the max_hold of its source (held since %s): %s', $retryLater->retryAt()->format(\DATE_ATOM), $heldSince->format(\DATE_ATOM), $heldReason);
                 } else {
                     $state = ReceptionState::Held;
                     $error = $heldReason;

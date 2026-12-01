@@ -16,7 +16,9 @@ of `README.md` for the definition of the public API.
   hands the held receptions whose time has come back to their handling; Headway runs it every minute
   (`tollbooth.inbound_resume`). A reception held longer than its source's `max_hold` (`1 hour` by default) fails, with
   the reason. The receptions list and page show the state, its reason and the next try; a source's health warns when
-  receptions are held for more than half their `max_hold`.
+  receptions are held for more than half their `max_hold`. The resume task takes each due reception back to
+  `received` itself, so two resumes never hand the same one twice, and a leftover message does not handle a held
+  reception before its time. Held receptions are never pruned, content included.
 - Per-source deduplication: `deduplicate: { by: either | external_id | content | none, within: <duration> }`, also on
   `#[Webhook]` (`deduplicate`, `maxHold`). The default (`either`, the whole retention) is today's rule. `none` handles
   every reception, for senders whose identical messages are separate events; `within` only compares with the

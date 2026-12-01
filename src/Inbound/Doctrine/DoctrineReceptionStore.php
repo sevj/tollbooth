@@ -170,7 +170,23 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
             ->setParameter('now', StoredValue::at($now))
             ->executeQuery()->fetchFirstColumn();
 
-        return array_map(self::str(...), $ids);
+        // Taken back to "received", one row at a time and only if still held: of two resumes, only one gets each.
+        $taken = [];
+        foreach (array_map(self::str(...), $ids) as $id) {
+            $updated = $this->connection->createQueryBuilder()
+                ->update($this->receptions)
+                ->set('state', ':received')
+                ->where('id = :id AND state = :held')
+                ->setParameter('received', ReceptionState::Received->value)
+                ->setParameter('held', ReceptionState::Held->value)
+                ->setParameter('id', $id)
+                ->executeStatement();
+            if (1 === (int) $updated) {
+                $taken[] = $id;
+            }
+        }
+
+        return $taken;
     }
 
     public function holding(string $source): array
@@ -371,8 +387,8 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
         $rows = $this->connection->createQueryBuilder()
             ->select('id', 'content_path')->from($this->receptions)
             // A reception under lease keeps its content: its consumer is reading it.
-            ->where('source = :source AND received_at < :before AND content_path IS NOT NULL AND state <> :claimed')
-            ->setParameter('claimed', ReceptionState::Claimed->value)
+            ->where('source = :source AND received_at < :before AND content_path IS NOT NULL AND state NOT IN (:busy)')
+            ->setParameter('busy', [ReceptionState::Claimed->value, ReceptionState::Held->value], ArrayParameterType::STRING)
             ->setParameter('source', $source)
             ->setParameter('before', StoredValue::at($before))
             ->setMaxResults($limit)
@@ -401,9 +417,10 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
     {
         $ids = $this->connection->createQueryBuilder()
             ->select('id')->from($this->receptions)
-            ->where('source = :source AND received_at < :before AND content_path IS NULL')
+            ->where('source = :source AND received_at < :before AND content_path IS NULL AND state <> :held')
             ->setParameter('source', $source)
             ->setParameter('before', StoredValue::at($before))
+            ->setParameter('held', ReceptionState::Held->value)
             ->executeQuery()->fetchFirstColumn();
         if ([] === $ids) {
             return 0;

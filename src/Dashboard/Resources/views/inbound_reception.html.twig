@@ -28,7 +28,7 @@
 </div>
 </div>
 {% if replayed == 'received' %}<div class="sy-notice" role="status"><span class="sy-dot ok"></span>{{ 'dashboard.inbound.replayed_pull'|trans }}</div>{% elseif replayed %}<div class="sy-notice" role="status"><span class="sy-dot {{ replayed == 'handled' ? 'ok' : 'bad' }}"></span>{{ 'dashboard.inbound.replayed'|trans({'%state%': ('dashboard.inbound.state.' ~ replayed)|trans}) }}</div>{% endif %}
-{% if reception.state.value == 'held' %}<div class="sy-notice waiting" role="status"><span class="sy-dot waiting"></span><span>{{ 'dashboard.inbound.held_notice'|trans({'%reason%': reception.heldReason, '%until%': reception.heldUntil ? reception.heldUntil|date('H:i:s') : '', '%since%': reception.heldSince ? reception.heldSince|date('H:i:s') : ''}) }}</span></div>{% endif %}
+{% if reception.state.value == 'held' %}<div class="sy-notice waiting" role="status"><span class="sy-dot waiting"></span><span>{{ 'dashboard.inbound.held_notice'|trans({'%reason%': reception.heldReason, '%until%': reception.heldUntil ? reception.heldUntil|date('d/m H:i:s') : '', '%since%': reception.heldSince ? reception.heldSince|date('d/m H:i:s') : ''}) }}</span></div>{% endif %}
 {% if reception.error %}<div class="sy-notice bad" role="alert"><span class="sy-dot bad"></span><span class="sy-m">{{ reception.error }}</span></div>{% endif %}
 
 <section class="sy-panel" aria-labelledby="facts-title">
