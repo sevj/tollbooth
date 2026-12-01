@@ -21,6 +21,11 @@ final class InboundSchema extends TollboothSchema
         return $this->tablePrefix.'inbound_reception';
     }
 
+    public function contents(): string
+    {
+        return $this->tablePrefix.'inbound_content';
+    }
+
     public function attempts(): string
     {
         return $this->tablePrefix.'inbound_attempt';
@@ -73,6 +78,12 @@ final class InboundSchema extends TollboothSchema
         $attempts->addColumn('operator', Types::STRING, ['length' => 190, 'notnull' => false]);
         $attempts->setPrimaryKey(['id']);
         $attempts->addIndex(['reception_id'], $this->attempts().'_by_reception');
+
+        $contents = $schema->createTable($this->contents());
+        $contents->addColumn('path', Types::STRING, ['length' => 255]);
+        $contents->addColumn('content', Types::BLOB);
+        $contents->addColumn('size', Types::INTEGER);
+        $contents->setPrimaryKey(['path']);
 
         $states = $schema->createTable($this->states());
         $states->addColumn('source', Types::STRING, ['length' => 64]);

@@ -18,7 +18,8 @@ composer require doctrine/dbal league/flysystem symfony/messenger
   `tollbooth_inbound_source_state`). Create them with `bin/console tollbooth:inbound:setup` (or `switchyard:setup`
   for every Switchyard product), or put the output of `--dump-sql` in a migration.
 - Flysystem keeps the raw contents, and reads partners' storages. Add the adapter of each storage you
-  read: `league/flysystem-sftp-v3`, `league/flysystem-async-aws-s3` or `league/flysystem-aws-s3-v3`.
+  read: `league/flysystem-sftp-v3`, `league/flysystem-async-aws-s3` or `league/flysystem-aws-s3-v3`. It is not
+  needed when every source keeps its contents in the database and none reads files (see *Where contents are kept*).
 - Messenger is optional: route `Tollbooth\Inbound\Messenger\HandleReception` to a transport so handling
   happens in a worker. Without a transport, handling runs during the request or the poll.
 
@@ -55,6 +56,7 @@ tollbooth:
           tolerance: 300
         event_id: id                    # JSON path ("data.id") or "header:X-Event-Id"
         deduplicate: { by: either, within: ~ }   # see "Duplicates" below
+        contents: filesystem            # or database: see "Where contents are kept"
         max_hold: 1 hour                # a reception held longer fails, see "Held receptions"
         handler: App\Billing\PaymentEventsHandler
 
@@ -368,6 +370,37 @@ health page and so in Flagman's rules. It reports the worst of:
   one. Until the first one arrives, the source is late.
 - `schedule`: a cron expression (`dragonmantank/cron-expression`); a reception is due between two of its
   times. One received after the time, but before the check, still counts.
+
+## Where contents are kept
+
+What a source receives is kept as it came, so a reception can be handled again (replay, a held reception going on)
+after its first attempt. Each source chooses where:
+
+```yaml
+tollbooth:
+    inbound:
+        storage: ~                     # the Flysystem storage of the "filesystem" sources: a local folder when empty
+        local_directory: '%kernel.project_dir%/var/tollbooth/inbound'
+        sources:
+            hubspot:
+                channel: webhook
+                path: /api/webhook
+                contents: database     # filesystem (default) | database
+```
+
+| `contents` | Kept in | Choose it for |
+| --- | --- | --- |
+| `filesystem` (default) | `inbound.storage`, or `local_directory` when no storage is given | files and mail attachments, anything large: streamed, never loaded whole |
+| `database` | the table `tollbooth_inbound_content`, on the inbound connection | small payloads such as webhooks: backed up and shared with the receptions, nothing to mount |
+
+- The local folder belongs to one machine and is lost when a container is rebuilt: with several machines, or a
+  deploy that replaces the container, give `storage` a shared Flysystem storage (S3, a shared volume) or switch the
+  sources that only receive webhooks to `contents: database`.
+- A `database` content is read whole when it is handled or replayed: keep it for payloads within `max_body_size`.
+- Each content's path says where it is (`database:<source>/…` in the database): changing a source's `contents` keeps
+  the contents it already kept readable, and only the new ones go to the other place.
+- `switchyard:setup` (or `tollbooth:inbound:setup`) creates the table. Pruning deletes database contents as it
+  deletes files, after `retention.content`.
 
 ## Retention
 

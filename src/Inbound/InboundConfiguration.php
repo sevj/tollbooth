@@ -182,6 +182,7 @@ final class InboundConfiguration
                                     ->scalarNode('within')->defaultNull()->end()
                                 ->end()
                             ->end()
+                            ->enumNode('contents')->values(['filesystem', 'database'])->defaultValue('filesystem')->info('Where this source keeps the raw contents it receives: filesystem (inbound.storage, a local folder by default) or database (a table next to the receptions, for small payloads such as webhooks; a content is read whole).')->end()
                             ->scalarNode('max_hold')->defaultValue('1 hour')->info('How long a reception whose handling said "try again later" (switchyard-contracts\' RetryLaterFailure, such as a Fluxx run already running on the same object) may stay held before it fails.')->end()
                             ->booleanNode('pull')->defaultFalse()->info('The receptions wait to be read in batches by a workflow step (the reception feed of switchyard-contracts ^1.4) instead of being handled one by one.')->end()
                             ->arrayNode('outcomes')

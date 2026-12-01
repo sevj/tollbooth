@@ -8,7 +8,7 @@ namespace Tollbooth\Inbound;
  * @internal
  *
  * @phpstan-type VerifyConfig array{type: string, header: ?string, secret: ?string, algorithm: string, encoding: string, prefix: string, scheme: string, tolerance: int, service: ?string, allowed_ips: list<string>}
- * @phpstan-type SourceConfig array{channel: string, partner: ?string, path: ?string, storage: ?string, pattern: string, recursive: bool, stable_for: string, after: array{action: string, move_to: ?string}, poll_every: string, expect: array{every: ?string, schedule: ?string, grace: string, timezone: string}, credentials_expire_at: ?string, mailbox: array{dsn: ?string, folder: string}, from: list<string>, subject: ?string, attachments: ?string, verify: VerifyConfig, event_id: ?string, max_body_size: int, handler: ?string, workflow: ?string, retention: array{content: ?string, receptions: ?string}, deduplicate: array{by: string, within: ?string}, max_hold: string, pull: bool, outcomes: array{enabled: bool, kind: ?string, reference: ?string, status: string, reader: ?string}}
+ * @phpstan-type SourceConfig array{channel: string, partner: ?string, path: ?string, storage: ?string, pattern: string, recursive: bool, stable_for: string, after: array{action: string, move_to: ?string}, poll_every: string, expect: array{every: ?string, schedule: ?string, grace: string, timezone: string}, credentials_expire_at: ?string, mailbox: array{dsn: ?string, folder: string}, from: list<string>, subject: ?string, attachments: ?string, verify: VerifyConfig, event_id: ?string, max_body_size: int, handler: ?string, workflow: ?string, retention: array{content: ?string, receptions: ?string}, deduplicate: array{by: string, within: ?string}, contents: string, max_hold: string, pull: bool, outcomes: array{enabled: bool, kind: ?string, reference: ?string, status: string, reader: ?string}}
  */
 final readonly class Source
 {
@@ -55,6 +55,8 @@ final readonly class Source
         public ?int $deduplicateWithin = null,
         /** Seconds a held reception may wait before it fails. */
         public int $maxHold = 3600,
+        /** Where its raw contents are kept: filesystem or database. */
+        public string $contents = 'filesystem',
     ) {
     }
 
@@ -102,6 +104,7 @@ final readonly class Source
             $config['deduplicate']['by'],
             null === $config['deduplicate']['within'] ? null : Duration::seconds($config['deduplicate']['within']),
             Duration::seconds($config['max_hold']),
+            $config['contents'],
         );
     }
 

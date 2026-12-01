@@ -24,6 +24,7 @@ final readonly class Webhook
      * @param array<string, mixed>|null                                                               $outcomes    the outcomes map of the configuration
      * @param array{by?: string, within?: string}|null                                                $deduplicate which earlier receptions make a new one a duplicate
      * @param string|null                                                                             $maxHold     how long a held reception may wait before it fails ("1 hour")
+     * @param string|null                                                                             $contents    where the raw contents are kept: "filesystem" or "database"
      */
     public function __construct(
         public string $path,
@@ -38,6 +39,7 @@ final readonly class Webhook
         public bool $pull = false,
         public ?array $deduplicate = null,
         public ?string $maxHold = null,
+        public ?string $contents = null,
     ) {
     }
 
@@ -60,6 +62,7 @@ final readonly class Webhook
             'outcomes' => $this->outcomes,
             'deduplicate' => $this->deduplicate,
             'max_hold' => $this->maxHold,
+            'contents' => $this->contents,
             'pull' => $this->pull ?: null,
             'handler' => $this->pull ? null : $handler,
         ], static fn (mixed $value): bool => null !== $value);
