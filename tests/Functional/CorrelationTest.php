@@ -82,9 +82,9 @@ final class CorrelationTest extends FunctionalTestCase
         self::assertStringContainsString('No call matches these filters.', $html);
         self::assertStringContainsString('<span>'.$call->id.'</span>', $html);
         self::assertStringContainsString('<span>Started</span>', $html);
-        self::assertStringContainsString('<a href="/fluxx/runs/run1">fluxx run run1 · order_sync</a>', $html);
-        self::assertStringContainsString('kino:screening:s1', $html);
-        self::assertSame(1, substr_count($html, 'fluxx run run1'));
+        self::assertStringContainsString('<a href="/fluxx/runs/run1">run1 · order_sync</a>', $html, 'with its product\'s mark, its name not repeated');
+        self::assertStringContainsString('screening s1', $html);
+        self::assertSame(1, substr_count($html, 'run1 · order_sync'));
 
         $this->client->request('GET', '/switchyard/tollbooth/apis/default/requests', ['call' => $call->id], server: ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         self::assertStringContainsString('<span>Lancé</span>', (string) $this->client->getResponse()->getContent());

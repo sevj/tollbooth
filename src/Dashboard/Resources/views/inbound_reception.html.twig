@@ -49,12 +49,12 @@
 {% if started is not empty %}
 <section class="sy-panel" aria-labelledby="started-title">
 <div class="sy-ph"><h2 id="started-title">{{ 'dashboard.inbound.started_title'|trans }}</h2></div>
-<div class="sy-pad">{% for object in started %}<div>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}<span class="sy-m">{{ object.label }}</span>{% endif %}</div>{% endfor %}</div>
+<div class="sy-pad">{% for object in started %}<div>{{ sy_object(object.reference) }}</div>{% endfor %}</div>
 </section>
 {% elseif reception.started %}
 <section class="sy-panel" aria-labelledby="started-title">
 <div class="sy-ph"><h2 id="started-title">{{ 'dashboard.inbound.started_title'|trans }}</h2></div>
-<div class="sy-pad sy-m">{{ reception.started }}</div>
+<div class="sy-pad">{{ sy_object(reception.started) }}</div>
 </section>
 {% endif %}
 

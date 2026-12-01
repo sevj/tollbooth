@@ -8,6 +8,16 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-01
+
+### Changed
+- What an API call or a reception started in the other products shows each object with its product's mark, its
+  name not repeated, and its state when its product gives one ("Started"), through switchyard-kit's `sy_object()`;
+  a reception's started run too. A source read in batches by a workflow shows Fluxx's mark.
+
+### Upgrade notes
+- Requires switchyard-kit 1.6 and switchyard-ui 1.7; with switchyard-contracts installed, 1.6 or later.
+
 ## [1.5.0] - 2026-12-01
 
 ### Added
