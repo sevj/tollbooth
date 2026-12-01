@@ -233,6 +233,14 @@ final class TestKernel extends Kernel implements CompilerPassInterface
                             'after' => ['move_to' => 'Processed'],
                             'handler' => RecordingHandler::class,
                         ],
+                        // Its contents in the database, not in the inbound folder.
+                        'stored' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/stored',
+                            'contents' => 'database',
+                            'handler' => RecordingHandler::class,
+                            'retention' => ['content' => '1 day'],
+                        ],
                         // Every reception is handled, and one told to try again later waits up to 10 minutes.
                         'notify' => [
                             'channel' => 'webhook',

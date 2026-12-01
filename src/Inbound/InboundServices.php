@@ -36,7 +36,9 @@ use Tollbooth\Inbound\Mail\MailboxPoller;
 use Tollbooth\Inbound\Messenger\HandleReceptionHandler;
 use Tollbooth\Inbound\Outcome\OutcomePublisher;
 use Tollbooth\Inbound\Storage\ContentStoreInterface;
+use Tollbooth\Inbound\Storage\DatabaseContentStore;
 use Tollbooth\Inbound\Storage\FlysystemContentStore;
+use Tollbooth\Inbound\Storage\RoutedContentStore;
 use Tollbooth\Inbound\Suite\InboundRecurringTasks;
 use Tollbooth\Inbound\Suite\InboundSignals;
 use Tollbooth\Inbound\Suite\SuiteWorkflowStarter;
@@ -88,8 +90,11 @@ final class InboundServices
         if (!class_exists(Connection::class)) {
             throw new \LogicException('Tollbooth inbound stores its receptions with Doctrine DBAL. Run "composer require doctrine/dbal", or disable tollbooth.inbound.');
         }
-        if (!interface_exists(\League\Flysystem\FilesystemOperator::class)) {
-            throw new \LogicException('Tollbooth inbound keeps raw contents with Flysystem. Run "composer require league/flysystem", or disable tollbooth.inbound.');
+        // Flysystem only for what needs it: a source whose contents are files, or that reads a partner's storage.
+        $flysystem = interface_exists(\League\Flysystem\FilesystemOperator::class);
+        $needsFlysystem = [] !== array_filter($config['sources'], static fn (array $source): bool => 'database' !== $source['contents'] || 'files' === $source['channel']);
+        if ($needsFlysystem && !$flysystem) {
+            throw new \LogicException('Tollbooth inbound keeps raw contents with Flysystem. Run "composer require league/flysystem", give every source "contents: database", or disable tollbooth.inbound.');
         }
 
         $services = $container->services();
@@ -130,13 +135,19 @@ final class InboundServices
             ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $config['table_prefix']])
             ->tag('switchyard.schema');
 
-        if (null === $config['storage']) {
-            $services->set(self::LOCAL_FILESYSTEM, Filesystem::class)
-                ->args([inline_service(LocalFilesystemAdapter::class)->args([$config['local_directory']])]);
+        $services->set(DatabaseContentStore::class)
+            ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $config['table_prefix']]);
+        if ($flysystem) {
+            if (null === $config['storage']) {
+                $services->set(self::LOCAL_FILESYSTEM, Filesystem::class)
+                    ->args([inline_service(LocalFilesystemAdapter::class)->args([$config['local_directory']])]);
+            }
+            $services->set(FlysystemContentStore::class)
+                ->args([service($config['storage'] ?? self::LOCAL_FILESYSTEM)]);
         }
-        $services->set(FlysystemContentStore::class)
-            ->args([service($config['storage'] ?? self::LOCAL_FILESYSTEM)]);
-        $services->alias(ContentStoreInterface::class, FlysystemContentStore::class);
+        $services->set(RoutedContentStore::class)
+            ->args([service(DatabaseContentStore::class), $flysystem ? service(FlysystemContentStore::class) : null]);
+        $services->alias(ContentStoreInterface::class, RoutedContentStore::class);
 
         $services->set(ReceptionHandling::class)
             ->args([

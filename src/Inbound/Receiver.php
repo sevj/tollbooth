@@ -7,6 +7,7 @@ namespace Tollbooth\Inbound;
 use Psr\Clock\ClockInterface;
 use Tollbooth\Inbound\Messenger\HandleReception;
 use Tollbooth\Inbound\Storage\ContentStoreInterface;
+use Tollbooth\Inbound\Storage\RoutedContentStore;
 
 /**
  * @internal
@@ -51,7 +52,7 @@ final readonly class Receiver
                 return $reception;
             }
 
-            $path = \sprintf('%s/%s/%s', $source->name, $now->format('Y/m/d'), $id);
+            $path = ('database' === $source->contents ? RoutedContentStore::DATABASE_PREFIX : '').\sprintf('%s/%s/%s', $source->name, $now->format('Y/m/d'), $id);
             $this->contents->write($path, $stream);
         } finally {
             fclose($stream);

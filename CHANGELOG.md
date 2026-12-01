@@ -8,6 +8,21 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-01
+
+### Added
+- Where a source keeps what it receives, per source: `contents: filesystem` (the default, as before: `inbound.storage`,
+  a local folder when empty) or `contents: database` (a new table, `tollbooth_inbound_content`, next to the
+  receptions), also on `#[Webhook]` (`contents`). The database suits small payloads such as webhooks: backed up and
+  shared with the receptions, nothing to mount, and it survives a rebuilt container. Each content's path says where it
+  is (`database:` for the database), so changing a source's `contents` keeps its earlier contents readable. Handling,
+  replay and pruning work the same.
+- Flysystem is only required when a source keeps its contents as files or reads a partner's storage: an application
+  whose sources all keep their contents in the database no longer needs `league/flysystem`.
+
+### Upgrade notes
+- Run `bin/console switchyard:setup` (or `tollbooth:inbound:setup`): it creates `tollbooth_inbound_content`.
+
 ## [1.4.0] - 2026-12-01
 
 ### Added
