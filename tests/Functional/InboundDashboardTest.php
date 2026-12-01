@@ -52,6 +52,22 @@ final class InboundDashboardTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function theInboundPagesFollowTheReceptionsLive(): void
+    {
+        $this->carrier('{"id":"evt_live"}');
+
+        foreach (['/switchyard/tollbooth/inbound' => ['figures', 'sources'], '/switchyard/tollbooth/inbound/sources/carrier' => ['source-health', 'pipeline', 'calls', 'recent'], '/switchyard/tollbooth/inbound/sources/warehouse' => ['source-health', 'recent'], '/switchyard/tollbooth/inbound/receptions?source=carrier' => ['receptions-count', 'receptions']] as $page => $regions) {
+            $this->client->request('GET', $page, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+            self::assertResponseIsSuccessful($page);
+            $html = (string) $this->client->getResponse()->getContent();
+            self::assertMatchesRegularExpression('/data-refresh(?!-region)/', $html, $page.': the live indicator');
+            foreach ($regions as $region) {
+                self::assertStringContainsString('data-refresh-region="'.$region.'"', $html, $page);
+            }
+        }
+    }
+
+    #[Test]
     public function aFailedReceptionCanBeReadThenReplayedFromItsPage(): void
     {
         RecordingHandler::$failing = true;

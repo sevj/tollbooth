@@ -10,8 +10,9 @@
 <div class="sy-head">
 <div>
 <h1>{{ 'dashboard.inbound.receptions'|trans }}</h1>
-<div class="sub">{{ 'dashboard.inbound.receptions_sub'|trans({'%count%': receptions|length}) }}</div>
+<div class="sub" data-refresh-region="receptions-count">{{ 'dashboard.inbound.receptions_sub'|trans({'%count%': receptions|length}) }}</div>
 </div>
+<div class="sy-actions">{{ sy_live() }}</div>
 </div>
 {% set here = {source: source ?: null, state: state ?: null} %}
 <div class="sy-filters">
@@ -25,7 +26,7 @@
 </details>
 </div>
 
-<section class="sy-panel" aria-labelledby="log-title">
+<section class="sy-panel" aria-labelledby="log-title" data-refresh-region="receptions">
 <div class="sy-ph"><h2 id="log-title">{{ 'dashboard.inbound.log'|trans }}</h2></div>
 {% include '@TollboothDashboard/_inbound_receptions.html.twig' %}
 </section>
