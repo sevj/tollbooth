@@ -1004,7 +1004,8 @@ final class TollboothBundle extends AbstractBundle
                 ])
                 ->tag('switchyard.link_provider')
                 ->tag('switchyard.link_activity_provider')
-                ->tag('switchyard.link_origin_provider');
+                ->tag('switchyard.link_origin_provider')
+                ->tag('switchyard.link_cause_resolver');
             $services->set(TollboothLinkReferences::class)
                 ->args([array_keys($config['groups']), service('router'), $inbound ? service(SourceRegistry::class) : null])
                 ->tag('switchyard.reference_resolver');

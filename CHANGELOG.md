@@ -8,6 +8,13 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-01
+
+### Added
+- A reception, or an API call, that started a run in another product brings that run's traffic back to the source
+  it came in by, or to the API it called (`LinkCauseResolverInterface`, tag `switchyard.link_cause_resolver`): with
+  Fluxx 2.4, a source whose handler starts a workflow itself no longer stays "quiet" on the links screen.
+
 ## [1.6.0] - 2026-12-01
 
 ### Changed
