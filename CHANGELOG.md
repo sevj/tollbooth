@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-01
+
 ### Added
 - Held receptions. When handling a reception throws switchyard-contracts' `RetryLaterFailure` (or wraps one), such as
   Fluxx 2.2's lock conflict when the workflow it starts already runs on the same object, the reception is **held**
