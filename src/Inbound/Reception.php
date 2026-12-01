@@ -32,6 +32,10 @@ final readonly class Reception
         public ?string $started = null,
         public ?string $claimedBy = null,
         public ?\DateTimeImmutable $leaseUntil = null,
+        /** A held reception: when it is handled again, why, and since when it waits (kept across holds). */
+        public ?\DateTimeImmutable $heldUntil = null,
+        public ?\DateTimeImmutable $heldSince = null,
+        public ?string $heldReason = null,
     ) {
     }
 

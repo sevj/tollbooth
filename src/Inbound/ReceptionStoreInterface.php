@@ -49,9 +49,25 @@ interface ReceptionStoreInterface
     public function waiting(string $source): array;
 
     /**
+     * Takes the held receptions due again at $now back to "received", each one for a single caller.
+     *
+     * @return list<string> the receptions taken, the earliest first
+     */
+    public function heldDue(\DateTimeImmutable $now, int $limit = 100): array;
+
+    /**
+     * @return array{count: int, oldest: ?\DateTimeImmutable} the held receptions of a source, and when the oldest started waiting
+     */
+    public function holding(string $source): array;
+
+    /**
      * The id of the first reception of this source with the same external id or fingerprint.
      */
-    public function original(string $source, ?string $externalId, string $fingerprint): ?string;
+    /**
+     * The earliest reception of the source this one duplicates, by the source's rule: "either" (same external id or
+     * same fingerprint), "external_id" or "content"; only those received since $since when given.
+     */
+    public function original(string $source, ?string $externalId, string $fingerprint, string $by = 'either', ?\DateTimeImmutable $since = null): ?string;
 
     public function knows(string $source, string $externalId): bool;
 

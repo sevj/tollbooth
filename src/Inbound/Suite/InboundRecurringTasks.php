@@ -32,6 +32,7 @@ final readonly class InboundRecurringTasks implements RecurringTaskProviderInter
                 );
             }
         }
+        $tasks[] = new RecurringTask('tollbooth.inbound_resume', 'Resume held inbound receptions', 'tollbooth:inbound:resume', '* * * * *', description: 'Handles again the receptions held by a "try again later" (a run already going on the same object) once their time has come.');
         $tasks[] = new RecurringTask('tollbooth.inbound_prune', 'Prune inbound receptions', 'tollbooth:inbound:prune', '0 4 * * *', description: 'Deletes the inbound contents and receptions past their retention.');
 
         return $tasks;

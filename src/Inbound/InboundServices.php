@@ -22,6 +22,7 @@ use Tollbooth\Core\Routing\RouteProviderInterface;
 use Tollbooth\Inbound\Command\PollCommand;
 use Tollbooth\Inbound\Command\PruneCommand;
 use Tollbooth\Inbound\Command\ReplayCommand;
+use Tollbooth\Inbound\Command\ResumeCommand;
 use Tollbooth\Inbound\Command\SetupCommand;
 use Tollbooth\Inbound\Doctrine\DoctrineReceptionStore;
 use Tollbooth\Inbound\Doctrine\InboundSchema;
@@ -232,6 +233,7 @@ final class InboundServices
             $services->set(SetupCommand::class)->args([service(ReceptionStoreInterface::class)])->tag('console.command');
             $services->set(ReplayCommand::class)->args([service(ReceptionHandling::class)])->tag('console.command');
             $services->set(PruneCommand::class)->args([service(Pruner::class)])->tag('console.command');
+            $services->set(ResumeCommand::class)->args([service(ReceptionStoreInterface::class), service(ReceptionDispatcher::class), service('clock')->nullOnInvalid()])->tag('console.command');
             $services->set(PollCommand::class)->args([service(Polling::class)])->tag('console.command');
         }
     }

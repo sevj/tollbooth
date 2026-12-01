@@ -87,6 +87,14 @@ final class InboundConfiguration
                             ->thenInvalid('outcomes.reference is a regular expression on the file name ("/^ack-(?<reference>.+)$/") or a JSON path ("json:data.message_id"): %s')
                         ->end()
                         ->validate()
+                            ->ifTrue(static fn (array $source): bool => 'webhook' === $source['channel'] && null === ($source['event_id'] ?? null) && 'external_id' === self::deduplicate($source, 'by'))
+                            ->thenInvalid('A webhook source deduplicated by external_id needs an event_id: without one, no reception would ever be a duplicate (use by: none to say so).')
+                        ->end()
+                        ->validate()
+                            ->ifTrue(static fn (array $source): bool => !self::isDuration(self::deduplicate($source, 'within'), true) || !self::isDuration($source['max_hold'] ?? null, false))
+                            ->thenInvalid('deduplicate.within and max_hold are durations such as "10 minutes" or "1 hour".')
+                        ->end()
+                        ->validate()
                             ->ifTrue(static fn (array $source): bool => 'hmac' === self::verify($source, 'type') && (null === self::verify($source, 'header') || null === self::verify($source, 'secret')))
                             ->thenInvalid('An hmac verification needs a header and a secret: %s')
                         ->end()
@@ -166,6 +174,15 @@ final class InboundConfiguration
                             ->integerNode('max_body_size')->defaultValue(1048576)->min(1)->end()
                             ->scalarNode('handler')->defaultNull()->info('Service implementing Tollbooth\Inbound\InboundHandlerInterface.')->end()
                             ->scalarNode('workflow')->defaultNull()->info('Fluxx workflow started for each reception, with the reception as its cause.')->end()
+                            ->arrayNode('deduplicate')
+                                ->info('Which earlier receptions make a new one a duplicate (kept, not handled). by: either (same external id or same content, the default), external_id, content, or none; within: compare only with the receptions of that last period ("10 minutes"), the whole retention when empty.')
+                                ->addDefaultsIfNotSet()
+                                ->children()
+                                    ->enumNode('by')->values(['either', 'external_id', 'content', 'none'])->defaultValue('either')->end()
+                                    ->scalarNode('within')->defaultNull()->end()
+                                ->end()
+                            ->end()
+                            ->scalarNode('max_hold')->defaultValue('1 hour')->info('How long a reception whose handling said "try again later" (switchyard-contracts\' RetryLaterFailure, such as a Fluxx run already running on the same object) may stay held before it fails.')->end()
                             ->booleanNode('pull')->defaultFalse()->info('The receptions wait to be read in batches by a workflow step (the reception feed of switchyard-contracts ^1.4) instead of being handled one by one.')->end()
                             ->arrayNode('outcomes')
                                 ->info('Receptions answering a send of ours (an ack file next to the file we dropped, a delivery report): each one dispatches switchyard-contracts\' DeferredOutcome events, which Signalbox attaches to the send.')
@@ -190,6 +207,32 @@ final class InboundConfiguration
             ->end();
 
         return $node;
+    }
+
+    /**
+     * @param array<mixed> $source
+     */
+    private static function deduplicate(array $source, string $key): ?string
+    {
+        $deduplicate = $source['deduplicate'] ?? null;
+        $value = \is_array($deduplicate) ? ($deduplicate[$key] ?? null) : null;
+
+        return \is_string($value) ? $value : null;
+    }
+
+    private static function isDuration(mixed $value, bool $nullable): bool
+    {
+        if (null === $value) {
+            return $nullable;
+        }
+        if (!\is_string($value)) {
+            return false;
+        }
+        try {
+            return Duration::seconds($value) > 0;
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
     }
 
     /**

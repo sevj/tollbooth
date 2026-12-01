@@ -53,6 +53,9 @@ final class InboundSchema extends TollboothSchema
         $receptions->addColumn('started', Types::STRING, ['length' => 190, 'notnull' => false]);
         $receptions->addColumn('claimed_by', Types::STRING, ['length' => 190, 'notnull' => false]);
         $receptions->addColumn('lease_until', self::TIME, ['notnull' => false]);
+        $receptions->addColumn('held_until', self::TIME, ['notnull' => false]);
+        $receptions->addColumn('held_since', self::TIME, ['notnull' => false]);
+        $receptions->addColumn('held_reason', Types::TEXT, ['notnull' => false]);
         $receptions->setPrimaryKey(['id']);
         $receptions->addIndex(['source', 'received_at'], $this->receptions().'_by_source');
         $receptions->addIndex(['source', 'external_id'], $this->receptions().'_by_external');

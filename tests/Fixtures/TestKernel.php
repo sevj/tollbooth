@@ -233,6 +233,35 @@ final class TestKernel extends Kernel implements CompilerPassInterface
                             'after' => ['move_to' => 'Processed'],
                             'handler' => RecordingHandler::class,
                         ],
+                        // Every reception is handled, and one told to try again later waits up to 10 minutes.
+                        'notify' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/notify',
+                            'deduplicate' => ['by' => 'none'],
+                            'max_hold' => '10 minutes',
+                            'handler' => RecordingHandler::class,
+                        ],
+                        'carrier_by_id' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/carrier-by-id',
+                            'event_id' => 'id',
+                            'deduplicate' => ['by' => 'external_id'],
+                            'handler' => RecordingHandler::class,
+                        ],
+                        'carrier_window' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/carrier-window',
+                            'event_id' => 'id',
+                            'deduplicate' => ['within' => '10 minutes'],
+                            'handler' => RecordingHandler::class,
+                        ],
+                        // The same content within 10 minutes is a duplicate, not after.
+                        'recent' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/recent',
+                            'deduplicate' => ['by' => 'content', 'within' => '10 minutes'],
+                            'handler' => RecordingHandler::class,
+                        ],
                         'orders' => [
                             'channel' => 'webhook',
                             'path' => '/hooks/orders',

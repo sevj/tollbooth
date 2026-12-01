@@ -8,6 +8,33 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-01
+
+### Added
+- Held receptions. When handling a reception throws switchyard-contracts' `RetryLaterFailure` (or wraps one), such as
+  Fluxx 2.2's lock conflict when the workflow it starts already runs on the same object, the reception is **held**
+  instead of failed: new state `held`, with its reason, the time to try again and the time it started waiting. It is
+  not a failure (no failure signal, Messenger's retry strategy not used). The new command `tollbooth:inbound:resume`
+  hands the held receptions whose time has come back to their handling; Headway runs it every minute
+  (`tollbooth.inbound_resume`). A reception held longer than its source's `max_hold` (`1 hour` by default) fails, with
+  the reason. The receptions list and page show the state, its reason and the next try; a source's health warns when
+  receptions are held for more than half their `max_hold`. The resume task takes each due reception back to
+  `received` itself, so two resumes never hand the same one twice, and a leftover message does not handle a held
+  reception before its time. Held receptions are never pruned, content included.
+- Per-source deduplication: `deduplicate: { by: either | external_id | content | none, within: <duration> }`, also on
+  `#[Webhook]` (`deduplicate`, `maxHold`). The default (`either`, the whole retention) is today's rule. `none` handles
+  every reception, for senders whose identical messages are separate events; `within` only compares with the
+  receptions of that last period. `by: external_id` on a webhook source without `event_id` fails the build.
+
+### Upgrade notes
+- Run `bin/console switchyard:setup` (or `tollbooth:inbound:setup`): the receptions table gets three nullable columns,
+  `held_until`, `held_since` and `held_reason`.
+- Without Headway, run `tollbooth:inbound:resume` from cron every minute when a handler or a workflow may say "try
+  again later".
+- Needs switchyard-ui 1.6 (the waiting notice).
+- A host that implements `ReceptionStoreInterface` (it is `@internal`) adds `heldDue()` and `holding()`, and the new
+  parameters of `original()`.
+
 ## [1.2.0] - 2026-12-01
 
 ### Changed

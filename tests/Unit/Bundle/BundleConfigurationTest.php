@@ -113,6 +113,22 @@ final class BundleConfigurationTest extends TestCase
         $this->load(['rate_limit' => ['redis' => ['dsn' => 'redis://redis:6379', 'client' => 'app.redis']]]);
     }
 
+    public function testAWebhookDeduplicatedByEventIdNeedsOne(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('needs an event_id');
+
+        $this->load(['inbound' => ['enabled' => true, 'sources' => ['hubspot' => ['channel' => 'webhook', 'path' => '/hooks/hubspot', 'handler' => 'App\\Handler', 'deduplicate' => ['by' => 'external_id']]]]]);
+    }
+
+    public function testDeduplicationWindowsAndHoldsAreDurations(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('are durations');
+
+        $this->load(['inbound' => ['enabled' => true, 'sources' => ['hubspot' => ['channel' => 'webhook', 'path' => '/hooks/hubspot', 'handler' => 'App\\Handler', 'max_hold' => 'a while']]]]);
+    }
+
     /**
      * @param array<string, mixed> $config
      */

@@ -6,6 +6,7 @@ namespace Tollbooth\Inbound;
 
 use Psr\Clock\ClockInterface;
 use Psr\Container\ContainerInterface;
+use Switchyard\Contracts\Failure\RetryLaterFailure;
 use Tollbooth\Inbound\Outcome\OutcomePublisher;
 use Tollbooth\Inbound\Storage\ContentStoreInterface;
 use Tollbooth\Inbound\Suite\InboundSignals;
@@ -40,6 +41,11 @@ final readonly class ReceptionHandling
             return $reception;
         }
         if (!$replay && ReceptionState::Handled === $reception->state) {
+            return $reception;
+        }
+        // A held reception goes on only once the resume task takes it back (or an operator replays it): a message
+        // left from an earlier dispatch must not handle it before its time, nor twice.
+        if (!$replay && ReceptionState::Held === $reception->state) {
             return $reception;
         }
         if ($replay && !$reception->state->canReplay()) {
@@ -82,15 +88,36 @@ final readonly class ReceptionHandling
             $state = ReceptionState::Failed;
             $error = $exception::class.': '.$exception->getMessage();
             $failure = $exception;
+
+            $retryLater = self::retryLater($exception);
+            if (null !== $retryLater) {
+                $now = $this->now();
+                // Kept by the resume task, which takes a held reception back to "received": the wait goes on counting.
+                $heldSince = $reception->heldSince ?? $now;
+                $heldReason = $retryLater->reason();
+                $failure = null;
+                if ($retryLater->retryAt() > $heldSince->modify(\sprintf('+%d seconds', $source->maxHold))) {
+                    // Not rethrown: Messenger's retry would hold it again, for another max_hold.
+                    $error = \sprintf('Told to wait until %s, beyond the max_hold of its source (held since %s): %s', $retryLater->retryAt()->format(\DATE_ATOM), $heldSince->format(\DATE_ATOM), $heldReason);
+                } else {
+                    $state = ReceptionState::Held;
+                    $error = $heldReason;
+                    $heldUntil = max($retryLater->retryAt(), $now->modify('+1 second'));
+                }
+            }
         }
 
         $durationMs = (int) ((hrtime(true) - $started) / 1_000_000);
         $this->store->recordAttempt(new Attempt($reception->id, $startedAt, $durationMs, $state, $error, $replay, $operator));
+        $held = ReceptionState::Held === $state;
         $updated = new Reception(
             $reception->id, $reception->source, $reception->channel, $state, $reception->receivedAt, $reception->externalId,
             $reception->fingerprint, $reception->size, $reception->contentType, $reception->contentPath, $metadata,
-            $reception->verification, $error, $reception->attempts + 1,
+            $reception->verification, $held ? null : $error, $reception->attempts + 1,
             ReceptionState::Handled === $state ? $this->now() : $reception->handledAt, $reception->duplicateOf, $launched,
+            heldUntil: $held ? ($heldUntil ?? null) : null,
+            heldSince: $held ? ($heldSince ?? null) : null,
+            heldReason: $held ? ($heldReason ?? null) : null,
         );
         $this->store->save($updated);
         $this->signals?->emit($updated);
@@ -100,6 +127,21 @@ final readonly class ReceptionHandling
         }
 
         return $updated;
+    }
+
+    /**
+     * The "not now, at that time" in a handling failure (switchyard-contracts' RetryLaterFailure, such as a Fluxx run
+     * already running on the same object), the throwable or one of its previous. No match without the contracts.
+     */
+    private static function retryLater(\Throwable $throwable): ?RetryLaterFailure
+    {
+        for ($cause = $throwable; null !== $cause; $cause = $cause->getPrevious()) {
+            if ($cause instanceof RetryLaterFailure) {
+                return $cause;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -54,6 +54,8 @@ tollbooth:
           scheme: timestamped           # plain | timestamped ("t=…,v1=…", signing "timestamp.body")
           tolerance: 300
         event_id: id                    # JSON path ("data.id") or "header:X-Event-Id"
+        deduplicate: { by: either, within: ~ }   # see "Duplicates" below
+        max_hold: 1 hour                # a reception held longer fails, see "Held receptions"
         handler: App\Billing\PaymentEventsHandler
 
       carrier_acks:
@@ -105,12 +107,48 @@ final readonly class CarrierAckHandler implements InboundHandlerInterface
 | `received` | kept, waiting for its handler |
 | `handled` | the handler returned |
 | `failed` | the handler threw; under Messenger, its retry strategy applies first |
+| `held` | the handling said "try again later" (a `RetryLaterFailure`); handled again at its time, see below |
 | `quarantined` | the handler threw `UnreadableReception` |
 | `duplicate` | same external id or same content as an earlier reception of the source; kept for the record, not handled, no content |
 | `rejected` | refused at the gate (signature, address, size); never handled, no content |
 
 Every attempt is recorded with its duration and error. `tollbooth:inbound:replay <id>` handles a
-failed, quarantined or handled reception again from its kept original.
+failed, quarantined, held or handled reception again from its kept original.
+
+### Held receptions
+
+When the handling throws switchyard-contracts' `RetryLaterFailure` (the exception or one of its previous), the
+reception is not failed but **held**: Fluxx says so when the workflow a source starts, or a handler starts, is already
+running on the same object (its lock conflict), and Signalbox when a partner asked to wait.
+
+- The reception keeps its reason and the time to try again (`heldReason`, `heldUntil`) and the time it started waiting
+  (`heldSince`, kept across holds). The attempt is in its history; it is not a failure: no failure signal, and
+  Messenger's retry strategy is not used.
+- `tollbooth:inbound:resume` hands the held receptions whose time has come to their handling. Headway runs it every
+  minute (task `tollbooth.inbound_resume`); without Headway, run it from cron every minute. A held reception is thus
+  handled again up to a minute after its time.
+- A reception still told to wait once `max_hold` (per source, `1 hour` by default) has passed since `heldSince` fails,
+  with the reason: the failure signal goes out and it can be replayed.
+- The health of the source warns when receptions are held for more than half their `max_hold`: what they wait for
+  does not end.
+
+### Duplicates
+
+By default a reception is a `duplicate` when an earlier one of its source (in any state but `duplicate` and
+`rejected`) has the same external id or the same content, for the whole retention. A source chooses otherwise:
+
+```yaml
+deduplicate:
+    by: either        # either (default) | external_id | content | none
+    within: ~         # "10 minutes": compare only with the receptions of that last period
+```
+
+- `external_id`: the event id, file name or Message-ID only; a reception without one is never a duplicate. A webhook
+  source needs an `event_id` for it (the build fails otherwise).
+- `content`: the fingerprint only.
+- `none`: every reception is handled, for senders whose identical messages are separate events (a "this contact
+  changed" notification sent at each change).
+- `within` absorbs a sender's immediate retries without refusing a real resend later.
 
 ## Webhooks
 
@@ -165,7 +203,7 @@ final readonly class PaymentEventsHandler implements InboundHandlerInterface
   (`payment_events`), or `name:`.
 - The arguments are the keys of the configuration: `path`, `name`, `partner`, `verify` (a string or the
   same map), `eventId` (`event_id`), `expect` (`'6 hours'` for `{every: 6 hours}`, or the same map),
-  `maxBodySize` (`max_body_size`), `retention`, `outcomes`.
+  `maxBodySize` (`max_body_size`), `retention`, `outcomes`, `deduplicate` (the same map), `maxHold` (`max_hold`).
 - Values may hold `%env()%` and `%parameter%` placeholders: keep secrets in environment variables.
 - The class must implement `InboundHandlerInterface` and be an autoconfigured service (the default
   `config/services.yaml` of a Flex application is enough), and `tollbooth.inbound` must be enabled.

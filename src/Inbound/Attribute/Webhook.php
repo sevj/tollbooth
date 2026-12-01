@@ -17,11 +17,13 @@ namespace Tollbooth\Inbound\Attribute;
 final readonly class Webhook
 {
     /**
-     * @param string|null                                                                             $name      source name; the short class name in snake_case without its "Handler" suffix when null
-     * @param string|array<string, mixed>|null                                                        $verify    "hmac", "provider" or "none", or the verify map of the configuration
-     * @param string|array{every?: string, schedule?: string, grace?: string, timezone?: string}|null $expect    "10 minutes" (at least one reception in every such period), or the expect map
+     * @param string|null                                                                             $name        source name; the short class name in snake_case without its "Handler" suffix when null
+     * @param string|array<string, mixed>|null                                                        $verify      "hmac", "provider" or "none", or the verify map of the configuration
+     * @param string|array{every?: string, schedule?: string, grace?: string, timezone?: string}|null $expect      "10 minutes" (at least one reception in every such period), or the expect map
      * @param array{content?: string, receptions?: string}|null                                       $retention
-     * @param array<string, mixed>|null                                                               $outcomes  the outcomes map of the configuration
+     * @param array<string, mixed>|null                                                               $outcomes    the outcomes map of the configuration
+     * @param array{by?: string, within?: string}|null                                                $deduplicate which earlier receptions make a new one a duplicate
+     * @param string|null                                                                             $maxHold     how long a held reception may wait before it fails ("1 hour")
      */
     public function __construct(
         public string $path,
@@ -34,6 +36,8 @@ final readonly class Webhook
         public ?array $retention = null,
         public ?array $outcomes = null,
         public bool $pull = false,
+        public ?array $deduplicate = null,
+        public ?string $maxHold = null,
     ) {
     }
 
@@ -54,6 +58,8 @@ final readonly class Webhook
             'max_body_size' => $this->maxBodySize,
             'retention' => $this->retention,
             'outcomes' => $this->outcomes,
+            'deduplicate' => $this->deduplicate,
+            'max_hold' => $this->maxHold,
             'pull' => $this->pull ?: null,
             'handler' => $this->pull ? null : $handler,
         ], static fn (mixed $value): bool => null !== $value);

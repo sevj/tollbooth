@@ -230,6 +230,7 @@ dashboard:
       claimed: réservée par un run
       handled: traité
       failed: en échec
+      held: retenue
       quarantined: en quarantaine
       duplicate: doublon
       rejected: refusé
@@ -248,6 +249,7 @@ dashboard:
       access_expires: '{1}L''accès donné par %partner% expire demain (%date%).|]1,Inf[L''accès donné par %partner% expire dans %count% jours (%date%).'
       rejected: '%count% envois refusés la dernière heure : %partner% a-t-il changé son secret ?'
       waiting: '{1}1 réception en attente depuis %hours% h : le workflow qui les lit est-il planifié ?|]1,Inf[%count% réceptions en attente depuis %hours% h : le workflow qui les lit est-il planifié ?'
+      held: '{1}1 réception retenue depuis %minutes% min : ce qu’elle attend ne se termine pas.|]1,Inf[%count% réceptions retenues depuis %minutes% min : ce qu’elles attendent ne se termine pas.'
       to_replay: '{1}1 réception en échec ou en quarantaine ces dernières 24 h, à rejouer.|]1,Inf[%count% réceptions en échec ou en quarantaine ces dernières 24 h, à rejouer.'
       expect:
         none: '%count% reçus ces dernières 24 h.'
@@ -322,6 +324,7 @@ dashboard:
     fingerprint: Empreinte
     verification: Vérification
     duplicate_of: Identique à
+    held_notice: 'Retenue : %reason%. Nouvel essai à %until% (retenue depuis %since%).'
     handled_at: Traitée le
     content: Contenu
     pruned: supprimé par la conservation

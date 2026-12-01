@@ -37,7 +37,13 @@ final readonly class Receiver
 
             $now = $this->now();
             $id = ReceptionId::generate($now);
-            $original = $this->store->original($source->name, $externalId, $fingerprint);
+            $original = 'none' === $source->deduplicateBy ? null : $this->store->original(
+                $source->name,
+                $externalId,
+                $fingerprint,
+                $source->deduplicateBy,
+                null === $source->deduplicateWithin ? null : $now->modify(\sprintf('-%d seconds', $source->deduplicateWithin)),
+            );
             if (null !== $original) {
                 $reception = new Reception($id, $source->name, $source->channel, ReceptionState::Duplicate, $now, $externalId, $fingerprint, $size, $contentType, null, $metadata, $verification, duplicateOf: $original);
                 $this->store->add($reception);

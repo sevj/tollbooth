@@ -58,6 +58,9 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
             'started' => $reception->started,
             'claimed_by' => $reception->claimedBy,
             'lease_until' => StoredValue::at($reception->leaseUntil),
+            'held_until' => StoredValue::at($reception->heldUntil),
+            'held_since' => StoredValue::at($reception->heldSince),
+            'held_reason' => null === $reception->heldReason ? null : mb_substr($reception->heldReason, 0, 1000),
         ]);
     }
 
@@ -73,6 +76,9 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
             'metadata' => json_encode($reception->metadata, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE),
             'claimed_by' => $reception->claimedBy,
             'lease_until' => StoredValue::at($reception->leaseUntil),
+            'held_until' => StoredValue::at($reception->heldUntil),
+            'held_since' => StoredValue::at($reception->heldSince),
+            'held_reason' => null === $reception->heldReason ? null : mb_substr($reception->heldReason, 0, 1000),
         ], ['id' => $reception->id]);
     }
 
@@ -153,6 +159,48 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
             ->executeStatement();
     }
 
+    public function heldDue(\DateTimeImmutable $now, int $limit = 100): array
+    {
+        $ids = $this->connection->createQueryBuilder()
+            ->select('id')->from($this->receptions)
+            ->where('state = :held AND held_until <= :now')
+            ->orderBy('held_until')
+            ->setMaxResults($limit)
+            ->setParameter('held', ReceptionState::Held->value)
+            ->setParameter('now', StoredValue::at($now))
+            ->executeQuery()->fetchFirstColumn();
+
+        // Taken back to "received", one row at a time and only if still held: of two resumes, only one gets each.
+        $taken = [];
+        foreach (array_map(self::str(...), $ids) as $id) {
+            $updated = $this->connection->createQueryBuilder()
+                ->update($this->receptions)
+                ->set('state', ':received')
+                ->where('id = :id AND state = :held')
+                ->setParameter('received', ReceptionState::Received->value)
+                ->setParameter('held', ReceptionState::Held->value)
+                ->setParameter('id', $id)
+                ->executeStatement();
+            if (1 === (int) $updated) {
+                $taken[] = $id;
+            }
+        }
+
+        return $taken;
+    }
+
+    public function holding(string $source): array
+    {
+        $row = $this->connection->createQueryBuilder()
+            ->select('COUNT(*) AS total', 'MIN(held_since) AS oldest')->from($this->receptions)
+            ->where('source = :source AND state = :held')
+            ->setParameter('source', $source)
+            ->setParameter('held', ReceptionState::Held->value)
+            ->executeQuery()->fetchAssociative();
+
+        return ['count' => self::int($row['total'] ?? 0), 'oldest' => null === ($row['oldest'] ?? null) ? null : self::time($row['oldest'])];
+    }
+
     public function waiting(string $source): array
     {
         $row = $this->connection->createQueryBuilder()
@@ -178,8 +226,12 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
         return false === $row ? null : self::reception($row);
     }
 
-    public function original(string $source, ?string $externalId, string $fingerprint): ?string
+    public function original(string $source, ?string $externalId, string $fingerprint, string $by = 'either', ?\DateTimeImmutable $since = null): ?string
     {
+        if ('external_id' === $by && null === $externalId) {
+            return null;
+        }
+
         $builder = $this->connection->createQueryBuilder()
             ->select('id')->from($this->receptions)
             ->where('source = :source')
@@ -188,12 +240,15 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
             ->setParameter('excluded', [ReceptionState::Duplicate->value, ReceptionState::Rejected->value], ArrayParameterType::STRING)
             ->orderBy('received_at')
             ->setMaxResults(1);
-        if (null !== $externalId) {
-            $builder->andWhere('(external_id = :external OR fingerprint = :fingerprint)')->setParameter('external', $externalId);
-        } else {
-            $builder->andWhere('fingerprint = :fingerprint');
+        match (true) {
+            'external_id' === $by => $builder->andWhere('external_id = :external')->setParameter('external', $externalId),
+            'content' === $by || null === $externalId => $builder->andWhere('fingerprint = :fingerprint')->setParameter('fingerprint', $fingerprint),
+            default => $builder->andWhere('(external_id = :external OR fingerprint = :fingerprint)')->setParameter('external', $externalId)->setParameter('fingerprint', $fingerprint),
+        };
+        if (null !== $since) {
+            $builder->andWhere('received_at >= :since')->setParameter('since', StoredValue::at($since));
         }
-        $id = $builder->setParameter('fingerprint', $fingerprint)->executeQuery()->fetchOne();
+        $id = $builder->executeQuery()->fetchOne();
 
         return false === $id ? null : self::str($id);
     }
@@ -332,8 +387,8 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
         $rows = $this->connection->createQueryBuilder()
             ->select('id', 'content_path')->from($this->receptions)
             // A reception under lease keeps its content: its consumer is reading it.
-            ->where('source = :source AND received_at < :before AND content_path IS NOT NULL AND state <> :claimed')
-            ->setParameter('claimed', ReceptionState::Claimed->value)
+            ->where('source = :source AND received_at < :before AND content_path IS NOT NULL AND state NOT IN (:busy)')
+            ->setParameter('busy', [ReceptionState::Claimed->value, ReceptionState::Held->value], ArrayParameterType::STRING)
             ->setParameter('source', $source)
             ->setParameter('before', StoredValue::at($before))
             ->setMaxResults($limit)
@@ -362,9 +417,10 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
     {
         $ids = $this->connection->createQueryBuilder()
             ->select('id')->from($this->receptions)
-            ->where('source = :source AND received_at < :before AND content_path IS NULL')
+            ->where('source = :source AND received_at < :before AND content_path IS NULL AND state <> :held')
             ->setParameter('source', $source)
             ->setParameter('before', StoredValue::at($before))
+            ->setParameter('held', ReceptionState::Held->value)
             ->executeQuery()->fetchFirstColumn();
         if ([] === $ids) {
             return 0;
@@ -423,6 +479,9 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
             self::nullable($row['started'] ?? null),
             self::nullable($row['claimed_by'] ?? null),
             null === ($row['lease_until'] ?? null) ? null : self::time($row['lease_until']),
+            null === ($row['held_until'] ?? null) ? null : self::time($row['held_until']),
+            null === ($row['held_since'] ?? null) ? null : self::time($row['held_since']),
+            self::nullable($row['held_reason'] ?? null),
         );
     }
 
