@@ -8,7 +8,7 @@ namespace Tollbooth\Inbound;
  * @internal
  *
  * @phpstan-type VerifyConfig array{type: string, header: ?string, secret: ?string, algorithm: string, encoding: string, prefix: string, scheme: string, tolerance: int, service: ?string, allowed_ips: list<string>}
- * @phpstan-type SourceConfig array{channel: string, partner: ?string, path: ?string, storage: ?string, pattern: string, recursive: bool, stable_for: string, after: array{action: string, move_to: ?string}, poll_every: string, expect: array{every: ?string, schedule: ?string, grace: string, timezone: string}, credentials_expire_at: ?string, mailbox: array{dsn: ?string, folder: string}, from: list<string>, subject: ?string, attachments: ?string, verify: VerifyConfig, event_id: ?string, max_body_size: int, handler: ?string, workflow: ?string, retention: array{content: ?string, receptions: ?string}, pull: bool, outcomes: array{enabled: bool, kind: ?string, reference: ?string, status: string, reader: ?string}}
+ * @phpstan-type SourceConfig array{channel: string, partner: ?string, path: ?string, storage: ?string, pattern: string, recursive: bool, stable_for: string, after: array{action: string, move_to: ?string}, poll_every: string, expect: array{every: ?string, schedule: ?string, grace: string, timezone: string}, credentials_expire_at: ?string, mailbox: array{dsn: ?string, folder: string}, from: list<string>, subject: ?string, attachments: ?string, verify: VerifyConfig, event_id: ?string, max_body_size: int, handler: ?string, workflow: ?string, retention: array{content: ?string, receptions: ?string}, deduplicate: array{by: string, within: ?string}, max_hold: string, pull: bool, outcomes: array{enabled: bool, kind: ?string, reference: ?string, status: string, reader: ?string}}
  */
 final readonly class Source
 {
@@ -49,6 +49,12 @@ final readonly class Source
         public ?array $outcomes = null,
         /** Its receptions wait to be read in batches through the reception feed (a Fluxx step) instead of being handled one by one. */
         public bool $pull = false,
+        /** What makes a reception a duplicate of an earlier one: either, external_id, content or none. */
+        public string $deduplicateBy = 'either',
+        /** Seconds: only the receptions of that last period count; null for the whole retention. */
+        public ?int $deduplicateWithin = null,
+        /** Seconds a held reception may wait before it fails. */
+        public int $maxHold = 3600,
     ) {
     }
 
@@ -93,6 +99,9 @@ final readonly class Source
                 'reader' => $config['outcomes']['reader'],
             ] : null,
             $config['pull'],
+            $config['deduplicate']['by'],
+            null === $config['deduplicate']['within'] ? null : Duration::seconds($config['deduplicate']['within']),
+            Duration::seconds($config['max_hold']),
         );
     }
 

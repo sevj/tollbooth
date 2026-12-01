@@ -233,6 +233,21 @@ final class TestKernel extends Kernel implements CompilerPassInterface
                             'after' => ['move_to' => 'Processed'],
                             'handler' => RecordingHandler::class,
                         ],
+                        // Every reception is handled, and one told to try again later waits up to 10 minutes.
+                        'notify' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/notify',
+                            'deduplicate' => ['by' => 'none'],
+                            'max_hold' => '10 minutes',
+                            'handler' => RecordingHandler::class,
+                        ],
+                        // The same content within 10 minutes is a duplicate, not after.
+                        'recent' => [
+                            'channel' => 'webhook',
+                            'path' => '/hooks/recent',
+                            'deduplicate' => ['by' => 'content', 'within' => '10 minutes'],
+                            'handler' => RecordingHandler::class,
+                        ],
                         'orders' => [
                             'channel' => 'webhook',
                             'path' => '/hooks/orders',

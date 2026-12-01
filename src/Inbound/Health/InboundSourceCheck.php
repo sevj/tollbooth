@@ -108,6 +108,13 @@ final readonly class InboundSourceCheck implements HealthCheckInterface
             }
         }
 
+        // Receptions held for a while: what they wait for (a run on the same object) does not end, and they will fail.
+        $holding = $this->store->holding($source->name);
+        if (null !== $holding['oldest'] && $now->getTimestamp() - $holding['oldest']->getTimestamp() > intdiv($source->maxHold, 2)) {
+            $minutes = intdiv($now->getTimestamp() - $holding['oldest']->getTimestamp(), 60);
+            $findings[] = self::finding(HealthStatus::Warning, 'held', ['%count%' => $holding['count'], '%minutes%' => $minutes], \sprintf('%d reception%s held for %d min: what they wait for does not end.', $holding['count'], 1 === $holding['count'] ? '' : 's', $minutes));
+        }
+
         $rejected = $lastHour[ReceptionState::Rejected->value] ?? 0;
         if ($rejected >= self::REJECTED_PER_HOUR) {
             $findings[] = self::finding(HealthStatus::Critical, 'rejected', $partner + ['%count%' => $rejected], \sprintf('%d deliveries refused in the last hour: did %s change its secret?', $rejected, $source->partner));

@@ -1,4 +1,4 @@
-{% macro state(state) %}{% set tone = {handled: 'ok', received: 'running', failed: 'bad', quarantined: 'warning', duplicate: 'off', rejected: 'bad'}[state] ?? 'neutral' %}<span class="sy-badge {{ tone }}{% if state == 'rejected' %} striped{% endif %}">{{ ('dashboard.inbound.state.' ~ state)|trans({}, 'tollbooth') }}</span>{% endmacro %}
+{% macro state(state) %}{% set tone = {handled: 'ok', received: 'running', failed: 'bad', held: 'waiting', quarantined: 'warning', duplicate: 'off', rejected: 'bad'}[state] ?? 'neutral' %}<span class="sy-badge {{ tone }}{% if state == 'rejected' %} striped{% endif %}">{{ ('dashboard.inbound.state.' ~ state)|trans({}, 'tollbooth') }}</span>{% endmacro %}
 
 {% macro health(status) %}<span class="sy-dot {{ {ok: 'ok', warning: 'warning', critical: 'bad'}[status] ?? 'neutral' }}" title="{{ ('dashboard.inbound.health.' ~ status)|trans({}, 'tollbooth') }}"></span>{% endmacro %}
 

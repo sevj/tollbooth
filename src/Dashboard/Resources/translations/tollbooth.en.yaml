@@ -230,6 +230,7 @@ dashboard:
       claimed: claimed by a run
       handled: handled
       failed: failed
+      held: held
       quarantined: quarantined
       duplicate: duplicate
       rejected: refused
@@ -248,6 +249,7 @@ dashboard:
       access_expires: '{1}The access %partner% gave us expires tomorrow (%date%).|]1,Inf[The access %partner% gave us expires in %count% days (%date%).'
       rejected: '%count% deliveries refused in the last hour: did %partner% change its secret?'
       waiting: '{1}1 reception waiting for %hours% h: is the workflow that reads them scheduled?|]1,Inf[%count% receptions waiting for %hours% h: is the workflow that reads them scheduled?'
+      held: '{1}1 reception held for %minutes% min: what it waits for does not end.|]1,Inf[%count% receptions held for %minutes% min: what they wait for does not end.'
       to_replay: '{1}1 reception failed or quarantined in the last 24 h, to replay.|]1,Inf[%count% receptions failed or quarantined in the last 24 h, to replay.'
       expect:
         none: '%count% received in the last 24 h.'
@@ -322,6 +324,7 @@ dashboard:
     fingerprint: Fingerprint
     verification: Verification
     duplicate_of: Same as
+    held_notice: 'Held: %reason%. Tries again at %until% (held since %since%).'
     handled_at: Handled
     content: Content
     pruned: removed by the retention
