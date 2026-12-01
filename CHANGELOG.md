@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-01
+
 ### Changed
 - What an API call or a reception started in the other products shows each object with its product's mark, its
   name not repeated, and its state when its product gives one ("Started"), through switchyard-kit's `sy_object()`;
