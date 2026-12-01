@@ -89,7 +89,7 @@
 <div class="tb-cd-block flush" data-started>
 <div class="tb-cd-sub pad"><span>{{ 'dashboard.requests.started'|trans }}</span><span class="sy-m sy-mu">{{ 'dashboard.requests.started_note'|trans }}</span></div>
 <ol class="sy-trail">
-{% for object in started %}<li><span class="sy-dot neutral"></span><div>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}{{ object.label }}{% endif %}</div></li>
+{% for object in started %}<li><span class="sy-dot neutral"></span><div>{{ sy_object(object.reference) }}</div></li>
 {% endfor %}
 </ol>
 </div>

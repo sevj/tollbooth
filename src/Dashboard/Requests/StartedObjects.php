@@ -23,7 +23,7 @@ final readonly class StartedObjects
     }
 
     /**
-     * @return list<array{label: string, url: ?string}>
+     * @return list<array{reference: string, label: string, url: ?string}>
      */
     public function of(CallRecord $call): array
     {
@@ -33,7 +33,7 @@ final readonly class StartedObjects
     /**
      * What a Tollbooth object ("call", "reception") started in the other products.
      *
-     * @return list<array{label: string, url: ?string}>
+     * @return list<array{reference: string, label: string, url: ?string}>
      */
     public function by(string $type, string $id): array
     {
@@ -42,7 +42,7 @@ final readonly class StartedObjects
         }
 
         return array_map(
-            static fn (CausedObject $object): array => ['label' => $object->label, 'url' => $object->url],
+            static fn (CausedObject $object): array => ['reference' => (string) $object->reference, 'label' => $object->label, 'url' => $object->url],
             $this->caused->of('tollbooth:'.$type.':'.$id),
         );
     }

@@ -42,9 +42,9 @@ final class StartedObjectsTest extends TestCase
 
         self::assertSame(['tollbooth:call:019aa1b2c3d4e5f60718293a4b'], $asked);
         self::assertSame([
-            ['label' => 'fluxx run r2', 'url' => '/fluxx/runs/r2'],
-            ['label' => 'fluxx run r1', 'url' => '/fluxx/runs/r1'],
-            ['label' => 'headway:execution:e1', 'url' => null],
+            ['reference' => 'fluxx:run:r2', 'label' => 'r2', 'url' => '/fluxx/runs/r2'],
+            ['reference' => 'fluxx:run:r1', 'label' => 'r1', 'url' => '/fluxx/runs/r1'],
+            ['reference' => 'headway:execution:e1', 'label' => 'headway:execution:e1', 'url' => null],
         ], $started);
     }
 

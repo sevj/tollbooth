@@ -28,7 +28,7 @@
 <span class="name">{{ source.name }}</span>
 <span data-refresh-region="source-health">{{ inbound.health(row.health.status.value) }} {{ ('dashboard.inbound.health.' ~ row.health.status.value)|trans }}</span>
 <span>{{ 'dashboard.inbound.partner'|trans({'%partner%': source.partner}) }}</span>
-<span>{% if source.pull %}{{ 'dashboard.inbound.cfg.pull'|trans }}{% elseif source.workflow %}{{ sy_product('fluxx', 14) }} {{ source.workflow }}{% else %}{{ source.handler }}{% endif %}</span>
+<span>{% if source.pull %}{{ sy_product('fluxx', 14) }} {{ 'dashboard.inbound.cfg.pull'|trans }}{% elseif source.workflow %}{{ sy_product('fluxx', 14) }} {{ source.workflow }}{% else %}{{ source.handler }}{% endif %}</span>
 </div>
 </div>
 <div class="sy-actions">
