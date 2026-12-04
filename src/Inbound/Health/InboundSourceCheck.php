@@ -43,7 +43,14 @@ final readonly class InboundSourceCheck implements HealthCheckInterface
 
     public function check(): CheckResult
     {
-        $findings = $this->findings();
+        return self::result($this->findings());
+    }
+
+    /**
+     * @param non-empty-list<SourceFinding> $findings as findings() gives them
+     */
+    public static function result(array $findings): CheckResult
+    {
         $worst = $findings[0];
 
         return new CheckResult(
@@ -54,24 +61,40 @@ final readonly class InboundSourceCheck implements HealthCheckInterface
         );
     }
 
+    public function facts(): SourceFacts
+    {
+        $source = $this->sources->get($this->source);
+        $now = $this->clock?->now() ?? new \DateTimeImmutable();
+
+        return new SourceFacts(
+            $this->expectations->state($source),
+            $this->store->counts($source->name, $now->modify('-24 hours')),
+            $source->isPolled() ? $this->store->pollState($source->name) : null,
+        );
+    }
+
     /**
      * What is wrong with the source, worst first; one "ok" finding when nothing is.
      *
+     * @param SourceFacts|null $facts when already read
+     *
      * @return non-empty-list<SourceFinding>
      */
-    public function findings(): array
+    public function findings(?SourceFacts $facts = null): array
     {
         $source = $this->sources->get($this->source);
         $now = $this->clock?->now() ?? new \DateTimeImmutable();
         $partner = ['%partner%' => $source->partner];
         try {
-            $expectation = $this->expectations->state($source);
+            $facts ??= $this->facts();
             $lastHour = $this->store->counts($source->name, $now->modify('-1 hour'));
-            $lastDay = $this->store->counts($source->name, $now->modify('-24 hours'));
-            $poll = $source->isPolled() ? $this->store->pollState($source->name) : null;
         } catch (\Throwable $exception) {
             return [self::finding(HealthStatus::Critical, 'unreadable', ['%error%' => $exception->getMessage()], \sprintf('The receptions of %s cannot be read: %s', $source->name, $exception->getMessage()))];
         }
+
+        $expectation = $facts->expectation;
+        $lastDay = $facts->lastDay;
+        $poll = $facts->poll;
 
         $findings = [];
         if (ExpectationStatus::Missing === $expectation->status || ExpectationStatus::Late === $expectation->status) {

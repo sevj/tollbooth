@@ -226,6 +226,22 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
         return false === $row ? null : self::reception($row);
     }
 
+    public function getEach(array $ids): array
+    {
+        $receptions = [];
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $rows = $this->connection->createQueryBuilder()
+                ->select('*')->from($this->receptions)->where('id IN (:ids)')->setParameter('ids', $chunk, ArrayParameterType::STRING)
+                ->executeQuery()->fetchAllAssociative();
+            foreach ($rows as $row) {
+                $reception = self::reception($row);
+                $receptions[$reception->id] = $reception;
+            }
+        }
+
+        return $receptions;
+    }
+
     public function original(string $source, ?string $externalId, string $fingerprint, string $by = 'either', ?\DateTimeImmutable $since = null): ?string
     {
         if ('external_id' === $by && null === $externalId) {

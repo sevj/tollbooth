@@ -7,10 +7,11 @@ namespace Tollbooth\Dashboard\Inbound;
 use Switchyard\Contracts\Reference\ObjectReference;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
 use Switchyard\Contracts\Reference\ResolvedReference;
+use Switchyard\Kit\Reference\ReferencePreloaderInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Tollbooth\Dashboard\Access\DashboardAccess;
 use Tollbooth\Dashboard\DashboardRouteProvider as Routes;
-use Tollbooth\Inbound\ReceptionStoreInterface;
+use Tollbooth\Dashboard\Suite\ReferencedObjects;
 
 /**
  * Turns "tollbooth:reception:{id}" into a link to the reception, for the "Started by" of a Fluxx run a
@@ -18,13 +19,18 @@ use Tollbooth\Inbound\ReceptionStoreInterface;
  *
  * @internal
  */
-final readonly class InboundReferenceResolver implements ObjectReferenceResolverInterface
+final readonly class InboundReferenceResolver implements ObjectReferenceResolverInterface, ReferencePreloaderInterface
 {
     public function __construct(
-        private ReceptionStoreInterface $store,
+        private ReferencedObjects $objects,
         private UrlGeneratorInterface $urls,
         private DashboardAccess $access,
     ) {
+    }
+
+    public function preload(array $references): void
+    {
+        $this->objects->preload($references);
     }
 
     public function resolve(ObjectReference $reference): ?ResolvedReference
@@ -33,7 +39,7 @@ final readonly class InboundReferenceResolver implements ObjectReferenceResolver
             return null;
         }
 
-        $reception = $this->store->get($reference->id);
+        $reception = $this->objects->reception($reference->id);
         if (null === $reception || !$this->access->can('view')) {
             return null;
         }

@@ -8,6 +8,7 @@ use Switchyard\Kit\Health\HealthCheck;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\HealthStatus as SuiteStatus;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Service\ResetInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Tollbooth\Core\Health\HealthStatus;
 use Tollbooth\Dashboard\DashboardRouteProvider;
@@ -19,12 +20,15 @@ use Tollbooth\Health\HealthRunner;
  *
  * @internal
  */
-final readonly class TollboothHealthProvider implements HealthCheckProviderInterface
+final class TollboothHealthProvider implements HealthCheckProviderInterface, ResetInterface
 {
+    /** @var list<HealthCheck>|null the suite's report and its alert signals both ask for them */
+    private ?array $gathered = null;
+
     public function __construct(
-        private HealthRunner $runner,
-        private UrlGeneratorInterface $urls,
-        private ?TranslatorInterface $translator = null,
+        private readonly HealthRunner $runner,
+        private readonly UrlGeneratorInterface $urls,
+        private readonly ?TranslatorInterface $translator = null,
     ) {
     }
 
@@ -34,6 +38,19 @@ final readonly class TollboothHealthProvider implements HealthCheckProviderInter
     }
 
     public function checks(): iterable
+    {
+        return $this->gathered ??= iterator_to_array($this->gather(), false);
+    }
+
+    public function reset(): void
+    {
+        $this->gathered = null;
+    }
+
+    /**
+     * @return iterable<HealthCheck>
+     */
+    private function gather(): iterable
     {
         $report = $this->runner->run();
 

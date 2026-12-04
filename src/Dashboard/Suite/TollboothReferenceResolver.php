@@ -7,11 +7,11 @@ namespace Tollbooth\Dashboard\Suite;
 use Switchyard\Contracts\Reference\ObjectReference;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
 use Switchyard\Contracts\Reference\ResolvedReference;
+use Switchyard\Kit\Reference\ReferencePreloaderInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Tollbooth\Dashboard\Access\DashboardAccess;
 use Tollbooth\Dashboard\DashboardRouteProvider as Routes;
 use Tollbooth\Dashboard\GroupCatalog;
-use Tollbooth\Monitoring\CallReaderInterface;
 
 /**
  * Turns "tollbooth:call:{id}" into a link to the call on the requests screen, for the other Switchyard
@@ -20,16 +20,21 @@ use Tollbooth\Monitoring\CallReaderInterface;
  *
  * @internal
  */
-final readonly class TollboothReferenceResolver implements ObjectReferenceResolverInterface
+final readonly class TollboothReferenceResolver implements ObjectReferenceResolverInterface, ReferencePreloaderInterface
 {
     private const int PATH_LENGTH = 48;
 
     public function __construct(
-        private CallReaderInterface $calls,
+        private ReferencedObjects $objects,
         private GroupCatalog $groups,
         private UrlGeneratorInterface $urls,
         private DashboardAccess $access,
     ) {
+    }
+
+    public function preload(array $references): void
+    {
+        $this->objects->preload($references);
     }
 
     public function resolve(ObjectReference $reference): ?ResolvedReference
@@ -38,7 +43,7 @@ final readonly class TollboothReferenceResolver implements ObjectReferenceResolv
             return null;
         }
 
-        $call = $this->calls->find($reference->id);
+        $call = $this->objects->call($reference->id);
         if (null === $call || !$this->groups->has($call->group) || !$this->access->can('view')) {
             return null;
         }
