@@ -7,6 +7,7 @@ namespace Tollbooth\Monitoring\Health;
 use Psr\Clock\ClockInterface;
 use Tollbooth\Core\Health\Finding;
 use Tollbooth\Core\Health\FindingProviderInterface;
+use Tollbooth\Core\Metadata\EndpointMetadata;
 use Tollbooth\Core\Metadata\EndpointRegistry;
 use Tollbooth\Monitoring\CallQuery;
 use Tollbooth\Monitoring\CallReaderInterface;
@@ -27,9 +28,20 @@ final readonly class DeprecatedUsageFindings implements FindingProviderInterface
 
     public function findings(): iterable
     {
+        $deprecated = array_filter($this->registry->all(), static fn (EndpointMetadata $endpoint): bool => null !== $endpoint->deprecation);
+        if ([] === $deprecated) {
+            return;
+        }
+
         $now = ($this->clock?->now() ?? new \DateTimeImmutable())->getTimestamp();
-        foreach ($this->registry->all() as $endpoint) {
-            if (null === $endpoint->deprecation) {
+        // One read tells which endpoints were called: only those have consumers to look up.
+        $called = [];
+        foreach ($this->calls->totals($now - $this->days * 86400, $now + 60, 'endpoint') as $stats) {
+            $called[$stats->key] = true;
+        }
+
+        foreach ($deprecated as $endpoint) {
+            if (null === $endpoint->deprecation || !isset($called[$endpoint->routeName()])) {
                 continue;
             }
 

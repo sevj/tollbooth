@@ -118,6 +118,32 @@ final class ConsumerDirectory
         return $rows;
     }
 
+    /**
+     * The keys that open an API with their calls of the last 24 hours, busiest first: what the API's map lists,
+     * without the last calls, peaks and quotas of rows().
+     *
+     * @return list<array{id: string, name: string, plan: ?string, calls: int}>
+     */
+    public function keysOf(string $group): array
+    {
+        $keys = array_filter($this->keys(), static fn (ApiKey $key): bool => $key->api === $group);
+        if ([] === $keys) {
+            return [];
+        }
+
+        $now = $this->now();
+        $traffic = self::keyed($this->calls->totals($now - 86400, $now + 60, 'consumer', new CallQuery(group: $group)));
+        $rows = array_values(array_map(fn (ApiKey $key): array => [
+            'id' => $key->id,
+            'name' => $key->name,
+            'plan' => $key->plan ?? $this->defaultPlan(),
+            'calls' => ($traffic[$key->id] ?? null)->calls ?? 0,
+        ], $keys));
+        usort($rows, static fn (array $a, array $b): int => [$b['calls'], $a['name']] <=> [$a['calls'], $b['name']]);
+
+        return $rows;
+    }
+
     public function find(?string $group, string $id): ?ConsumerRow
     {
         $now = $this->now();

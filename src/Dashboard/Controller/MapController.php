@@ -10,7 +10,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tollbooth\Auth\ApiKey\ApiKeyProviderInterface;
 use Tollbooth\Auth\ApiKey\ListableApiKeyProviderInterface;
 use Tollbooth\Dashboard\Consumers\ConsumerDirectory;
-use Tollbooth\Dashboard\Consumers\ConsumerRow;
 use Tollbooth\Dashboard\Map\ApiMap;
 use Tollbooth\Dashboard\Map\MapBuilder;
 use Tollbooth\Dashboard\Map\MermaidExporter;
@@ -40,9 +39,7 @@ final readonly class MapController
     private function consumers(string $group): array
     {
         if (null !== $this->directory) {
-            $rows = array_filter($this->directory->rows($group), static fn (ConsumerRow $row): bool => null !== $row->key);
-
-            return array_values(array_map(static fn (ConsumerRow $row): array => ['id' => $row->id, 'name' => $row->name, 'plan' => $row->plan, 'calls' => $row->calls()], $rows));
+            return $this->directory->keysOf($group);
         }
         if (!$this->keys instanceof ListableApiKeyProviderInterface) {
             return [];
