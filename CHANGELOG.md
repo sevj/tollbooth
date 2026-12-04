@@ -8,6 +8,12 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Fixed
+- The health findings on deprecated endpoints no longer run one query per deprecated endpoint: one query tells which
+  were called, and only those have their consumers looked up.
+- An API's map reads the calls of its keys in one query, and none when no key opens the API, instead of loading the
+  whole consumer directory.
+
 ## [1.7.0] - 2026-12-01
 
 ### Added
