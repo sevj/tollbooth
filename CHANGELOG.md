@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-04
+
 ### Fixed
 - The health findings on deprecated endpoints no longer run one query per deprecated endpoint: one query tells which
   were called, and only those have their consumers looked up.
