@@ -12,6 +12,7 @@ use Tollbooth\Dashboard\Access\DashboardAccess;
 use Tollbooth\Dashboard\Controller\InboundController;
 use Tollbooth\Dashboard\Requests\StartedObjects;
 use Tollbooth\Dashboard\Shell;
+use Tollbooth\Dashboard\Suite\ReferencedObjects;
 use Tollbooth\Dashboard\Traffic\TrafficReader;
 use Tollbooth\Inbound\Expectation\Expectations;
 use Tollbooth\Inbound\Polling;
@@ -38,7 +39,8 @@ final class InboundDashboard
         }
 
         $services->set(InboundBoard::class)
-            ->args([service(SourceRegistry::class), service(ReceptionStoreInterface::class), service(Expectations::class), service('clock')->nullOnInvalid()]);
+            ->args([service(SourceRegistry::class), service(ReceptionStoreInterface::class), service(Expectations::class), service('clock')->nullOnInvalid()])
+            ->tag('kernel.reset', ['method' => 'reset']);
 
         $services->set(InboundController::class)
             ->args([
@@ -69,7 +71,7 @@ final class InboundDashboard
 
         if (interface_exists(ObjectReferenceResolverInterface::class)) {
             $services->set(InboundReferenceResolver::class)
-                ->args([service(ReceptionStoreInterface::class), service('router'), service(DashboardAccess::class)])
+                ->args([service(ReferencedObjects::class), service('router'), service(DashboardAccess::class)])
                 ->tag('switchyard.reference_resolver');
         }
     }

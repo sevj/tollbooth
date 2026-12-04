@@ -7,6 +7,7 @@ namespace Tollbooth\Tests\Unit\Dashboard;
 use PHPUnit\Framework\TestCase;
 use Switchyard\Contracts\Link\LinkActivity;
 use Switchyard\Contracts\Reference\ObjectReference;
+use Tollbooth\Dashboard\Suite\ReferencedObjects;
 use Tollbooth\Dashboard\Suite\TollboothLinks;
 use Tollbooth\Inbound\Channel;
 use Tollbooth\Inbound\Reception;
@@ -41,11 +42,31 @@ final class TollboothLinksActivityTest extends TestCase
         $receptions->method('get')->willReturnCallback(static fn (string $id): ?Reception => 'r1' === $id
             ? new Reception('r1', 'hubspot', Channel::Webhook, ReceptionState::Handled, new \DateTimeImmutable(), null, 'f', 10, null, null)
             : null);
-        $links = new TollboothLinks([], [], receptions: $receptions);
+        $links = new TollboothLinks([], [], receptions: $receptions, objects: new ReferencedObjects($receptions));
 
         self::assertSame('tollbooth:source:hubspot', (string) $links->origin(new ObjectReference('tollbooth', 'reception', 'r1')));
         self::assertNull($links->origin(new ObjectReference('tollbooth', 'reception', 'gone')), 'a reception no longer kept');
         self::assertNull($links->origin(new ObjectReference('tollbooth', 'call', 'r1')), 'no call reader: no API');
         self::assertNull($links->origin(new ObjectReference('fluxx', 'run', 'r1')));
+    }
+
+    public function testTheReceptionsGivenFirstAreReadTogetherUntilTheReset(): void
+    {
+        $reception = new Reception('r1', 'hubspot', Channel::Webhook, ReceptionState::Handled, new \DateTimeImmutable(), null, 'f', 10, null, null);
+        $receptions = $this->createMock(ReceptionStoreInterface::class);
+        $receptions->expects(self::once())->method('getEach')->with(['r1', 'gone'])->willReturn(['r1' => $reception]);
+        $receptions->expects(self::once())->method('get')->with('r1')->willReturn($reception);
+        $objects = new ReferencedObjects($receptions);
+        $links = new TollboothLinks([], [], receptions: $receptions, objects: $objects);
+
+        $causes = [new ObjectReference('tollbooth', 'reception', 'r1'), new ObjectReference('tollbooth', 'reception', 'gone'), new ObjectReference('fluxx', 'run', 'r2')];
+        $links->preload($causes);
+        $links->preload($causes);
+
+        self::assertSame('tollbooth:source:hubspot', (string) $links->origin($causes[0]));
+        self::assertNull($links->origin($causes[1]), 'known to be gone: not looked up again');
+
+        $objects->reset();
+        self::assertSame('tollbooth:source:hubspot', (string) $links->origin($causes[0]));
     }
 }

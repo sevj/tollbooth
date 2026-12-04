@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tollbooth\Dashboard\Inbound;
 
 use Psr\Clock\ClockInterface;
+use Symfony\Contracts\Service\ResetInterface;
 use Tollbooth\Core\Health\CheckResult;
 use Tollbooth\Core\Health\HealthStatus;
 use Tollbooth\Inbound\Expectation\Expectations;
@@ -16,22 +17,30 @@ use Tollbooth\Inbound\Source;
 use Tollbooth\Inbound\SourceRegistry;
 
 /**
- * What the inbound screens show about each source: its health, its last day, its last poll.
+ * What the inbound screens show about each source: its health, its last day, its last poll. Read once per request:
+ * the page, its menu and each partner's section ask for the same sources.
  *
  * @internal
+ *
+ * @phpstan-type SourceRow array{source: Source, health: CheckResult, findings: list<array{status: HealthStatus, key: string, parameters: array<string, int|string>, text: string}>, expectation: string, last: ?\DateTimeImmutable, counts: array<string, int>, received: int, poll: ?\Tollbooth\Inbound\PollState}
  */
-final readonly class InboundBoard
+final class InboundBoard implements ResetInterface
 {
+    /** @var array<string, SourceRow> */
+    private array $rows = [];
+    /** @var array<string, CheckResult> */
+    private array $checks = [];
+
     public function __construct(
-        private SourceRegistry $sources,
-        private ReceptionStoreInterface $store,
-        private Expectations $expectations,
-        private ?ClockInterface $clock = null,
+        private readonly SourceRegistry $sources,
+        private readonly ReceptionStoreInterface $store,
+        private readonly Expectations $expectations,
+        private readonly ?ClockInterface $clock = null,
     ) {
     }
 
     /**
-     * @return list<array{source: Source, health: CheckResult, findings: list<array{status: HealthStatus, key: string, parameters: array<string, int|string>, text: string}>, expectation: string, last: ?\DateTimeImmutable, counts: array<string, int>, received: int, poll: ?\Tollbooth\Inbound\PollState}>
+     * @return list<SourceRow>
      */
     public function rows(): array
     {
@@ -42,7 +51,7 @@ final readonly class InboundBoard
     }
 
     /**
-     * @return array{source: Source, health: CheckResult, findings: list<array{status: HealthStatus, key: string, parameters: array<string, int|string>, text: string}>, expectation: string, last: ?\DateTimeImmutable, counts: array<string, int>, received: int, poll: ?\Tollbooth\Inbound\PollState}|null
+     * @return SourceRow|null
      */
     public function source(string $name): ?array
     {
@@ -71,6 +80,12 @@ final readonly class InboundBoard
         return ($this->store->find(new ReceptionQuery($source, [ReceptionState::Failed, ReceptionState::Quarantined], $now->modify('-24 hours'), 1))[0] ?? null)?->receivedAt;
     }
 
+    public function reset(): void
+    {
+        $this->rows = [];
+        $this->checks = [];
+    }
+
     public function has(string $name): bool
     {
         return $this->sources->has($name);
@@ -85,29 +100,32 @@ final readonly class InboundBoard
     }
 
     /**
-     * @return array{source: Source, health: CheckResult, findings: list<array{status: HealthStatus, key: string, parameters: array<string, int|string>, text: string}>, expectation: string, last: ?\DateTimeImmutable, counts: array<string, int>, received: int, poll: ?\Tollbooth\Inbound\PollState}
+     * @return SourceRow
      */
     private function row(Source $source): array
     {
-        $now = $this->clock?->now() ?? new \DateTimeImmutable();
-        $counts = $this->store->counts($source->name, $now->modify('-24 hours'));
-        $expectation = $this->expectations->state($source);
+        if (isset($this->rows[$source->name])) {
+            return $this->rows[$source->name];
+        }
+        $checker = $this->checker($source);
+        $facts = $checker->facts();
+        $findings = $checker->findings($facts);
 
-        return [
+        return $this->rows[$source->name] = [
             'source' => $source,
-            'health' => $this->check($source),
-            'findings' => $this->checker($source)->findings(),
-            'expectation' => $expectation->status->value,
-            'last' => $expectation->lastReceivedAt ?? $this->store->lastReceivedAt($source->name),
-            'counts' => $counts,
-            'received' => array_sum(array_diff_key($counts, [ReceptionState::Rejected->value => 0])),
-            'poll' => $source->isPolled() ? $this->store->pollState($source->name) : null,
+            'health' => $this->checks[$source->name] = InboundSourceCheck::result($findings),
+            'findings' => $findings,
+            'expectation' => $facts->expectation->status->value,
+            'last' => $facts->expectation->lastReceivedAt,
+            'counts' => $facts->lastDay,
+            'received' => array_sum(array_diff_key($facts->lastDay, [ReceptionState::Rejected->value => 0])),
+            'poll' => $facts->poll,
         ];
     }
 
     private function check(Source $source): CheckResult
     {
-        return $this->checker($source)->check();
+        return $this->checks[$source->name] ??= $this->checker($source)->check();
     }
 
     private function checker(Source $source): InboundSourceCheck

@@ -8,6 +8,13 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Changed
+- Fewer queries on the inbound screens and on the suite's pages. Each source is read once per request, where the
+  page, the menu and every partner's section used to read it again, two or three times each. The receptions and API
+  calls other products name are read together (switchyard-kit 1.8), and the health checks run once when several
+  parts of a page ask for them.
+- Requires switchyard-kit 1.8.
+
 ## [1.7.1] - 2026-12-04
 
 ### Fixed

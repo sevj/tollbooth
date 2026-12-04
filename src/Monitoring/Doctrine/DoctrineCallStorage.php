@@ -11,6 +11,7 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Symfony\Contracts\Service\ResetInterface;
 use Tollbooth\Monitoring\ActiveConsumersInterface;
+use Tollbooth\Monitoring\CallBatchInterface;
 use Tollbooth\Monitoring\CallBreakdownInterface;
 use Tollbooth\Monitoring\CallQuery;
 use Tollbooth\Monitoring\CallReaderInterface;
@@ -22,7 +23,7 @@ use Tollbooth\Monitoring\LatencyHistogram;
 use Tollbooth\Monitoring\RollupInterface;
 use Tollbooth\Monitoring\Stats;
 
-final readonly class DoctrineCallStorage implements CallRecorderInterface, CallReaderInterface, CallBreakdownInterface, RollupInterface, ActiveConsumersInterface, ConsumerActivityInterface, ResetInterface
+final readonly class DoctrineCallStorage implements CallRecorderInterface, CallReaderInterface, CallBatchInterface, CallBreakdownInterface, RollupInterface, ActiveConsumersInterface, ConsumerActivityInterface, ResetInterface
 {
     private const string ROLLED_UNTIL = 'rolled_until';
     private const string PURGED_AT = 'purged_before';
@@ -261,6 +262,22 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
             ->fetchAssociative();
 
         return false === $row ? null : $this->hydrate($row);
+    }
+
+    public function findEach(array $ids): array
+    {
+        $calls = [];
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $rows = $this->connection->createQueryBuilder()
+                ->select('*')->from($this->calls)->where('id IN (:ids)')->setParameter('ids', $chunk, ArrayParameterType::STRING)
+                ->executeQuery()->fetchAllAssociative();
+            foreach ($rows as $row) {
+                $call = $this->hydrate($row);
+                $calls[$call->id] = $call;
+            }
+        }
+
+        return $calls;
     }
 
     private function recordedAt(string $id): int

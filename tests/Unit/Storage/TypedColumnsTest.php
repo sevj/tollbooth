@@ -94,12 +94,15 @@ final class TypedColumnsTest extends TestCase
         self::assertSame(self::RECEIVED * 1000 + 250, $call->occurredAt);
         self::assertSame(['handler' => 10.0], $call->steps);
 
+        self::assertEquals([$call->id => $call], new DoctrineCallStorage($connection)->findEach([$call->id, 'gone']));
+
         $inbound = new DoctrineReceptionStore($connection);
         $reception = $inbound->get('r1');
         self::assertNotNull($reception);
         self::assertSame(['event' => 'shipped'], $reception->metadata);
         self::assertSame(self::RECEIVED, $reception->receivedAt->getTimestamp());
         self::assertSame(self::RECEIVED + 5, $reception->handledAt?->getTimestamp());
+        self::assertEquals(['r1' => $reception], $inbound->getEach(['r1', 'gone']));
         $attempts = $inbound->attempts('r1');
         self::assertCount(1, $attempts);
         self::assertTrue($attempts[0]->replay);

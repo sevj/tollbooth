@@ -14,6 +14,7 @@ use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Reference\ObjectReference;
 use Switchyard\Kit\Link\LinkCauseResolverInterface;
 use Switchyard\Kit\Link\LinkOriginProviderInterface;
+use Switchyard\Kit\Reference\ReferencePreloaderInterface;
 use Tollbooth\Inbound\ReceptionQuery;
 use Tollbooth\Inbound\ReceptionState;
 use Tollbooth\Inbound\ReceptionStoreInterface;
@@ -36,7 +37,7 @@ use Tollbooth\Monitoring\CallReaderInterface;
  *
  * @internal
  */
-final readonly class TollboothLinks implements LinkProviderInterface, LinkActivityProviderInterface, LinkOriginProviderInterface, LinkCauseResolverInterface
+final readonly class TollboothLinks implements LinkProviderInterface, LinkActivityProviderInterface, LinkOriginProviderInterface, LinkCauseResolverInterface, ReferencePreloaderInterface
 {
     public const string PRODUCT = 'tollbooth';
 
@@ -51,6 +52,7 @@ final readonly class TollboothLinks implements LinkProviderInterface, LinkActivi
         private ?ReceptionStoreInterface $receptions = null,
         private ?CallReaderInterface $calls = null,
         private ?LoggerInterface $logger = null,
+        private ?ReferencedObjects $objects = null,
     ) {
     }
 
@@ -181,6 +183,11 @@ final readonly class TollboothLinks implements LinkProviderInterface, LinkActivi
         return new \DateTimeImmutable('@'.intdiv($milliseconds, 1000));
     }
 
+    public function preload(array $references): void
+    {
+        $this->objects?->preload($references);
+    }
+
     /**
      * A reception or an API call as the cause of what it started (a Fluxx run a host handler launched): the source
      * it came in by, or the API it called, so that traffic counts on their declared links.
@@ -192,8 +199,8 @@ final readonly class TollboothLinks implements LinkProviderInterface, LinkActivi
         }
         try {
             return match ($cause->type) {
-                'reception' => null === ($reception = $this->receptions?->get($cause->id)) ? null : self::source($reception->source),
-                'call' => null === ($call = $this->calls?->find($cause->id)) ? null : self::api($call->group),
+                'reception' => null === ($reception = $this->objects?->reception($cause->id)) ? null : self::source($reception->source),
+                'call' => null === ($call = $this->objects?->call($cause->id)) ? null : self::api($call->group),
                 default => null,
             };
         } catch (\Throwable $exception) {

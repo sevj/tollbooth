@@ -106,6 +106,7 @@ use Tollbooth\Dashboard\Models\ModelCatalogFactory;
 use Tollbooth\Dashboard\Requests\StartedObjects;
 use Tollbooth\Dashboard\Shell;
 use Tollbooth\Dashboard\Suite\ApiSignals;
+use Tollbooth\Dashboard\Suite\ReferencedObjects;
 use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
 use Tollbooth\Dashboard\Suite\TollboothHealthDetails;
 use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
@@ -981,6 +982,12 @@ final class TollboothBundle extends AbstractBundle
                 service('cache.app')->nullOnInvalid(),
                 param(EndpointPass::HASH_PARAMETER),
             ]);
+        $services->set(ReferencedObjects::class)
+            ->args([
+                $config['inbound']['enabled'] ? service(ReceptionStoreInterface::class) : null,
+                $monitoring ? service(CallReaderInterface::class) : null,
+            ])
+            ->tag('kernel.reset', ['method' => 'reset']);
         $services->set(TollboothProduct::class)
             ->args([self::version()])
             ->tag('switchyard.product');
@@ -1001,6 +1008,7 @@ final class TollboothBundle extends AbstractBundle
                     $inbound ? service(ReceptionStoreInterface::class) : null,
                     $monitoring ? service(CallReaderInterface::class) : null,
                     service('logger')->nullOnInvalid(),
+                    service(ReferencedObjects::class),
                 ])
                 ->tag('switchyard.link_provider')
                 ->tag('switchyard.link_activity_provider')
@@ -1016,7 +1024,8 @@ final class TollboothBundle extends AbstractBundle
         if ($config['health']['enabled'] && interface_exists(HealthCheckProviderInterface::class)) {
             $services->set(TollboothHealthProvider::class)
                 ->args([service(HealthRunner::class), service('router'), service('translator')])
-                ->tag('switchyard.health');
+                ->tag('switchyard.health')
+                ->tag('kernel.reset', ['method' => 'reset']);
         }
         // Tollbooth's block of the suite's general page, where its health page went.
         if (interface_exists(ProductHealthDetailsProviderInterface::class)) {
@@ -1151,7 +1160,7 @@ final class TollboothBundle extends AbstractBundle
                 ->args([service('switchyard_kit.caused_objects')->nullOnInvalid()]);
             if (interface_exists(ObjectReferenceResolverInterface::class)) {
                 $services->set(TollboothReferenceResolver::class)
-                    ->args([service(CallReaderInterface::class), service(GroupCatalog::class), service('router'), service(DashboardAccess::class)])
+                    ->args([service(ReferencedObjects::class), service(GroupCatalog::class), service('router'), service(DashboardAccess::class)])
                     ->tag('switchyard.reference_resolver');
             }
         }

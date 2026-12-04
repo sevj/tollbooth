@@ -16,6 +16,13 @@ interface ReceptionStoreInterface
     public function get(string $id): ?Reception;
 
     /**
+     * @param list<string> $ids
+     *
+     * @return array<string, Reception> by id, the unknown ones left out
+     */
+    public function getEach(array $ids): array;
+
+    /**
      * Takes up to $limit received receptions of a pull source, oldest first, for $consumer until $leaseUntil.
      * Leases that ended by $now are given back first.
      *
