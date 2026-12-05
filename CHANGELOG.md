@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-05
+
 ### Added
 - The documentation describes what the code says. An endpoint's summary is the first paragraph of its class docblock
   and its description the rest, the `@param` lines of `__invoke()` describe its path and query parameters, and the
