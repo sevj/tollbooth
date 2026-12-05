@@ -8,6 +8,10 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Fixed
+- The QA is green again with the latest dependencies: the static analysis of PHPStan's latest version passes, and the
+  home page test accepts the hidden language form switchyard-kit 1.8 adds to every page of the suite.
+
 ## [1.7.2] - 2026-12-04
 
 ### Changed

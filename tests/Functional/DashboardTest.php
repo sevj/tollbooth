@@ -32,7 +32,9 @@ final class DashboardTest extends FunctionalTestCase
         self::assertStringContainsString('<a class="sy-nav on" href="/switchyard/tollbooth" aria-current="page">', $html);
         self::assertStringContainsString('<h1>All goes through.</h1>', $html);
         self::assertStringContainsString('data-refresh-region="home" class="tb-hello calm"', $html);
-        self::assertStringNotContainsString('<form', $html, 'Nothing is done from the home page.');
+        // The suite's shell carries a hidden language form on every page (switchyard-kit 1.8): only the page's own content counts.
+        $content = (string) preg_replace('~<form id="sy-language".*?</form>~s', '', $html);
+        self::assertStringNotContainsString('<form', $content, 'Nothing is done from the home page.');
         self::assertStringNotContainsString('sy-stat', $html, 'The figures stay on their screens.');
 
         $client->request('GET', '/switchyard/tollbooth/apis');
