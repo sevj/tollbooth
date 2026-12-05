@@ -385,7 +385,7 @@ final readonly class PriceView
 | Model property | the property's docblock (all its prose); the `@param` line of the constructor, for a promoted property |
 | Document `info.description` | `groups.<name>.description`; `docs.description` |
 
-- Descriptions are [CommonMark](https://commonmark.org/): the indentation after `* ` is kept, so lists and code blocks survive. The documentation page renders it; the dashboard shows it as plain text.
+- Descriptions are [CommonMark](https://commonmark.org/): the indentation after `* ` is kept, so lists and code blocks survive. The documentation page renders it; the dashboard draws paragraphs, bullet lists, `code` and **strong** text, and shows the rest as written.
 - A `@param` text goes on over the lines that follow it, up to a blank line or the next tag. Its first letter is written in capital: coding standards such as php-cs-fixer's `@Symfony` set put these texts in lower case.
 - A docblock holding only tags (`/** @var list<LineView> */`) describes nothing.
 - With `opcache.save_comments=0`, PHP drops docblocks: only the attribute arguments remain. The default is `1`.
