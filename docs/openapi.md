@@ -394,6 +394,7 @@ final readonly class PriceView
 
 ## Known limits
 
+- **Generic classes** are documented once, without their type arguments: a property `list<T>` of a class `Page<T>` accepts anything (`{}`). Return a class per item type (`OrderPage`, `CustomerPage`) to document the items.
 - **Endpoints that return a Symfony `Response`** are documented by their class only (binary, free-form JSON or no content, see [Success responses](#success-responses)): the shape of a JSON body they build by hand is not described. There is no way to exclude one endpoint or to write its schema by hand. See [guides/migrating-symfony-controllers.md](guides/migrating-symfony-controllers.md).
 - Response headers other than the rate limit headers and `ETag` (`Deprecation`, `Sunset`…) are not described.
 - Query parameters carry no validation keywords; only model properties do.

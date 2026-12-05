@@ -8,6 +8,13 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-05
+
+### Fixed
+- A type the documentation cannot describe, such as a template type (`list<T>` in a generic class) or `mixed`, is the
+  empty schema `{}`, which accepts anything. It used to be written `[]`, which is not a schema: validators refused the
+  document and the documentation page showed nothing for the field.
+
 ## [1.8.0] - 2026-12-05
 
 ### Added

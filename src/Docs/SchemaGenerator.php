@@ -58,7 +58,7 @@ final class SchemaGenerator
         }
 
         if ($type instanceof CollectionType) {
-            $items = $this->forType($type->getCollectionValueType(), $input);
+            $items = self::embedded($this->forType($type->getCollectionValueType(), $input));
             $key = $type->getCollectionKeyType();
 
             return $type->isList() || $key->isIdentifiedBy(TypeIdentifier::INT)
@@ -73,7 +73,7 @@ final class SchemaGenerator
         if ($type instanceof UnionType) {
             $schemas = [];
             foreach ($type->getTypes() as $member) {
-                $schemas[] = $this->forType($member, $input);
+                $schemas[] = self::embedded($this->forType($member, $input));
             }
 
             return ['anyOf' => $schemas];
@@ -106,6 +106,19 @@ final class SchemaGenerator
         }
 
         return [];
+    }
+
+    /**
+     * A schema that says nothing (a template type, mixed) is the empty object `{}`, which accepts anything: written as a
+     * PHP array, it would be encoded `[]`, which is not a schema.
+     *
+     * @param array<string, mixed> $schema
+     *
+     * @return array<string, mixed>|\ArrayObject<string, mixed>
+     */
+    public static function embedded(array $schema): array|\ArrayObject
+    {
+        return [] === $schema ? new \ArrayObject() : $schema;
     }
 
     /**
@@ -175,7 +188,7 @@ final class SchemaGenerator
                 $schema = ['description' => $description] + $schema;
             }
 
-            $properties[$name] = $schema;
+            $properties[$name] = self::embedded($schema);
             if ($input ? !$hasDefault && !$type->isNullable() : !$type->isNullable()) {
                 $required[] = $name;
             }

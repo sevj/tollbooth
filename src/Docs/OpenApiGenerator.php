@@ -165,7 +165,7 @@ final class OpenApiGenerator
                     'in' => 'path',
                     'description' => $params->param($parameter->getName()),
                     'required' => true,
-                    'schema' => $schemas->forType($schemas->resolve($parameter)),
+                    'schema' => SchemaGenerator::embedded($schemas->forType($schemas->resolve($parameter))),
                 ], static fn (mixed $value): bool => null !== $value);
             }
         }
@@ -183,7 +183,7 @@ final class OpenApiGenerator
         if (null !== $body) {
             $operation['requestBody'] = [
                 'required' => !$body->allowsNull(),
-                'content' => ['application/json' => ['schema' => $schemas->forType($this->unwrapNullable($schemas->resolve($body)), true)]],
+                'content' => ['application/json' => ['schema' => SchemaGenerator::embedded($schemas->forType($this->unwrapNullable($schemas->resolve($body)), true))]],
             ];
         }
 
@@ -249,7 +249,7 @@ final class OpenApiGenerator
             'in' => 'query',
             'description' => $query->description ?? $params->param($parameter->getName()),
             'required' => !$parameter->isDefaultValueAvailable() && !$type->isNullable(),
-            'schema' => $schema,
+            'schema' => SchemaGenerator::embedded($schema),
         ], static fn (mixed $value): bool => null !== $value);
     }
 
@@ -287,7 +287,7 @@ final class OpenApiGenerator
             (string) $endpoint->status => array_filter([
                 'description' => 'Success.',
                 'headers' => $headers,
-                'content' => [$envelope->contentType() => ['schema' => $this->document($this->unwrapNullable($type), $envelope, NameCase::from($endpoint->case), $schemas)]],
+                'content' => [$envelope->contentType() => ['schema' => SchemaGenerator::embedded($this->document($this->unwrapNullable($type), $envelope, NameCase::from($endpoint->case), $schemas))]],
             ]),
             '204' => $type instanceof NullableType && 200 === $endpoint->status ? array_filter(['description' => 'No content: the result is null.', 'headers' => $limited ? array_diff_key($headers, ['ETag' => true]) : []]) : null,
             '304' => $etag ? ['description' => 'Not modified: the answer still has the ETag sent in If-None-Match.'] : null,
@@ -314,7 +314,7 @@ final class OpenApiGenerator
     {
         return match ($envelope) {
             Envelope::Plain => $schemas->forType($type),
-            Envelope::Data => ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => $schemas->forType($type)]],
+            Envelope::Data => ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => SchemaGenerator::embedded($schemas->forType($type))]],
             Envelope::JsonApi => $this->jsonApiDocument($type, $case, $schemas),
         };
     }
@@ -336,7 +336,7 @@ final class OpenApiGenerator
             }
         }
 
-        return ['type' => 'object', 'required' => ['meta'], 'properties' => ['meta' => $schemas->forType($type)]];
+        return ['type' => 'object', 'required' => ['meta'], 'properties' => ['meta' => SchemaGenerator::embedded($schemas->forType($type))]];
     }
 
     /**
