@@ -15,6 +15,7 @@ use Symfony\Component\TypeInfo\Type\ObjectType;
 use Symfony\Component\TypeInfo\TypeIdentifier;
 use Symfony\Contracts\Cache\CacheInterface;
 use Tollbooth\Core\Attribute\Body;
+use Tollbooth\Core\Attribute\Endpoint;
 use Tollbooth\Core\Attribute\Query;
 use Tollbooth\Core\Metadata\EndpointMetadata;
 use Tollbooth\Core\Metadata\EndpointRegistry;
@@ -46,6 +47,7 @@ final class OpenApiGenerator
 
     /**
      * @param array<string, string> $groupPrefixes
+     * @param array<string, string> $groupDescriptions the groups that have their own description
      */
     public function __construct(
         private readonly EndpointRegistry $registry,
@@ -59,6 +61,8 @@ final class OpenApiGenerator
         private readonly ?CacheInterface $cache = null,
         private readonly bool $etag = true,
         private readonly bool $limitsEnforced = true,
+        private readonly ?string $description = null,
+        private readonly array $groupDescriptions = [],
     ) {
     }
 
@@ -110,7 +114,11 @@ final class OpenApiGenerator
 
         return [
             'openapi' => '3.1.0',
-            'info' => ['title' => Group::DEFAULT === $group ? $this->title : $this->title.' · '.$group, 'version' => $this->version],
+            'info' => array_filter([
+                'title' => Group::DEFAULT === $group ? $this->title : $this->title.' · '.$group,
+                'description' => $this->groupDescriptions[$group] ?? $this->description,
+                'version' => $this->version,
+            ], static fn (?string $value): bool => null !== $value),
             'servers' => [['url' => '' === rtrim($this->pathPrefix, '/') ? '/' : rtrim($this->pathPrefix, '/')]],
             'paths' => $paths,
             'components' => array_filter([
@@ -131,11 +139,16 @@ final class OpenApiGenerator
     private function operation(EndpointMetadata $endpoint, SchemaGenerator $schemas, array &$errors, array &$schemes): array
     {
         $invoke = new \ReflectionMethod($endpoint->class, '__invoke');
-        $operation = [
+        $class = new \ReflectionClass($endpoint->class);
+        $declared = ($class->getAttributes(Endpoint::class)[0] ?? null)?->newInstance();
+        $comment = DocComment::parse($class->getDocComment());
+        $params = DocComment::parse($invoke->getDocComment());
+        $operation = array_filter([
             'operationId' => $endpoint->routeName(),
-            'summary' => $this->summary($endpoint->class),
+            'summary' => $declared->summary ?? $comment->summary ?? self::defaultSummary($endpoint->class),
+            'description' => $declared->description ?? $comment->description,
             'tags' => [$this->tag($endpoint)],
-        ];
+        ], static fn (mixed $value): bool => null !== $value);
 
         $parameters = [];
         $body = null;
@@ -143,11 +156,17 @@ final class OpenApiGenerator
         foreach ($invoke->getParameters() as $parameter) {
             $query = $parameter->getAttributes(Query::class)[0] ?? null;
             if (null !== $query) {
-                $parameters[] = $this->queryParameter($parameter, $query->newInstance(), $schemas);
+                $parameters[] = $this->queryParameter($parameter, $query->newInstance(), $schemas, $params);
             } elseif ([] !== $parameter->getAttributes(Body::class)) {
                 $body = $parameter;
             } elseif (\in_array($parameter->getName(), $matches[1], true)) {
-                $parameters[] = ['name' => $parameter->getName(), 'in' => 'path', 'required' => true, 'schema' => $schemas->forType($schemas->resolve($parameter))];
+                $parameters[] = array_filter([
+                    'name' => $parameter->getName(),
+                    'in' => 'path',
+                    'description' => $params->param($parameter->getName()),
+                    'required' => true,
+                    'schema' => $schemas->forType($schemas->resolve($parameter)),
+                ], static fn (mixed $value): bool => null !== $value);
             }
         }
 
@@ -212,7 +231,7 @@ final class OpenApiGenerator
     /**
      * @return array<string, mixed>
      */
-    private function queryParameter(\ReflectionParameter $parameter, Query $query, SchemaGenerator $schemas): array
+    private function queryParameter(\ReflectionParameter $parameter, Query $query, SchemaGenerator $schemas, DocComment $params): array
     {
         $type = $schemas->resolve($parameter);
         $schema = $schemas->forType($this->unwrapNullable($type));
@@ -225,12 +244,13 @@ final class OpenApiGenerator
             }
         }
 
-        return [
+        return array_filter([
             'name' => $query->name ?? $parameter->getName(),
             'in' => 'query',
+            'description' => $query->description ?? $params->param($parameter->getName()),
             'required' => !$parameter->isDefaultValueAvailable() && !$type->isNullable(),
             'schema' => $schema,
-        ];
+        ], static fn (mixed $value): bool => null !== $value);
     }
 
     /**
@@ -505,9 +525,11 @@ final class OpenApiGenerator
     }
 
     /**
+     * The summary of an endpoint that declares none: its class name in words.
+     *
      * @param class-string $class
      */
-    private function summary(string $class): string
+    public static function defaultSummary(string $class): string
     {
         $short = substr($class, (int) strrpos('\\'.$class, '\\'));
 

@@ -13,6 +13,7 @@ The Docs module writes one OpenAPI 3.1 document per endpoint group, built from t
 - [Rate limits](#rate-limits)
 - [Deprecation](#deprecation)
 - [Caching](#caching)
+- [Descriptions](#descriptions)
 - [Known limits](#known-limits)
 
 ## Configuration
@@ -25,6 +26,8 @@ tollbooth:
         path: /_tollbooth      # base path of the documentation routes
         title: Shop API        # info.title (non-default groups get " · <group>" appended)
         version: 2.4.0         # info.version, also the default version of tollbooth:contract:snapshot
+        description: |         # info.description (CommonMark); a group can have its own
+            Anyone may call it, ten times a minute. A key raises the limits.
         ui: true               # false serves only the JSON documents, the HTML page answers 404
 ```
 
@@ -100,7 +103,7 @@ bin/console tollbooth:openapi:export > openapi.json
 | Part | Content |
 | --- | --- |
 | `openapi` | `3.1.0` |
-| `info` | `title` and `version` from `tollbooth.docs`. |
+| `info` | `title`, `version` and `description` from `tollbooth.docs`; a group's own `description` replaces the latter (see [Descriptions](#descriptions)). |
 | `servers` | One server whose URL is `tollbooth.path_prefix` without its trailing slash, or `/` when there is none. |
 | `paths` | One entry per endpoint path, sorted. The path is the group `prefix` followed by the declared path; `path_prefix` is in `servers`, not in the paths. With `path_prefix: /api` and a group `prefix: /v2`, `#[Endpoint('GET', '/products/{id}')]` appears as `/v2/products/{id}` under the server `/api`. |
 | `components.schemas` | Every model reached from an argument or a return type, plus `Problem`, `ValidationProblem` and `RateLimitProblem` when an operation can answer them. |
@@ -113,7 +116,8 @@ Each operation has:
 | Field | Value |
 | --- | --- |
 | `operationId` | The route name: `tollbooth_<name>` in the default group, `tollbooth_<group>_<name>` elsewhere. The name is the `name` of `#[Endpoint]`, or the class short name in snake_case (`GetOrder` → `get_order`). |
-| `summary` | The class short name split into words: `GetOrder` → `Get order`, `SearchProducts` → `Search products`. |
+| `summary` | `#[Endpoint(summary: …)]`, or the first paragraph of the class docblock, or else the class short name split into words: `GetOrder` → `Get order`, `SearchProducts` → `Search products`. |
+| `description` | `#[Endpoint(description: …)]`, or the rest of the class docblock. Absent when neither says anything. |
 | `tags` | One tag: the first segment of the path once the group prefix is removed (`/v2/orders/{id}` in a group with prefix `/v2` → `orders`). When that segment is empty or a placeholder, the group name. The dashboard calls this the resource. |
 | `parameters` | Path parameters, then query parameters (see below). |
 | `requestBody` | When an argument has `#[Body]`. |
@@ -328,6 +332,65 @@ The plan limits of each consumer are not in the document: they depend on the con
 - The HTTP response carries `Cache-Control: no-store`; put an HTTP cache in front of it yourself if needed.
 
 Building a document uses reflection; it never runs on the request path of your endpoints, only when a document, the dashboard or a Changes command asks for it.
+
+## Descriptions
+
+What an endpoint, a parameter or a field means comes from the docblocks the code already has, read when the document is generated (never on the request path). An attribute argument wins over the docblock, for a text that should not live in a comment.
+
+```php
+/**
+ * Median prices of the sales, by territory and year.
+ *
+ * Under 5 sales in a year, the prices are `null`.
+ */
+#[Endpoint('GET', '/prices/{area}')]
+final readonly class ListPrices
+{
+    /**
+     * @param string $area the code of the area
+     * @param ?int   $year year of the sales, every year when absent
+     *
+     * @return list<PriceView>
+     */
+    public function __invoke(string $area, #[Query] ?int $year = null, #[Query(description: 'House or flat.')] ?Kind $kind = null): array
+    {
+        // ...
+    }
+}
+
+final readonly class PriceView
+{
+    /**
+     * @param int $sales number of sales in the year
+     */
+    public function __construct(
+        public int $sales,
+        /**
+         * Median price, in euros.
+         *
+         * Null under 5 sales.
+         */
+        public ?int $median,
+    ) {
+    }
+}
+```
+
+| Described | From, the first that says something |
+| --- | --- |
+| Operation `summary` | `#[Endpoint(summary: …)]`; the first paragraph of the class docblock, its lines joined; the class name in words |
+| Operation `description` | `#[Endpoint(description: …)]`; the paragraphs after the first, up to the first tag |
+| Query parameter | `#[Query(description: …)]`; the `@param` line of `__invoke()` |
+| Path parameter | the `@param` line of `__invoke()` |
+| Model property | the property's docblock (all its prose); the `@param` line of the constructor, for a promoted property |
+| Document `info.description` | `groups.<name>.description`; `docs.description` |
+
+- Descriptions are [CommonMark](https://commonmark.org/): the indentation after `* ` is kept, so lists and code blocks survive. The documentation page renders it; the dashboard draws paragraphs, bullet lists, `code` and **strong** text, and shows the rest as written.
+- A `@param` text goes on over the lines that follow it, up to a blank line or the next tag. Its first letter is written in capital: coding standards such as php-cs-fixer's `@Symfony` set put these texts in lower case.
+- A docblock holding only tags (`/** @var list<LineView> */`) describes nothing.
+- With `opcache.save_comments=0`, PHP drops docblocks: only the attribute arguments remain. The default is `1`.
+- Descriptions are not part of the contract: [`tollbooth:diff`](contract-changes.md) does not report a change of text.
+- The dashboard shows them too: the endpoint page puts the summary and the description under its title (the summary only when it is not the class name), and each field of the request, the response and the models has its description under its name.
 
 ## Known limits
 

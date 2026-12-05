@@ -6,6 +6,7 @@ namespace Tollbooth\Dashboard\Endpoint;
 
 use Tollbooth\Core\Metadata\EndpointMetadata;
 use Tollbooth\Dashboard\Traffic\TrafficPanel;
+use Tollbooth\Docs\OpenApiGenerator;
 use Tollbooth\Monitoring\ErrorGroup;
 use Tollbooth\Monitoring\Stats;
 
@@ -34,6 +35,16 @@ final readonly class EndpointPage
         public array $errors = [],
         public ?TimeBreakdown $time = null,
     ) {
+    }
+
+    /**
+     * The summary the endpoint declares, null when it is only its class name in words.
+     */
+    public function summary(): ?string
+    {
+        $summary = $this->operation?->summary;
+
+        return null === $summary || OpenApiGenerator::defaultSummary($this->endpoint->class) === $summary ? null : $summary;
     }
 
     /**

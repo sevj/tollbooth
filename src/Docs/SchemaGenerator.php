@@ -153,6 +153,7 @@ final class SchemaGenerator
     private function objectSchema(\ReflectionClass $class, bool $input, array $exclude): array
     {
         $defaults = $this->constructorDefaults($class);
+        $constructor = DocComment::parse($class->getConstructor()?->getDocComment());
         $properties = [];
         $required = [];
         foreach ($class->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
@@ -167,6 +168,11 @@ final class SchemaGenerator
             $default = $defaults[$property->getName()] ?? ($property->hasDefaultValue() ? $property->getDefaultValue() : null);
             if ($hasDefault && null !== ($exported = $this->export($default))) {
                 $schema['default'] = $exported;
+            }
+
+            $description = DocComment::parse($property->getDocComment())->text() ?? ($property->isPromoted() ? $constructor->param($property->getName()) : null);
+            if (null !== $description) {
+                $schema = ['description' => $description] + $schema;
             }
 
             $properties[$name] = $schema;

@@ -175,7 +175,7 @@ final readonly class HomeStatus
             }
         }
 
-        return null === $source || null === $at ? null : new HomeLastView(
+        return null === $source ? null : new HomeLastView(
             HomeLastView::RECEPTION,
             $source,
             $at,

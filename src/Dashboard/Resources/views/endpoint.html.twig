@@ -25,6 +25,9 @@
 <div class="sy-head">
 <div>
 <h1 class="tb-title">{{ http.method(ep.method, true) }}{{ ep.path }}</h1>
+{% if page.summary or op.description|default(null) %}
+<div class="tb-about">{% if page.summary %}<p class="lead">{{ page.summary }}</p>{% endif %}{% if op.description|default(null) %}<div class="text">{{ tb_prose(op.description) }}</div>{% endif %}</div>
+{% endif %}
 <div class="tb-meta">
 <span class="name">{{ ep.name }}</span>
 <span>{{ ep.class }}</span>
@@ -99,7 +102,7 @@
 <div class="sy-table" role="table" style="--cols: minmax(150px, 1.1fr) minmax(130px, 1fr) minmax(0, 1.3fr)">
 <div class="sy-tr head" role="row"><span role="columnheader">{{ 'dashboard.endpoint.field'|trans }}</span><span role="columnheader">{{ 'dashboard.endpoint.type'|trans }}</span><span role="columnheader">{{ 'dashboard.endpoint.rules'|trans }}</span></div>
 {% for field in request_fields %}
-<div class="sy-tr" role="row"><span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.endpoint.field'|trans }}</span><span>{% if field.prefix %}<span class="mu2">{{ field.prefix }}</span>{% endif %}{{ field.name }}</span></span><span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.endpoint.type'|trans }}</span><span class="{{ field.model ? '' : 'sy-mu' }}">{% if field.in %}{{ ('dashboard.endpoint.in.' ~ field.in)|trans }} · {% endif %}{{ field.type }}</span></span><span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.endpoint.rules'|trans }}</span><span>{{ field.rules|join(' · ') ?: '—' }}</span></span></div>
+<div class="sy-tr" role="row"><span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.endpoint.field'|trans }}</span><span>{% if field.prefix %}<span class="mu2">{{ field.prefix }}</span>{% endif %}{{ field.name }}{% if field.description %}<span class="tb-field-desc">{{ tb_prose(field.description) }}</span>{% endif %}</span></span><span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.endpoint.type'|trans }}</span><span class="{{ field.model ? '' : 'sy-mu' }}">{% if field.in %}{{ ('dashboard.endpoint.in.' ~ field.in)|trans }} · {% endif %}{{ field.type }}</span></span><span role="cell" class="wrap"><span class="sy-cell-label">{{ 'dashboard.endpoint.rules'|trans }}</span><span>{{ field.rules|join(' · ') ?: '—' }}</span></span></div>
 {% endfor %}
 </div>
 </div>

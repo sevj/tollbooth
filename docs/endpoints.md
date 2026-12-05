@@ -51,6 +51,8 @@ Rules:
 | `path` | `string` | required | Path relative to the API, with `{name}` placeholders. Leading and trailing slashes are normalized: `'orders'`, `'/orders'` and `'/orders/'` are the same path. Do not repeat `tollbooth.path_prefix` or the group prefix: both are added (see [Final path](#final-path)). |
 | `status` | `int` | `200` | Status code of a successful response. Must be between 100 and 599. When `__invoke()` returns `null` (or is `void`), a `200` becomes `204 No Content`; any other declared status is kept, with an empty body. |
 | `name` | `?string` | `null` | Endpoint name, used in the route name, the dashboard URLs, rate limit names and monitoring. `null` derives it from the short class name in snake_case: `GetOrderLines` gives `get_order_lines`, `ImportHTTPLogs` gives `import_http_logs`. Must be unique inside its group. |
+| `summary` | `?string` | `null` | One-line summary of the documentation. `null` takes the first paragraph of the class docblock, or else the class name in words. See [openapi.md](openapi.md#descriptions). |
+| `description` | `?string` | `null` | Description of the documentation (CommonMark). `null` takes the rest of the class docblock. |
 | `group` | `?string` | `null` | Group the endpoint belongs to, overriding namespace and path matching. `'default'` puts it in the default group even when a configured group would match it. An undeclared group name fails the build. See [Groups](#groups). |
 
 ### Final path
@@ -134,6 +136,7 @@ final readonly class CancelOrder
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `name` | `?string` | `null` | Name of the query parameter. `null` uses the argument name, verbatim. Query parameter names are never converted by the group's field case. |
+| `description` | `?string` | `null` | Description of the documentation. `null` takes the `@param` line of `__invoke()`. See [openapi.md](openapi.md#descriptions). |
 
 ```php
 #[Endpoint('GET', '/products')]

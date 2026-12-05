@@ -167,7 +167,8 @@ final class ModelCatalog
             $target = $list ? $this->schemas->unwrap($unwrapped['items'])[0] : $unwrapped;
             $ref = Schemas::name($target) ?? (\is_string($target['title'] ?? null) && \is_array($target['enum'] ?? null) ? $target['title'] : null);
             $isRequired = \in_array($property, $required, true);
-            $fields[] = new ModelField((string) $property, $this->schemas->type($definition), $ref, $list, $nullable, $isRequired, $this->schemas->rules($definition, $isRequired, false));
+            $description = \is_array($definition) && \is_string($definition['description'] ?? null) ? $definition['description'] : null;
+            $fields[] = new ModelField((string) $property, $this->schemas->type($definition), $ref, $list, $nullable, $isRequired, $this->schemas->rules($definition, $isRequired, false), $description);
         }
 
         return $fields;
