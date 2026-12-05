@@ -24,6 +24,8 @@ final readonly class Operation
         public ?string $responseExample,
         public ?int $successStatus,
         public ?string $responseModel,
+        public ?string $summary = null,
+        public ?string $description = null,
     ) {
     }
 

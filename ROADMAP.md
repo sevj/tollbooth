@@ -47,6 +47,7 @@ What Tollbooth does today, what is being built and what comes next. The dashboar
 - [x] Errors per operation, `securitySchemes` from the accepted auth methods, scopes listed
 - [x] Rate limit headers and endpoint limits in the document
 - [x] Documentation page (Scalar) and `tollbooth:openapi:export`
+- [x] Descriptions from docblocks or attributes: endpoints, parameters, model fields, an introduction per group
 
 ### 0.7 · Monitoring
 - [x] Call collection at `kernel.terminate`: endpoint, status, duration, consumer, IP, size, error
@@ -119,7 +120,7 @@ by default; design in [switchyard/docs/design/tollbooth-inbound.md](https://gith
 - [ ] Benchmarks with phpbench and an overhead budget
 - [ ] Token bucket policy, sliding windows without Redis, `#[NoRateLimit]` to exempt an endpoint
 - [ ] Test helper asserting that a response matches its declared schema
-- [ ] Descriptions and examples on endpoints and fields, OpenAPI linting in CI
+- [ ] Examples on endpoints and fields, OpenAPI linting in CI
 - [ ] Documentation page assets shipped in the bundle instead of loaded from a CDN
 - [ ] Monitoring adapters: ClickHouse or TimescaleDB, OpenTelemetry export; sampling of raw calls
 - [ ] Opt-in storage of request headers (secrets redacted) and bodies per endpoint

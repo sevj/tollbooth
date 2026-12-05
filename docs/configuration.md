@@ -155,6 +155,7 @@ A group is a set of endpoints forming one API: they share a mount prefix, output
 | `groups.<name>.namespace` | string or null | `null` | Endpoints whose class lives in this namespace (or a sub-namespace) belong to the group. Leading and trailing backslashes are ignored. |
 | `groups.<name>.path` | string or null | `null` | Endpoints whose **declared** path is this path or starts with it followed by `/` belong to the group. |
 | `groups.<name>.prefix` | string | `''` | Prefix added to the paths of the group, after `path_prefix`. |
+| `groups.<name>.description` | string or null | `null` | Introduction of the group's OpenAPI document (CommonMark), instead of `docs.description`. |
 | `groups.<name>.output.envelope` | enum or null | `null` | Envelope of the group; `null` inherits `output.envelope`. |
 | `groups.<name>.output.case` | enum or null | `null` | Field name case of the group; `null` inherits `output.case`. |
 | `groups.<name>.auth` | list of strings or null | `null` | Authentication methods accepted by the group's endpoints (`api_key`, `jwt`, `user`, `anonymous`); `null` inherits `auth.default`. |
@@ -294,6 +295,7 @@ See [monitoring.md](monitoring.md).
 | `docs.enabled` | bool | `true` | Generate OpenAPI documents and serve the documentation routes. Turning it off also turns off the Changes module, and the dashboard loses its models screen. |
 | `docs.path` | string | `/_tollbooth` | Base path of `<path>/docs/{group}` and `<path>/openapi/{group}.json`. |
 | `docs.title` | string | `API` | `info.title` of the OpenAPI documents. |
+| `docs.description` | string or null | `null` | `info.description` of the OpenAPI documents (CommonMark): who the API is for, how to get a key, what the data means. |
 | `docs.version` | string | `1.0.0` | `info.version` of the OpenAPI documents, and the default version of `tollbooth:contract:snapshot`. |
 | `docs.ui` | bool | `true` | Serve the documentation page. When `false`, only the JSON documents are served. |
 

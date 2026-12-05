@@ -176,7 +176,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
  *
  * @phpstan-type AuthConfig array{default: list<string>, api_key_header: string, api_key_provider: ?string, api_keys: array<string, ApiKeyConfig>, doctrine_keys: array{enabled: bool, connection: string, table_prefix: string}}
  * @phpstan-type MonitoringConfig array{enabled: bool, connection: string, table_prefix: string, calls_retention_days: int, aggregates_retention_days: int, auto_maintenance: bool, cache_pool: string}
- * @phpstan-type DocsConfig array{enabled: bool, path: string, title: string, version: string, ui: bool}
+ * @phpstan-type DocsConfig array{enabled: bool, path: string, title: string, version: string, description: ?string, ui: bool}
  * @phpstan-type ChangesConfig array{enabled: bool, directory: string, impact_days: int, gone_after_sunset: bool}
  * @phpstan-type HealthConfig array{enabled: bool, probe_path: string, token: ?string, error_rate: float, unused_days: int, key_expiry_days: int, max_lag_minutes: int}
  * @phpstan-type DashboardConfig array{enabled: bool, path: string, locale: ?string, access: string}
@@ -235,6 +235,10 @@ final class TollboothBundle extends AbstractBundle
                             ->scalarNode('prefix')
                                 ->defaultValue('')
                                 ->info('Prefix added to the paths of the group, after "path_prefix".')
+                            ->end()
+                            ->scalarNode('description')
+                                ->defaultNull()
+                                ->info('Introduction of the group\'s documentation (CommonMark), instead of "docs.description".')
                             ->end()
                             ->arrayNode('output')
                                 ->addDefaultsIfNotSet()
@@ -420,6 +424,10 @@ final class TollboothBundle extends AbstractBundle
                         ->end()
                         ->scalarNode('title')->defaultValue('API')->end()
                         ->scalarNode('version')->defaultValue('1.0.0')->end()
+                        ->scalarNode('description')
+                            ->defaultNull()
+                            ->info('Introduction of the documentation (CommonMark): who the API is for, how to get a key, what the data means. A group can have its own.')
+                        ->end()
                         ->booleanNode('ui')
                             ->defaultTrue()
                             ->info('Serve the documentation page. The OpenAPI documents stay available when false.')
@@ -794,6 +802,8 @@ final class TollboothBundle extends AbstractBundle
                 $debug ? null : service('cache.system')->nullOnInvalid(),
                 $config['output']['etag'],
                 $config['rate_limit']['enabled'],
+                $config['docs']['description'],
+                array_filter(array_map(static fn (array $group): ?string => $group['description'] ?? null, $config['groups']), static fn (?string $description): bool => null !== $description),
             ]);
 
         $services->set(DocsController::class)

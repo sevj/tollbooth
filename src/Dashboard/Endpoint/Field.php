@@ -19,6 +19,7 @@ final readonly class Field
         public string $prefix = '',
         public ?string $in = null,
         public ?string $model = null,
+        public ?string $description = null,
     ) {
     }
 }

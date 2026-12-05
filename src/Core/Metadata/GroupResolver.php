@@ -11,7 +11,7 @@ use Tollbooth\Core\Security\AuthMethod;
 /**
  * @internal
  *
- * @phpstan-type GroupConfig array{namespace: ?string, path: ?string, prefix: string, output: array{envelope: ?string, case: ?string}, auth?: list<string>|null, scopes?: list<string>|string|null, rate_limits?: list<string>|array<string, string>}
+ * @phpstan-type GroupConfig array{namespace: ?string, path: ?string, prefix: string, description?: ?string, output: array{envelope: ?string, case: ?string}, auth?: list<string>|null, scopes?: list<string>|string|null, rate_limits?: list<string>|array<string, string>}
  */
 final readonly class GroupResolver
 {

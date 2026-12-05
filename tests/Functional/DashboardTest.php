@@ -249,6 +249,22 @@ final class DashboardTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testTheEndpointPageShowsWhatItsDocblocksSay(): void
+    {
+        $client = self::createClient();
+        $client->request('GET', '/switchyard/tollbooth/apis/default/endpoints/tag_thing', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+
+        self::assertResponseIsSuccessful();
+        $html = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('<p class="lead">Labels a thing.</p><p class="text">Tags are kept in the order given.</p>', $html);
+        self::assertStringContainsString('id<span class="tb-field-desc">The thing to label</span>', $html);
+        self::assertStringContainsString('tags<span class="tb-field-desc">At least one, each with its label</span>', $html);
+
+        // Without a docblock, the class name in words is not repeated under the title.
+        $client->request('GET', '/switchyard/tollbooth/apis/default/endpoints/get_thing', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertStringNotContainsString('tb-about', (string) $client->getResponse()->getContent());
+    }
+
     public function testTheModelsScreenDrawsAModelAndItsNeighbours(): void
     {
         $client = self::createClient();

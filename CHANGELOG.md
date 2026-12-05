@@ -8,6 +8,21 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Added
+- The documentation describes what the code says. An endpoint's summary is the first paragraph of its class docblock
+  and its description the rest, the `@param` lines of `__invoke()` describe its path and query parameters, and the
+  docblock of a model property, or the constructor's `@param` line of a promoted one, describes the field. Until now
+  the summary was the class name in words and nothing had a description. See `docs/openapi.md`, *Descriptions*.
+- `#[Endpoint(summary: …, description: …)]` and `#[Query(description: …)]`, for a text that should not live in a
+  docblock; they win over it.
+- `docs.description` and `groups.<name>.description`: the introduction of the OpenAPI documents, in CommonMark.
+- The dashboard shows these texts: the endpoint page under its title, every field of the request, the response and the
+  models under its name.
+
+### Upgrade notes
+- Nothing to do. An endpoint whose class has a docblock gets its first paragraph as its documentation summary
+  instead of the class name: check that docblocks written for developers read well to API clients.
+
 ## [1.7.2] - 2026-12-04
 
 ### Changed

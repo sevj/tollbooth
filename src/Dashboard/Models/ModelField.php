@@ -20,6 +20,7 @@ final readonly class ModelField
         public bool $nullable = false,
         public bool $required = false,
         public array $rules = [],
+        public ?string $description = null,
     ) {
     }
 

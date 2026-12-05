@@ -30,7 +30,7 @@ final class OperationReader
                 continue;
             }
             $in = \is_string($parameter['in'] ?? null) ? $parameter['in'] : 'query';
-            $parameters[] = new Field($parameter['name'], $schemas->type($parameter['schema'] ?? []), $schemas->rules($parameter['schema'] ?? [], true === ($parameter['required'] ?? false)), in: $in);
+            $parameters[] = new Field($parameter['name'], $schemas->type($parameter['schema'] ?? []), $schemas->rules($parameter['schema'] ?? [], true === ($parameter['required'] ?? false)), in: $in, description: self::text($parameter['description'] ?? null));
         }
 
         $bodySchema = self::content($schemas->resolve($operation['requestBody'] ?? null))[1];
@@ -73,7 +73,14 @@ final class OperationReader
             $responseExample,
             $successStatus,
             $responseModel,
+            self::text($operation['summary'] ?? null),
+            self::text($operation['description'] ?? null),
         );
+    }
+
+    private static function text(mixed $value): ?string
+    {
+        return \is_string($value) && '' !== trim($value) ? $value : null;
     }
 
     /**
@@ -165,7 +172,7 @@ final class OperationReader
             $name = (string) $name;
             $unwrapped = $schemas->unwrap($definition)[0];
             $model = Schemas::name($unwrapped) ?? Schemas::name($unwrapped['items'] ?? null);
-            $fields[] = new Field($name, $schemas->type($definition), $schemas->rules($definition, \in_array($name, $required, true), false), $prefix, model: $model);
+            $fields[] = new Field($name, $schemas->type($definition), $schemas->rules($definition, \in_array($name, $required, true), false), $prefix, model: $model, description: self::text(\is_array($definition) ? ($definition['description'] ?? null) : null));
 
             if (null !== $model && $depth < 1) {
                 $list = \is_array($unwrapped['items'] ?? null);

@@ -37,6 +37,11 @@ a.tb-row:hover{color:var(--sy-text-strong);background-color:var(--sy-row-hover)}
 .tb-title .sy-tag{font-size:12px;padding:4px 8px}
 .tb-meta{font:13px var(--sy-mono);color:var(--sy-muted);display:flex;flex-wrap:wrap;gap:6px 18px}
 .tb-meta .name{color:var(--sy-text)}
+/* What the endpoint's docblock or #[Endpoint] says; the description is CommonMark, shown as plain text. */
+.tb-about{max-width:78ch;margin:8px 0 10px}
+.tb-about .lead{margin:0;font-size:15px;color:var(--sy-text)}
+.tb-about .text{margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--sy-muted);white-space:pre-line}
+.tb-field-desc{display:block;margin-top:2px;font:12px/1.45 var(--sy-sans);color:var(--sy-muted);white-space:pre-line}
 .tb-meta .stable{color:var(--sy-ok)}
 .tb-meta .deprecated{color:var(--sy-amber, var(--sy-accent))}
 .tb-steps{padding:20px;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
