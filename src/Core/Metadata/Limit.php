@@ -44,7 +44,9 @@ final readonly class Limit
     }
 
     /**
-     * @param list<string>|array<string, string> $specs
+     * Named limits by name, the others by position; one list may hold both, as the plan form writes it.
+     *
+     * @param array<int|string, string> $specs
      *
      * @return list<self>
      */

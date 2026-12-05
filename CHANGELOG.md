@@ -19,6 +19,10 @@ of `README.md` for the definition of the public API.
 - The dashboard shows these texts: the endpoint page under its title, every field of the request, the response and the
   models under its name.
 
+### Fixed
+- The QA is green again with the latest dependencies: the static analysis of PHPStan's latest version passes, and the
+  home page test accepts the hidden language form switchyard-kit 1.8 adds to every page of the suite.
+
 ### Upgrade notes
 - Nothing to do. An endpoint whose class has a docblock gets its first paragraph as its documentation summary
   instead of the class name: check that docblocks written for developers read well to API clients.
