@@ -132,7 +132,10 @@ final class ConsumerDirectory
         }
 
         $now = $this->now();
-        $traffic = self::keyed($this->calls->totals($now - 86400, $now + 60, 'consumer', new CallQuery(group: $group)));
+        // Only the keys: an API may have many more consumers (anonymous, JWT users) than keys.
+        $traffic = self::keyed($this->calls instanceof ConsumerActivityInterface
+            ? $this->calls->consumerTotals(array_map(strval(...), array_keys($keys)), $now - 86400, $now + 60, $group)
+            : $this->calls->totals($now - 86400, $now + 60, 'consumer', new CallQuery(group: $group)));
         $rows = array_values(array_map(fn (ApiKey $key): array => [
             'id' => $key->id,
             'name' => $key->name,

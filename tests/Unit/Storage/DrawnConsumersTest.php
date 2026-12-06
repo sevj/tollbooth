@@ -7,6 +7,9 @@ namespace Tollbooth\Tests\Unit\Storage;
 use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\TestCase;
 use Switchyard\Contracts\Link\LinkActivity;
+use Tollbooth\Auth\ApiKey\ApiKey;
+use Tollbooth\Auth\ApiKey\ListableApiKeyProviderInterface;
+use Tollbooth\Dashboard\Consumers\ConsumerDirectory;
 use Tollbooth\Dashboard\Suite\TollboothLinks;
 use Tollbooth\Monitoring\CallRecord;
 use Tollbooth\Monitoring\Doctrine\DoctrineCallStorage;
@@ -40,5 +43,21 @@ final class DrawnConsumersTest extends TestCase
             'system:mobile_app|delivers|tollbooth:api:shop' => [1, 1, true],
             'system:web_shop|delivers|tollbooth:api:shop' => [1, 0, false],
         ], $byLink, 'The anonymous consumers are not read: no link draws them.');
+    }
+
+    public function testTheKeysOfAnApiReadTheTrafficOfTheKeysOnly(): void
+    {
+        $storage = new DoctrineCallStorage(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]));
+        $storage->setup();
+        $at = (time() - 60) * 1000;
+        foreach (['webshop', 'webshop', 'anonymous-1'] as $consumer) {
+            $storage->record(new CallRecord(CallRecord::newId($at), $at, 'list_products', 'shop', 'GET', '/products', 200, 10.0, $consumer, $consumer, 'api_key'));
+        }
+        $keys = $this->createStub(ListableApiKeyProviderInterface::class);
+        $keys->method('all')->willReturn([new ApiKey('webshop', 'web-shop', 'h', api: 'shop'), new ApiKey('mobile', 'mobile', 'h', api: 'shop')]);
+
+        $rows = new ConsumerDirectory($storage, $keys)->keysOf('shop');
+
+        self::assertSame([['webshop', 2], ['mobile', 0]], array_map(static fn (array $row): array => [$row['id'], $row['calls']], $rows));
     }
 }
