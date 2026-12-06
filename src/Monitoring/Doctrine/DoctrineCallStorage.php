@@ -39,6 +39,14 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
      */
     private \ArrayObject $memo;
 
+    /**
+     * The calls not yet folded into minutes, aggregated, by query: a page that reads one group over several windows
+     * reads the same last seconds for each.
+     *
+     * @var \ArrayObject<string, list<array<string, mixed>>>
+     */
+    private \ArrayObject $unrolled;
+
     public function __construct(
         private Connection $connection,
         string $tablePrefix = 'tollbooth_',
@@ -50,15 +58,20 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         /** @var \ArrayObject<string, ?int> $memo */
         $memo = new \ArrayObject();
         $this->memo = $memo;
+        /** @var \ArrayObject<string, list<array<string, mixed>>> $unrolled */
+        $unrolled = new \ArrayObject();
+        $this->unrolled = $unrolled;
     }
 
     public function reset(): void
     {
         $this->memo->exchangeArray([]);
+        $this->unrolled->exchangeArray([]);
     }
 
     public function record(CallRecord $call): void
     {
+        $this->unrolled->exchangeArray([]);
         $this->connection->insert($this->calls, [
             'id' => $call->id,
             'occurred_at' => $call->occurredAt,
@@ -83,6 +96,7 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
 
     public function rollup(int $now): int
     {
+        $this->unrolled->exchangeArray([]);
         $until = intdiv($now - self::GRACE, 60) * 60;
         $from = $this->rolledUntil() ?? $this->oldestMinute();
         if (null === $from || $from >= $until) {
@@ -123,6 +137,7 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
      */
     public function purge(int $callsBefore, int $minutesBefore): array
     {
+        $this->unrolled->exchangeArray([]);
         $purged = [
             'calls' => (int) $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE occurred_at < ?', $this->calls), [$callsBefore * 1000]),
             'minutes' => (int) $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE minute < ?', $this->minutes), [$minutesBefore]),
@@ -459,7 +474,14 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
             $raw->andWhere('consumer_id IN (:consumers)')->setParameter('consumers', $consumers, ArrayParameterType::STRING);
         }
 
-        return [...$rows, ...$raw->executeQuery()->fetchAllAssociative()];
+        $key = hash('xxh128', serialize([$raw->getSQL(), $raw->getParameters()]));
+        $unrolled = $this->unrolled[$key] ?? null;
+        if (null === $unrolled) {
+            $unrolled = $raw->executeQuery()->fetchAllAssociative();
+            $this->unrolled[$key] = $unrolled;
+        }
+
+        return [...$rows, ...$unrolled];
     }
 
     /**

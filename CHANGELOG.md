@@ -31,6 +31,8 @@ of `README.md` for the definition of the public API.
 - The consumers page reads the top consumers' calls by endpoint in one query for its flow, instead of two per
   consumer.
 - The stored API keys are listed once per request, not once for the consumers' names and again for the dashboard.
+- A page that reads one group of calls over two windows (the last hour and the last thirty days) reads the calls not
+  yet folded into minutes once, instead of once per window.
 
 ## [1.8.1] - 2026-12-05
 
