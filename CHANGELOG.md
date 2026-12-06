@@ -30,6 +30,8 @@ of `README.md` for the definition of the public API.
   for a whole group at once.
 - The consumers page reads the top consumers' calls by endpoint in one query for its flow, instead of two per
   consumer.
+- The API map counts its consumers, over the period and the one before, in the database instead of reading the
+  totals of each of them.
 - The API map counts its active consumers per hour in the database, instead of reading every (hour, consumer) pair of
   the day.
 - The yard plan reads the activity of the API consumers it draws only, not of every consumer of the group: an API

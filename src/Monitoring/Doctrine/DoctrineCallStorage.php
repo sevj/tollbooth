@@ -161,6 +161,36 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         ];
     }
 
+    public function consumerCount(int $from, int $to, ?CallQuery $filter = null): int
+    {
+        // Same period as totals(): from the start of its minute, rolled minutes then raw calls.
+        $from = intdiv($from, 60) * 60;
+        $rolledUntil = max($from, min($to, $this->rolledUntil() ?? $from));
+        $parts = [];
+        $parameters = [];
+        $types = [];
+        foreach ([[$this->minutes, $from, $rolledUntil], [$this->calls, $rolledUntil, $to]] as $i => [$table, $start, $end]) {
+            if ($end <= $start) {
+                continue;
+            }
+            $builder = $this->connection->createQueryBuilder()
+                ->select('DISTINCT consumer_id')
+                ->from($table)
+                ->where(\sprintf('minute >= :from%1$d AND minute < :until%1$d', $i))
+                ->setParameter('from'.$i, $start, ParameterType::INTEGER)
+                ->setParameter('until'.$i, $end, ParameterType::INTEGER);
+            $this->filter($builder, $filter);
+            $parts[] = $builder->getSQL();
+            $parameters += $builder->getParameters();
+            $types += $builder->getParameterTypes();
+        }
+        if ([] === $parts) {
+            return 0;
+        }
+
+        return (int) self::scalar($this->connection->fetchOne('SELECT COUNT(*) FROM ('.implode(' UNION ', $parts).') seen', $parameters, $types));
+    }
+
     public function activeConsumers(int $from, int $to, int $buckets, ?CallQuery $filter = null): array
     {
         $buckets = max(1, $buckets);

@@ -32,5 +32,9 @@ final class ActiveConsumersTest extends TestCase
         $at = ($from + 11_400) * 1000;
         $storage->record(new CallRecord(CallRecord::newId($at), $at, 'get_thing', 'shop', 'GET', '/things', 200, 10.0, 'acme', 'acme', 'api_key'));
         self::assertSame([2, 2], $storage->activeConsumers($from, $from + 11_401, 2, new CallQuery(group: 'shop')), 'The remainder joins the last bucket, where acme already counts.');
+
+        self::assertSame(3, $storage->consumerCount($from, $from + 11_401, new CallQuery(group: 'shop')), 'acme counts once, rolled up and raw.');
+        self::assertSame(\count($storage->totals($from, $from + 11_401, 'consumer', new CallQuery(group: 'shop'))), $storage->consumerCount($from, $from + 11_401, new CallQuery(group: 'shop')));
+        self::assertSame(0, $storage->consumerCount($from, $from, new CallQuery(group: 'shop')));
     }
 }
