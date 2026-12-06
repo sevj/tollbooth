@@ -94,9 +94,14 @@ final readonly class TollboothLinks implements LinkProviderInterface, LinkActivi
             try {
                 // When each consumer last called, and last failed, for the whole group at once rather than one by one.
                 $activity = $this->calls instanceof ConsumerActivityInterface ? $this->calls : null;
-                $lastAt = $activity?->lastCallTimes($group, $from * 1000);
+                // Only the consumers the yard plan draws: a group may have many more.
+                $drawn = array_map(strval(...), array_keys(array_filter($this->consumers, static fn (array $consumer): bool => $consumer['api'] === $group)));
+                if ([] === $drawn) {
+                    continue;
+                }
+                $lastAt = $activity?->lastCallTimes($group, $from * 1000, consumers: $drawn);
                 $lastFailedAt = null;
-                foreach ($this->calls->totals($from, $to, 'consumer', new CallQuery(group: $group)) as $stats) {
+                foreach (null !== $activity ? $activity->consumerTotals($drawn, $from, $to, $group) : $this->calls->totals($from, $to, 'consumer', new CallQuery(group: $group)) as $stats) {
                     $consumer = $this->consumers[$stats->key] ?? null;
                     // A key used on another API than its own is refused (403) on every call: no track, no traffic.
                     if (null === $consumer || 0 === $stats->calls || $consumer['api'] !== $group) {
@@ -104,7 +109,7 @@ final readonly class TollboothLinks implements LinkProviderInterface, LinkActivi
                     }
                     if (null !== $activity && null !== $lastAt) {
                         $last = $lastAt[$stats->key] ?? null;
-                        $lastFailed = $stats->serverErrors > 0 ? (($lastFailedAt ??= $activity->lastCallTimes($group, $from * 1000, true))[$stats->key] ?? null) : null;
+                        $lastFailed = $stats->serverErrors > 0 ? (($lastFailedAt ??= $activity->lastCallTimes($group, $from * 1000, true, $drawn))[$stats->key] ?? null) : null;
                     } else {
                         $last = ($this->calls->recent(new CallQuery(group: $group, consumerId: $stats->key, limit: 1))[0] ?? null)?->occurredAt;
                         $lastFailed = $stats->serverErrors > 0 ? ($this->calls->recent(new CallQuery(group: $group, consumerId: $stats->key, statusClass: 5, limit: 1))[0] ?? null)?->occurredAt : null;

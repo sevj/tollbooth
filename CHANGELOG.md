@@ -30,6 +30,8 @@ of `README.md` for the definition of the public API.
   for a whole group at once.
 - The consumers page reads the top consumers' calls by endpoint in one query for its flow, instead of two per
   consumer.
+- The yard plan reads the activity of the API consumers it draws only, not of every consumer of the group: an API
+  with many anonymous or unlinked consumers no longer reads a row for each of them on every suite page.
 - The last reception of every configured inbound source is read in one query, each source through its own subquery
   on the index, instead of one query per source on every page of the dashboard.
 - The stored API keys are listed once per request, not once for the consumers' names and again for the dashboard.
