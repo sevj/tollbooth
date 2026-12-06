@@ -206,6 +206,27 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         return $calls;
     }
 
+    public function lastCallTimes(string $group, int $since, bool $failed = false): array
+    {
+        $builder = $this->connection->createQueryBuilder()
+            ->select('consumer_id', 'MAX(occurred_at) AS last_at')
+            ->from($this->calls)
+            ->where('occurred_at >= :since AND group_name = :group AND consumer_id IS NOT NULL')
+            ->groupBy('consumer_id')
+            ->setParameter('since', $since, ParameterType::INTEGER)
+            ->setParameter('group', $group);
+        if ($failed) {
+            $builder->andWhere('status >= 500 AND status < 600');
+        }
+
+        $times = [];
+        foreach ($builder->executeQuery()->fetchAllAssociative() as $row) {
+            $times[(string) self::scalar($row['consumer_id'])] = (int) self::scalar($row['last_at']);
+        }
+
+        return $times;
+    }
+
     public function minutePeaks(int $from, int $to): array
     {
         $from = intdiv($from, 60) * 60;

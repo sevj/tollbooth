@@ -22,6 +22,7 @@ use Tollbooth\Inbound\Source;
 use Tollbooth\Inbound\SourceRegistry;
 use Tollbooth\Monitoring\CallQuery;
 use Tollbooth\Monitoring\CallReaderInterface;
+use Tollbooth\Monitoring\ConsumerActivityInterface;
 
 /**
  * Tollbooth's links (links.md, section 3), from its configuration:
@@ -91,21 +92,30 @@ final readonly class TollboothLinks implements LinkProviderInterface, LinkActivi
         $to = time() + 1;
         foreach ($this->groups as $group) {
             try {
+                // When each consumer last called, and last failed, for the whole group at once rather than one by one.
+                $activity = $this->calls instanceof ConsumerActivityInterface ? $this->calls : null;
+                $lastAt = $activity?->lastCallTimes($group, $from * 1000);
+                $lastFailedAt = null;
                 foreach ($this->calls->totals($from, $to, 'consumer', new CallQuery(group: $group)) as $stats) {
                     $consumer = $this->consumers[$stats->key] ?? null;
                     // A key used on another API than its own is refused (403) on every call: no track, no traffic.
                     if (null === $consumer || 0 === $stats->calls || $consumer['api'] !== $group) {
                         continue;
                     }
-                    $last = $this->calls->recent(new CallQuery(group: $group, consumerId: $stats->key, limit: 1))[0] ?? null;
-                    $lastFailed = $stats->serverErrors > 0 ? ($this->calls->recent(new CallQuery(group: $group, consumerId: $stats->key, statusClass: 5, limit: 1))[0] ?? null) : null;
+                    if (null !== $activity && null !== $lastAt) {
+                        $last = $lastAt[$stats->key] ?? null;
+                        $lastFailed = $stats->serverErrors > 0 ? (($lastFailedAt ??= $activity->lastCallTimes($group, $from * 1000, true))[$stats->key] ?? null) : null;
+                    } else {
+                        $last = ($this->calls->recent(new CallQuery(group: $group, consumerId: $stats->key, limit: 1))[0] ?? null)?->occurredAt;
+                        $lastFailed = $stats->serverErrors > 0 ? ($this->calls->recent(new CallQuery(group: $group, consumerId: $stats->key, statusClass: 5, limit: 1))[0] ?? null)?->occurredAt : null;
+                    }
 
                     yield new LinkActivity(
                         new Link(LinkEnd::fromString($consumer['end']), self::api($group), LinkKind::Delivers, self::PRODUCT),
                         $stats->calls,
                         min($stats->serverErrors, $stats->calls),
-                        null === $last ? null : self::at($last->occurredAt),
-                        null === $lastFailed ? null : self::at($lastFailed->occurredAt),
+                        null === $last ? null : self::at($last),
+                        null === $lastFailed ? null : self::at($lastFailed),
                     );
                 }
             } catch (\Throwable $exception) {

@@ -14,6 +14,13 @@ of `README.md` for the definition of the public API.
   `Switchyard` › `Tollbooth`. A tool that groups the application's routes, such as Hotbox, files them there with
   nothing for the host to declare.
 
+### Fixed
+- The suite's pages that read the health of the inbound sources and the activity of the links (the general page,
+  a partner, a Flagman rule, the yard plan) asked the database about each source and each API consumer in turn, and
+  asked the same thing again within one request. The counts, the held and waiting receptions and the poll states are
+  now read for every source at once, each answer is kept for the request, and when each consumer last called is read
+  for a whole group at once.
+
 ## [1.8.1] - 2026-12-05
 
 ### Fixed
