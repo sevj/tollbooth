@@ -7,6 +7,7 @@ namespace Tollbooth;
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
 use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
+use Switchyard\Contracts\Link\CurrentOriginProviderInterface;
 use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
 use Switchyard\Contracts\Signal\SignalStateProviderInterface;
@@ -138,6 +139,7 @@ use Tollbooth\Inbound\WebhookPass;
 use Tollbooth\Monitoring\AutoRollup;
 use Tollbooth\Monitoring\CallBreakdownInterface;
 use Tollbooth\Monitoring\CallIdListener;
+use Tollbooth\Monitoring\CallOriginCause;
 use Tollbooth\Monitoring\CallReaderInterface;
 use Tollbooth\Monitoring\CallRecorderInterface;
 use Tollbooth\Monitoring\CollectorListener;
@@ -1367,7 +1369,8 @@ final class TollboothBundle extends AbstractBundle
             ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'priority' => 8]);
 
         if (interface_exists(CurrentCauseProviderInterface::class)) {
-            $services->set(CurrentCallCause::class)
+            // With the API the call is served by when the contracts know it: what it causes counts on that API's link.
+            $services->set(CurrentCallCause::class, interface_exists(CurrentOriginProviderInterface::class) ? CallOriginCause::class : CurrentCallCause::class)
                 ->args([service('request_stack')])
                 ->tag('switchyard.cause_provider');
         }

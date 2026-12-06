@@ -13,6 +13,8 @@ of `README.md` for the definition of the public API.
   with the endpoint's group as `_subzone`, the webhooks `API` › `Webhooks`, and Tollbooth's own pages
   `Switchyard` › `Tollbooth`. A tool that groups the application's routes, such as Hotbox, files them there with
   nothing for the host to declare.
+- With switchyard-contracts 1.7, the API call being served also names the API it belongs to as its origin
+  (`tollbooth:api:{group}`, `CurrentOriginProviderInterface`), so what the call causes counts on that API's link.
 
 ### Fixed
 - The suite's pages that read the health of the inbound sources and the activity of the links (the general page,
