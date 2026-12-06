@@ -51,19 +51,43 @@ dashboard:
     failing:
       title: '{1}One failure.|{2}Two failures.|{3}Three failures.|{4}Four failures.|{5}Five failures.|]5,Inf[%count% failures.'
       since: Since %time%.
-      see: See the failures
     calm:
       title: All goes through.
       apis: No API in error.
       sources: No inbound source failing.
       both: No API in error, no inbound source failing.
-      last_call: 'Last call:'
-      last_reception: 'Last reception:'
-      at: at %time%.
-      nothing_yet: Nothing has come in yet.
     empty:
       title: Nothing to let in.
       text: No API and no inbound source are declared yet.
+    today:
+      calls: '{0}No API call today|{1}One API call today|]1,Inf[%calls% API calls today'
+      end: '.'
+      and_receptions: '{0}, no reception.|{1}, one reception.|]1,Inf[, %receptions% receptions.'
+      receptions: '{0}No reception today.|{1}One reception today.|]1,Inf[%receptions% receptions today.'
+    day:
+      title: Today
+      sub:
+        apis: API calls per hour · server errors in red
+        sources: receptions per hour · failures in red
+        both: API calls and receptions per hour · failures in red
+      peak: peak %count% at %time%
+      label:
+        apis: '{0}No API call since midnight.|{1}One API call since midnight, %failed% failed.|]1,Inf[%count% API calls since midnight, %failed% failed.'
+        sources: '{0}No reception since midnight.|{1}One reception since midnight, %failed% failed.|]1,Inf[%count% receptions since midnight, %failed% failed.'
+        both: '{0}No API call or reception since midnight.|{1}One API call or reception since midnight, %failed% failed.|]1,Inf[%count% API calls and receptions since midnight, %failed% failed.'
+    todo:
+      title: To handle
+      none: Nothing to handle.
+      harmless: '{1}Today''s failure stays under the alert threshold, or was replayed.|]1,Inf[Today''s %count% failures stay under the alert threshold, or were replayed.'
+      more: '{1}See the failure|]1,Inf[See the failures'
+    now:
+      title: Right now
+      none:
+        apis: No API call yet.
+        sources: No reception in the past week.
+        both: No API call and no reception in the past week.
+      calls: All calls
+      receptions: All receptions
   signal:
     api: API
     endpoint: Endpoint

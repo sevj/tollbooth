@@ -6,6 +6,8 @@ namespace Tollbooth\Inbound\Doctrine;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Types\Types;
 use Symfony\Contracts\Service\ResetInterface;
 use Tollbooth\Core\Doctrine\StoredValue;
@@ -427,6 +429,35 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface, 
         });
 
         return $counts[$source] ?? [];
+    }
+
+    public function perHour(\DateTimeImmutable $since): array
+    {
+        // Grouped by the database over the day's rows only: they are counted there, never brought back one by one.
+        $platform = $this->connection->getDatabasePlatform();
+        $hour = match (true) {
+            $platform instanceof PostgreSQLPlatform => "TO_CHAR(received_at, 'YYYY-MM-DD HH24')",
+            $platform instanceof AbstractMySQLPlatform => "DATE_FORMAT(received_at, '%Y-%m-%d %H')",
+            default => 'SUBSTR(received_at, 1, 13)',
+        };
+        $builder = $this->connection->createQueryBuilder()
+            ->select($hour.' AS bucket', 'COUNT(*) AS total', 'SUM(CASE WHEN state IN (:failed) THEN 1 ELSE 0 END) AS failed')
+            ->from($this->receptions)
+            ->where('received_at >= :since AND state <> :rejected')
+            ->groupBy('bucket')
+            ->setParameter('failed', [ReceptionState::Failed->value, ReceptionState::Quarantined->value], ArrayParameterType::STRING)
+            ->setParameter('rejected', ReceptionState::Rejected->value)
+            ->setParameter('since', StoredValue::at($since));
+        if ([] !== $this->sources) {
+            $builder->andWhere('source IN (:sources)')->setParameter('sources', $this->sources, ArrayParameterType::STRING);
+        }
+
+        $hours = [];
+        foreach ($builder->executeQuery()->fetchAllAssociative() as $row) {
+            $hours[self::str($row['bucket'])] = [self::int($row['total']), self::int($row['failed'])];
+        }
+
+        return $hours;
     }
 
     public function lastReceivedAt(string $source): ?\DateTimeImmutable

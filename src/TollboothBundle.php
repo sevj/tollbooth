@@ -1198,6 +1198,7 @@ final class TollboothBundle extends AbstractBundle
                 $monitoring ? service(CallReaderInterface::class) : null,
                 service(InboundBoard::class)->nullOnInvalid(),
                 service('clock')->nullOnInvalid(),
+                service(ReceptionStoreInterface::class)->nullOnInvalid(),
             ]);
         $services->set(HomeController::class)
             ->args([service(HomeStatus::class), service(Shell::class), service('twig')])

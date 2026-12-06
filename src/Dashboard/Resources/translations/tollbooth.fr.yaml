@@ -51,19 +51,43 @@ dashboard:
     failing:
       title: '{1}Un échec.|{2}Deux échecs.|{3}Trois échecs.|{4}Quatre échecs.|{5}Cinq échecs.|]5,Inf[%count% échecs.'
       since: Depuis %time%.
-      see: Voir les échecs
     calm:
       title: Tout passe.
       apis: Aucune API en erreur.
       sources: Aucune source entrante en échec.
       both: Aucune API en erreur, aucune source entrante en échec.
-      last_call: 'Dernier appel :'
-      last_reception: 'Dernière réception :'
-      at: à %time%.
-      nothing_yet: Rien n'est encore arrivé.
     empty:
       title: Rien à laisser passer.
       text: Aucune API ni source entrante déclarée pour l'instant.
+    today:
+      calls: '{0}Aucun appel d''API aujourd''hui|{1}Un appel d''API aujourd''hui|]1,Inf[%calls% appels d''API aujourd''hui'
+      end: '.'
+      and_receptions: '{0}, aucune réception.|{1}, une réception.|]1,Inf[, %receptions% réceptions.'
+      receptions: '{0}Aucune réception aujourd''hui.|{1}Une réception aujourd''hui.|]1,Inf[%receptions% réceptions aujourd''hui.'
+    day:
+      title: Aujourd'hui
+      sub:
+        apis: appels d'API par heure · en rouge, les erreurs serveur
+        sources: réceptions par heure · en rouge, les échecs
+        both: appels d'API et réceptions par heure · en rouge, les échecs
+      peak: pic de %count% à %time%
+      label:
+        apis: '{0}Aucun appel d''API depuis minuit.|{1}Un appel d''API depuis minuit, %failed% en échec.|]1,Inf[%count% appels d''API depuis minuit, %failed% en échec.'
+        sources: '{0}Aucune réception depuis minuit.|{1}Une réception depuis minuit, %failed% en échec.|]1,Inf[%count% réceptions depuis minuit, %failed% en échec.'
+        both: '{0}Aucun appel d''API ni réception depuis minuit.|{1}Un appel d''API ou une réception depuis minuit, %failed% en échec.|]1,Inf[%count% appels d''API et réceptions depuis minuit, %failed% en échec.'
+    todo:
+      title: À traiter
+      none: Rien à traiter.
+      harmless: '{1}L''échec du jour reste sous le seuil d''alerte, ou a été rejoué.|]1,Inf[Les %count% échecs du jour restent sous le seuil d''alerte, ou ont été rejoués.'
+      more: '{1}Voir l''échec|]1,Inf[Voir les échecs'
+    now:
+      title: En ce moment
+      none:
+        apis: Aucun appel d'API pour l'instant.
+        sources: Aucune réception depuis une semaine.
+        both: Aucun appel d'API ni réception depuis une semaine.
+      calls: Tous les appels
+      receptions: Toutes les réceptions
   signal:
     api: API
     endpoint: Endpoint
