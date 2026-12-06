@@ -52,6 +52,23 @@ final class ReceptionReadingsTest extends TestCase
         self::assertSame(['handled' => 1, 'held' => 1], $this->sorted($this->store->counts('warehouse', $since)), 'A write forgets what was read.');
     }
 
+    public function testTheLastReceptionOfEverySourceIsReadInOneQuery(): void
+    {
+        $this->add('r1', 'carrier', ReceptionState::Handled);
+        $this->add('r2', 'carrier', ReceptionState::Rejected);
+        $this->queries->count = 0;
+
+        self::assertNotNull($this->store->lastReceivedAt('carrier'));
+        self::assertNull($this->store->lastReceivedAt('warehouse'), 'Nothing received yet.');
+        self::assertNull($this->store->lastReceivedAt('mailroom'), 'Not configured: read on its own.');
+        self::assertSame(2, $this->queries->count, 'One query for the configured sources, one for the other.');
+
+        $this->store->reset();
+        $this->queries->count = 0;
+        $this->add('r3', 'warehouse', ReceptionState::Rejected);
+        self::assertNull($this->store->lastReceivedAt('warehouse'), 'A rejected reception is not a reception.');
+    }
+
     private function add(string $id, string $source, ReceptionState $state): void
     {
         $now = new \DateTimeImmutable();
