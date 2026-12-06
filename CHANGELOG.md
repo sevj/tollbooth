@@ -16,14 +16,13 @@ of `README.md` for the definition of the public API.
 - With switchyard-contracts 1.7, the API call being served also names the API it belongs to as its origin
   (`tollbooth:api:{group}`, `CurrentOriginProviderInterface`), so what the call causes counts on that API's link.
 
-### Fixed
-- The stored API keys are listed once per request, not once for the consumers' names and again for the dashboard.
-
 ### Changed
 - With switchyard-kit's "Database tables" check registered, the health checks of the stored API keys and plans no
   longer compare their tables with their definition: that check already does it for every product, in one read of the
   database, and says which product is behind. They still read their tables, and still warn of an outdated table when
   Tollbooth runs without the kit's check. On the demo, this removes two schema reads every five minutes.
+
+### Fixed
 - The suite's pages that read the health of the inbound sources and the activity of the links (the general page,
   a partner, a Flagman rule, the yard plan) asked the database about each source and each API consumer in turn, and
   asked the same thing again within one request. The counts, the held and waiting receptions and the poll states are
@@ -31,6 +30,7 @@ of `README.md` for the definition of the public API.
   for a whole group at once.
 - The consumers page reads the top consumers' calls by endpoint in one query for its flow, instead of two per
   consumer.
+- The stored API keys are listed once per request, not once for the consumers' names and again for the dashboard.
 
 ## [1.8.1] - 2026-12-05
 
