@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-06
+
 ### Added
 - Every route Tollbooth adds carries the suite's route zone in its defaults: the application's endpoints `_zone: API`
   with the endpoint's group as `_subzone`, the webhooks `API` › `Webhooks`, and Tollbooth's own pages
