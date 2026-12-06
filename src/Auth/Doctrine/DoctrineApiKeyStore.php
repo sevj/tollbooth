@@ -33,6 +33,13 @@ final class DoctrineApiKeyStore implements ManageableApiKeyProviderInterface, Re
      */
     private array $found = [];
 
+    /**
+     * Every key, once listed in this request: the consumers' names and the dashboard both ask.
+     *
+     * @var ?list<ApiKey>
+     */
+    private ?array $all = null;
+
     public function __construct(
         private readonly Connection $connection,
         string $tablePrefix = 'tollbooth_',
@@ -58,6 +65,14 @@ final class DoctrineApiKeyStore implements ManageableApiKeyProviderInterface, Re
     }
 
     public function all(): iterable
+    {
+        return $this->all ??= $this->readAll();
+    }
+
+    /**
+     * @return list<ApiKey>
+     */
+    private function readAll(): array
     {
         $rows = $this->connection->createQueryBuilder()
             ->select('*')
@@ -89,17 +104,20 @@ final class DoctrineApiKeyStore implements ManageableApiKeyProviderInterface, Re
             $this->connection->insert($this->table, ['id' => $key->id, ...$row], self::TYPES);
         }
         $this->found[$key->id] = $key;
+        $this->all = null;
     }
 
     public function remove(string $id): void
     {
         $this->connection->delete($this->table, ['id' => $id]);
         $this->found[$id] = null;
+        $this->all = null;
     }
 
     public function reset(): void
     {
         $this->found = [];
+        $this->all = null;
     }
 
     public function manages(string $id): bool

@@ -17,6 +17,7 @@ of `README.md` for the definition of the public API.
   (`tollbooth:api:{group}`, `CurrentOriginProviderInterface`), so what the call causes counts on that API's link.
 
 ### Fixed
+- The stored API keys are listed once per request, not once for the consumers' names and again for the dashboard.
 - The suite's pages that read the health of the inbound sources and the activity of the links (the general page,
   a partner, a Flagman rule, the yard plan) asked the database about each source and each API consumer in turn, and
   asked the same thing again within one request. The counts, the held and waiting receptions and the poll states are
