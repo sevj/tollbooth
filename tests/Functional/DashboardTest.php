@@ -31,11 +31,12 @@ final class DashboardTest extends FunctionalTestCase
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('<a class="sy-nav on" href="/switchyard/tollbooth" aria-current="page">', $html);
         self::assertStringContainsString('<h1>All goes through.</h1>', $html);
-        self::assertStringContainsString('data-refresh-region="home" class="tb-hello calm"', $html);
+        self::assertSame(3, substr_count($html, 'data-refresh-region="home-'), 'The live indicator stays out of what it refreshes.');
+        self::assertStringContainsString('<div class="sy-pulse">', $html);
         // The suite's shell carries a hidden language form on every page (switchyard-kit 1.8): only the page's own content counts.
         $content = (string) preg_replace('~<form id="sy-language".*?</form>~s', '', $html);
         self::assertStringNotContainsString('<form', $content, 'Nothing is done from the home page.');
-        self::assertStringNotContainsString('sy-stat', $html, 'The figures stay on their screens.');
+        self::assertStringNotContainsString('sy-kpi', $html, 'No figures grid on the home page.');
 
         $client->request('GET', '/switchyard/tollbooth/apis');
         self::assertResponseRedirects('/switchyard/tollbooth/apis/default/map');
@@ -54,15 +55,16 @@ final class DashboardTest extends FunctionalTestCase
 
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('class="tb-hello failing"', $html);
-        self::assertStringContainsString('<h1>One failure.</h1>', $html, 'client errors are the consumers\' mistakes: only the server errors count');
-        self::assertMatchesRegularExpression('#<span class="what">503 The stock service did not answer\.</span><span class="at">[0-9 -]*13:57</span>#', $html);
-        self::assertStringNotContainsString('This value should not be blank', $html);
-        self::assertStringContainsString('href="/switchyard/tollbooth/apis/default/endpoints/create_thing"', $html);
-        self::assertStringContainsString('<a class="sy-btn pri" href="/switchyard/tollbooth/apis/default/endpoints?sort=errors">See the failures →</a>', $html);
+        self::assertStringContainsString('<h1 class="bad">One failure.</h1>', $html, 'client errors are the consumers\' mistakes: only the server errors count');
+        self::assertStringContainsString('50 API calls today', $html);
+        self::assertMatchesRegularExpression('#<span class="what" title="503 The stock service did not answer\.">503 The stock service did not answer\.</span></span><time datetime="[^"]+">[0-9/ ]*13:57</time>#', $html);
+        self::assertStringNotContainsString('<span class="what" title="422', $html, 'a client error is not to handle');
+        self::assertStringContainsString('<a class="sy-feed-row" href="/switchyard/tollbooth/apis/default/endpoints/create_thing">', $html);
+        self::assertStringContainsString('<a class="sy-feed-more" href="/switchyard/tollbooth/apis/default/endpoints?sort=errors">See the failure →</a>', $html);
+        self::assertMatchesRegularExpression('#aria-label="50 API calls[^"]* since midnight, 25 failed\."#', $html);
     }
 
-    public function testTheCalmHomePageNamesTheLastCall(): void
+    public function testTheCalmHomePageTellsWhatJustCameIn(): void
     {
         $client = $this->monitoredClient();
         $this->record($this->storage(), self::NOW - 120, 'tollbooth_get_thing', 200, 12.0);
@@ -72,8 +74,10 @@ final class DashboardTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('<h1>Tout passe.</h1>', $html);
-        self::assertStringContainsString('Dernier appel :', $html);
-        self::assertMatchesRegularExpression('#<a href="/switchyard/tollbooth/apis/default/requests\?call=[^"]+">GET /</a> à [0-9 -]*14:00\.#', $html);
+        self::assertStringContainsString('Un appel d&#039;API aujourd&#039;hui', $html);
+        self::assertStringContainsString('Rien à traiter.', $html);
+        self::assertMatchesRegularExpression('#<a class="sy-feed-row" href="/switchyard/tollbooth/apis/default/requests\?call=[^"]+"><span class="sy-dot ok" aria-hidden="true"></span><span><b>GET /</b><span class="what">200 · 12 ms · ip:127\.0\.0\.1</span></span><time datetime="[^"]+">[0-9/ ]*14:00</time></a>#', $html);
+        self::assertStringContainsString('<a class="sy-feed-more" href="/switchyard/tollbooth/apis/default/requests">Tous les appels →</a>', $html);
     }
 
     public function testTheScreensOfOneApiCarryItsTabsAndTheOthersNoApi(): void

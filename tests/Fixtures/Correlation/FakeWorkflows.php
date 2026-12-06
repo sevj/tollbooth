@@ -6,6 +6,7 @@ namespace Tollbooth\Tests\Fixtures\Correlation;
 
 use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
+use Switchyard\Contracts\Link\CurrentOriginProviderInterface;
 use Switchyard\Contracts\Reference\ObjectReference;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
 use Switchyard\Contracts\Reference\ResolvedReference;
@@ -22,6 +23,13 @@ final class FakeWorkflows implements CausedObjectsProviderInterface, ObjectRefer
     public static array $causes = [];
 
     /**
+     * The declared end the provider that gave each cause names, when it names one.
+     *
+     * @var list<?string>
+     */
+    public static array $origins = [];
+
+    /**
      * @param iterable<CurrentCauseProviderInterface> $causeProviders
      */
     public function __construct(
@@ -32,10 +40,16 @@ final class FakeWorkflows implements CausedObjectsProviderInterface, ObjectRefer
     public function onController(ControllerEvent $event): void
     {
         $cause = null;
+        $origin = null;
         foreach ($this->causeProviders as $provider) {
-            $cause ??= $provider->currentCause();
+            $cause = $provider->currentCause();
+            if (null !== $cause) {
+                $origin = $provider instanceof CurrentOriginProviderInterface ? $provider->currentOrigin() : null;
+                break;
+            }
         }
         self::$causes[] = null === $cause ? null : (string) $cause;
+        self::$origins[] = null === $origin ? null : (string) $origin;
     }
 
     public function causedBy(ObjectReference $cause, int $limit = 20): array

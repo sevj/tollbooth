@@ -129,7 +129,8 @@ final class InboundServices
             ->args([$config['sources'], $config['retention']['content'], $config['retention']['receptions']]);
 
         $services->set(DoctrineReceptionStore::class)
-            ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $config['table_prefix']]);
+            ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $config['table_prefix'], array_map('strval', array_keys($config['sources']))])
+            ->tag('kernel.reset', ['method' => 'reset']);
         $services->alias(ReceptionStoreInterface::class, DoctrineReceptionStore::class);
         $services->set(InboundSchema::class)
             ->args([service(str_contains($connection, '.') ? $connection : 'doctrine.dbal.'.$connection.'_connection'), $config['table_prefix']])

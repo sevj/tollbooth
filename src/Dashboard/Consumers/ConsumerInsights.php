@@ -12,6 +12,7 @@ use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Dashboard\Map\ResourceGrouper;
 use Tollbooth\Monitoring\CallQuery;
 use Tollbooth\Monitoring\CallReaderInterface;
+use Tollbooth\Monitoring\ConsumerActivityInterface;
 use Tollbooth\Monitoring\Stats;
 
 /**
@@ -48,12 +49,22 @@ final readonly class ConsumerInsights
         foreach ($this->calls->totals($now - 86400, $now + 60, 'endpoint', new CallQuery(group: $group)) as $stats) {
             $remaining[$stats->key] = $stats->calls;
         }
+        // Every top consumer's calls by endpoint in one read when the storage can, rather than one per consumer.
+        $byEndpoint = $this->calls instanceof ConsumerActivityInterface
+            ? $this->calls->callsByEndpoint(array_map(static fn (Stats $consumer): string => $consumer->key, $top), $now - 86400, $now + 60, $group)
+            : null;
         foreach ($top as $consumer) {
             $ids[$consumer->label] = $consumer->key;
-            foreach ($this->calls->totals($now - 86400, $now + 60, 'endpoint', new CallQuery(group: $group, consumerId: $consumer->key)) as $stats) {
-                $resource = $resources[$stats->key] ?? '/';
-                $calls[$consumer->label][$resource] = ($calls[$consumer->label][$resource] ?? 0) + $stats->calls;
-                $remaining[$stats->key] = ($remaining[$stats->key] ?? 0) - $stats->calls;
+            $endpoints = $byEndpoint[$consumer->key] ?? [];
+            if (null === $byEndpoint) {
+                foreach ($this->calls->totals($now - 86400, $now + 60, 'endpoint', new CallQuery(group: $group, consumerId: $consumer->key)) as $stats) {
+                    $endpoints[$stats->key] = ($endpoints[$stats->key] ?? 0) + $stats->calls;
+                }
+            }
+            foreach ($endpoints as $endpoint => $count) {
+                $resource = $resources[$endpoint] ?? '/';
+                $calls[$consumer->label][$resource] = ($calls[$consumer->label][$resource] ?? 0) + $count;
+                $remaining[$endpoint] = ($remaining[$endpoint] ?? 0) - $count;
             }
         }
         $rest = [];

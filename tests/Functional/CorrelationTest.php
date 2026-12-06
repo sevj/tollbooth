@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tollbooth\Tests\Functional;
 
+use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
 use Switchyard\Contracts\Reference\ObjectReference;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Filesystem\Filesystem;
@@ -24,6 +25,7 @@ final class CorrelationTest extends FunctionalTestCase
     protected function setUp(): void
     {
         FakeWorkflows::$causes = [];
+        FakeWorkflows::$origins = [];
         (new Filesystem())->remove(TestKernel::monitoringDatabase());
         (new Filesystem())->mkdir(\dirname(TestKernel::monitoringDatabase()));
         $this->client = self::createClient(['environment' => 'monitoring']);
@@ -37,6 +39,7 @@ final class CorrelationTest extends FunctionalTestCase
         $call = $this->storage()->recent(new CallQuery())[0] ?? null;
         self::assertInstanceOf(CallRecord::class, $call);
         self::assertSame(['tollbooth:call:'.$call->id], FakeWorkflows::$causes);
+        self::assertSame(['tollbooth:api:'.$call->group], FakeWorkflows::$origins, 'The call also names the API it is served by.');
         self::assertMatchesRegularExpression('/^[0-9a-f]{26}$/', $call->id);
         self::assertSame(\sprintf('%012x', self::NOW * 1000), substr($call->id, 0, 12));
     }
@@ -48,7 +51,7 @@ final class CorrelationTest extends FunctionalTestCase
         self::assertSame([null], FakeWorkflows::$causes);
 
         $cause = self::getContainer()->get(CurrentCallCause::class);
-        self::assertInstanceOf(CurrentCallCause::class, $cause);
+        self::assertInstanceOf(CurrentCauseProviderInterface::class, $cause);
         self::assertNull($cause->currentCause());
     }
 

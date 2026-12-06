@@ -39,6 +39,14 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
      */
     private \ArrayObject $memo;
 
+    /**
+     * The aggregates read in this request, by query: a page that reads one group over several windows reads the same
+     * last seconds for each, and two of its parts may ask for the same window.
+     *
+     * @var \ArrayObject<string, list<array<string, mixed>>>
+     */
+    private \ArrayObject $read;
+
     public function __construct(
         private Connection $connection,
         string $tablePrefix = 'tollbooth_',
@@ -50,15 +58,20 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         /** @var \ArrayObject<string, ?int> $memo */
         $memo = new \ArrayObject();
         $this->memo = $memo;
+        /** @var \ArrayObject<string, list<array<string, mixed>>> $read */
+        $read = new \ArrayObject();
+        $this->read = $read;
     }
 
     public function reset(): void
     {
         $this->memo->exchangeArray([]);
+        $this->read->exchangeArray([]);
     }
 
     public function record(CallRecord $call): void
     {
+        $this->read->exchangeArray([]);
         $this->connection->insert($this->calls, [
             'id' => $call->id,
             'occurred_at' => $call->occurredAt,
@@ -83,6 +96,7 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
 
     public function rollup(int $now): int
     {
+        $this->read->exchangeArray([]);
         $until = intdiv($now - self::GRACE, 60) * 60;
         $from = $this->rolledUntil() ?? $this->oldestMinute();
         if (null === $from || $from >= $until) {
@@ -123,6 +137,7 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
      */
     public function purge(int $callsBefore, int $minutesBefore): array
     {
+        $this->read->exchangeArray([]);
         $purged = [
             'calls' => (int) $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE occurred_at < ?', $this->calls), [$callsBefore * 1000]),
             'minutes' => (int) $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE minute < ?', $this->minutes), [$minutesBefore]),
@@ -146,37 +161,75 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         ];
     }
 
+    public function consumerCount(int $from, int $to, ?CallQuery $filter = null): int
+    {
+        // Same period as totals(): from the start of its minute, rolled minutes then raw calls.
+        $from = intdiv($from, 60) * 60;
+        $rolledUntil = max($from, min($to, $this->rolledUntil() ?? $from));
+        $parts = [];
+        $parameters = [];
+        $types = [];
+        foreach ([[$this->minutes, $from, $rolledUntil], [$this->calls, $rolledUntil, $to]] as $i => [$table, $start, $end]) {
+            if ($end <= $start) {
+                continue;
+            }
+            $builder = $this->connection->createQueryBuilder()
+                ->select('DISTINCT consumer_id')
+                ->from($table)
+                ->where(\sprintf('minute >= :from%1$d AND minute < :until%1$d', $i))
+                ->setParameter('from'.$i, $start, ParameterType::INTEGER)
+                ->setParameter('until'.$i, $end, ParameterType::INTEGER);
+            $this->filter($builder, $filter);
+            $parts[] = $builder->getSQL();
+            $parameters += $builder->getParameters();
+            $types += $builder->getParameterTypes();
+        }
+        if ([] === $parts) {
+            return 0;
+        }
+
+        return (int) self::scalar($this->connection->fetchOne('SELECT COUNT(*) FROM ('.implode(' UNION ', $parts).') seen', $parameters, $types));
+    }
+
     public function activeConsumers(int $from, int $to, int $buckets, ?CallQuery $filter = null): array
     {
         $buckets = max(1, $buckets);
         $size = max(1, intdiv($to - $from, $buckets));
         $rolledUntil = max($from, min($to, $this->rolledUntil() ?? $from));
-        $seen = [];
-        foreach ([[$this->minutes, $from, $rolledUntil], [$this->calls, $rolledUntil, $to]] as [$table, $start, $end]) {
+        // The database counts the consumers of each bucket: a day of a busy API is thousands of (bucket, consumer)
+        // pairs. The bucket is computed without FLOOR, which SQLite lacks, and without "/" rounding on MySQL.
+        // The remainder of the period joins the last bucket.
+        $bucket = 'CASE WHEN minute - :origin >= :lastStart THEN :last ELSE (minute - :origin - (minute - :origin) % :size) / :size END';
+        $parts = [];
+        $parameters = ['origin' => $from, 'size' => $size, 'lastStart' => ($buckets - 1) * $size, 'last' => $buckets - 1];
+        $types = ['origin' => ParameterType::INTEGER, 'size' => ParameterType::INTEGER, 'lastStart' => ParameterType::INTEGER, 'last' => ParameterType::INTEGER];
+        foreach ([[$this->minutes, $from, $rolledUntil], [$this->calls, $rolledUntil, $to]] as $i => [$table, $start, $end]) {
             if ($end <= $start) {
                 continue;
             }
             $builder = $this->connection->createQueryBuilder()
-                ->select('DISTINCT (minute - :origin) / :size AS bucket', 'consumer_id')
+                ->select('DISTINCT '.$bucket.' AS bucket', 'consumer_id')
                 ->from($table)
-                ->where('minute >= :from AND minute < :until')
-                ->setParameter('origin', $from, ParameterType::INTEGER)
-                ->setParameter('size', $size, ParameterType::INTEGER)
-                ->setParameter('from', $start, ParameterType::INTEGER)
-                ->setParameter('until', $end, ParameterType::INTEGER);
+                ->where(\sprintf('minute >= :from%1$d AND minute < :until%1$d', $i))
+                ->setParameter('from'.$i, $start, ParameterType::INTEGER)
+                ->setParameter('until'.$i, $end, ParameterType::INTEGER);
             $this->filter($builder, $filter);
-            foreach ($builder->executeQuery()->fetchAllAssociative() as $row) {
-                $bucket = min($buckets - 1, max(0, (int) self::scalar($row['bucket'] ?? 0)));
-                $seen[$bucket][(string) self::scalar($row['consumer_id'] ?? '')] = true;
-            }
+            $parts[] = $builder->getSQL();
+            $parameters += $builder->getParameters();
+            $types += $builder->getParameterTypes();
         }
 
-        $counts = [];
-        for ($bucket = 0; $bucket < $buckets; ++$bucket) {
-            $counts[] = \count($seen[$bucket] ?? []);
+        $counts = array_fill(0, $buckets, 0);
+        if ([] === $parts) {
+            return $counts;
+        }
+        // UNION, not UNION ALL: a consumer seen in both tables within one bucket counts once.
+        foreach ($this->connection->fetchAllAssociative('SELECT bucket, COUNT(*) AS consumers FROM ('.implode(' UNION ', $parts).') seen GROUP BY bucket', $parameters, $types) as $row) {
+            $index = min($buckets - 1, max(0, (int) self::scalar($row['bucket'] ?? 0)));
+            $counts[$index] += (int) self::scalar($row['consumers'] ?? 0);
         }
 
-        return $counts;
+        return array_values($counts);
     }
 
     public function lastCalls(array $consumers): array
@@ -201,6 +254,108 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         $calls = [];
         foreach (array_map($this->hydrate(...), $rows) as $call) {
             $calls[$call->consumerId] = $call;
+        }
+
+        return $calls;
+    }
+
+    public function lastCallTimes(string $group, int $since, bool $failed = false, ?array $consumers = null): array
+    {
+        if ([] === $consumers) {
+            return [];
+        }
+        $builder = $this->connection->createQueryBuilder()
+            ->select('consumer_id', 'MAX(occurred_at) AS last_at')
+            ->from($this->calls)
+            ->where('occurred_at >= :since AND group_name = :group AND consumer_id IS NOT NULL')
+            ->groupBy('consumer_id')
+            ->setParameter('since', $since, ParameterType::INTEGER)
+            ->setParameter('group', $group);
+        if ($failed) {
+            $builder->andWhere('status >= 500 AND status < 600');
+        }
+        if (null !== $consumers) {
+            $builder->andWhere('consumer_id IN (:consumers)')->setParameter('consumers', $consumers, ArrayParameterType::STRING);
+        }
+
+        $times = [];
+        foreach ($builder->executeQuery()->fetchAllAssociative() as $row) {
+            $times[(string) self::scalar($row['consumer_id'])] = (int) self::scalar($row['last_at']);
+        }
+
+        return $times;
+    }
+
+    public function topConsumers(int $from, int $to, CallQuery $filter, bool $throttledOnly, int $limit): array
+    {
+        $from = intdiv($from, 60) * 60;
+        $rolledUntil = max($from, min($to, $this->rolledUntil() ?? $from));
+        $parts = [];
+        $parameters = [];
+        $types = [];
+        foreach ([
+            [$this->minutes, $from, $rolledUntil, 'SUM(calls)', 'SUM(throttled)'],
+            [$this->calls, $rolledUntil, $to, 'COUNT(*)', 'SUM(CASE WHEN status = 429 THEN 1 ELSE 0 END)'],
+        ] as $i => [$table, $start, $end, $calls, $throttled]) {
+            if ($end <= $start) {
+                continue;
+            }
+            $builder = $this->connection->createQueryBuilder()
+                ->select('consumer_id', 'MAX(consumer_name) AS label', $calls.' AS calls', $throttled.' AS throttled')
+                ->from($table)
+                ->where(\sprintf('minute >= :from%1$d AND minute < :until%1$d', $i))
+                ->groupBy('consumer_id')
+                ->setParameter('from'.$i, $start, ParameterType::INTEGER)
+                ->setParameter('until'.$i, $end, ParameterType::INTEGER);
+            $this->filter($builder, $filter);
+            $parts[] = $builder->getSQL();
+            $parameters += $builder->getParameters();
+            $types += $builder->getParameterTypes();
+        }
+        if ([] === $parts) {
+            return ['consumers' => [], 'count' => 0];
+        }
+
+        // The database adds the rolled and raw parts up, counts the consumers and keeps the first few: the page names two.
+        $sql = \sprintf(
+            'SELECT consumer_id, label, COUNT(*) OVER () AS total FROM (SELECT consumer_id, MAX(label) AS label, SUM(calls) AS calls FROM (%s) parts GROUP BY consumer_id%s) consumers ORDER BY calls DESC, consumer_id',
+            implode(' UNION ALL ', $parts),
+            $throttledOnly ? ' HAVING SUM(throttled) > 0' : '',
+        );
+        $rows = $this->connection->fetchAllAssociative($this->connection->getDatabasePlatform()->modifyLimitQuery($sql, max(1, $limit)), $parameters, $types);
+        $consumers = [];
+        foreach ($rows as $row) {
+            $id = (string) self::scalar($row['consumer_id'] ?? '');
+            $consumers[] = ['id' => $id, 'label' => (string) (self::scalar($row['label'] ?? null) ?? $id)];
+        }
+
+        return ['consumers' => $consumers, 'count' => [] === $rows ? 0 : (int) self::scalar($rows[0]['total'] ?? 0)];
+    }
+
+    public function consumerTotals(array $consumers, int $from, int $to, string $group): array
+    {
+        $totals = [];
+        foreach (array_chunk($consumers, 500) as $chunk) {
+            foreach ($this->stats(['consumer_id'], $from, $to, new CallQuery(group: $group), 'MAX(consumer_name)', $chunk) as $row) {
+                $id = (string) self::scalar($row['consumer_id']);
+                $stats = $this->toStats($id, (string) (self::scalar($row['label'] ?? null) ?? $id), $row);
+                $totals[$id] = isset($totals[$id]) ? $totals[$id]->merge($stats) : $stats;
+            }
+        }
+
+        return array_values($totals);
+    }
+
+    public function callsByEndpoint(array $consumers, int $from, int $to, ?string $group = null): array
+    {
+        $calls = [];
+        foreach (array_chunk($consumers, 500) as $chunk) {
+            $filter = new CallQuery(group: $group);
+            foreach ($this->stats(['consumer_id', 'endpoint'], $from, $to, $filter, null, $chunk) as $row) {
+                $consumer = (string) self::scalar($row['consumer_id']);
+                $endpoint = (string) self::scalar($row['endpoint']);
+                $calls[$consumer][$endpoint] = ($calls[$consumer][$endpoint] ?? 0) + (int) self::scalar($row['calls']);
+            }
         }
 
         return $calls;
@@ -380,11 +535,12 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
     }
 
     /**
-     * @param list<string> $groupBy
+     * @param list<string>      $groupBy
+     * @param list<string>|null $consumers only the calls of these consumers
      *
      * @return list<array<string, mixed>>
      */
-    private function stats(array $groupBy, int $from, int $to, ?CallQuery $filter, ?string $label = null): array
+    private function stats(array $groupBy, int $from, int $to, ?CallQuery $filter, ?string $label = null, ?array $consumers = null): array
     {
         $from = intdiv($from, 60) * 60;
         $rolledUntil = max($from, min($to, $this->rolledUntil() ?? $from));
@@ -404,7 +560,10 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
                 $builder->addSelect($label.' AS label');
             }
             $this->filter($builder, $filter);
-            $rows = $builder->executeQuery()->fetchAllAssociative();
+            if (null !== $consumers) {
+                $builder->andWhere('consumer_id IN (:consumers)')->setParameter('consumers', $consumers, ArrayParameterType::STRING);
+            }
+            $rows = $this->readOnce($builder);
         }
 
         $raw = $this->rawAggregate($groupBy)
@@ -415,8 +574,26 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
             $raw->addSelect($label.' AS label');
         }
         $this->filter($raw, $filter);
+        if (null !== $consumers) {
+            $raw->andWhere('consumer_id IN (:consumers)')->setParameter('consumers', $consumers, ArrayParameterType::STRING);
+        }
 
-        return [...$rows, ...$raw->executeQuery()->fetchAllAssociative()];
+        return [...$rows, ...$this->readOnce($raw)];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function readOnce(QueryBuilder $query): array
+    {
+        $key = hash('xxh128', serialize([$query->getSQL(), $query->getParameters()]));
+        $rows = $this->read[$key] ?? null;
+        if (null === $rows) {
+            $rows = $query->executeQuery()->fetchAllAssociative();
+            $this->read[$key] = $rows;
+        }
+
+        return $rows;
     }
 
     /**

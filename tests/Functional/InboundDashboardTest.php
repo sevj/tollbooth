@@ -68,6 +68,26 @@ final class InboundDashboardTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function theHomePageCountsTheReceptionsOfTheDayApartFromTheApiCalls(): void
+    {
+        $this->carrier('{"id":"evt_h1"}');
+        RecordingHandler::$failing = true;
+        $this->carrier('{"id":"evt_h2"}');
+        RecordingHandler::$failing = false;
+        $failed = $this->store()->find(new ReceptionQuery('carrier', [ReceptionState::Failed]))[0]->id;
+
+        $this->client->request('GET', '/switchyard/tollbooth', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+
+        self::assertResponseIsSuccessful();
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('<h1 class="bad">6 failures.</h1>', $html, 'the sources never polled or late, and the one to replay');
+        self::assertStringContainsString('No API call today, 2 receptions.', $html, 'the webhooks\' calls are counted as receptions, never as API calls');
+        self::assertMatchesRegularExpression('#aria-label="2 [^"]*since midnight, 1 failed\."#', $html);
+        self::assertStringContainsString('<a class="sy-feed-row" href="/switchyard/tollbooth/inbound/receptions/'.$failed.'"><span class="sy-dot bad" aria-hidden="true"></span><span><b>carrier</b><span class="what">failed · webhook</span>', $html);
+        self::assertStringContainsString('<a class="sy-feed-more" href="/switchyard/tollbooth/inbound/receptions">All receptions →</a>', $html);
+    }
+
+    #[Test]
     public function aFailedReceptionCanBeReadThenReplayedFromItsPage(): void
     {
         RecordingHandler::$failing = true;

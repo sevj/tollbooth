@@ -18,6 +18,7 @@ final readonly class ApiKeyStoreCheck implements HealthCheckInterface
     public function __construct(
         private DoctrineApiKeyStore $store,
         private ?CacheInterface $cache = null,
+        private bool $suiteChecksTables = false,
     ) {
     }
 
@@ -34,7 +35,7 @@ final readonly class ApiKeyStoreCheck implements HealthCheckInterface
             return CheckResult::critical('The table of API keys cannot be read: calls with a key not declared in the configuration fail. Run tollbooth:api-key:setup, or check the connection.', 'api_key_storage.unreadable');
         }
 
-        if (SchemaDrift::pending($this->name(), $this->store->setupSql(...), $this->cache)) {
+        if (!$this->suiteChecksTables && SchemaDrift::pending($this->name(), $this->store->setupSql(...), $this->cache)) {
             return CheckResult::warning('The table of API keys is out of date. Run tollbooth:api-key:setup.', 'api_key_storage.outdated');
         }
 

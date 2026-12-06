@@ -125,8 +125,8 @@ final readonly class MapBuilder
             TrafficReader::sum($stats),
             $traffic->total($previous, $group),
             $traffic->buckets($window, $range->buckets(), $group),
-            \count($traffic->byConsumer($window, $group)),
-            \count($traffic->byConsumer($previous, $group)),
+            $traffic->consumerCount($window, $group),
+            $traffic->consumerCount($previous, $group),
             $this->keyCount(),
             $traffic->activeConsumers($window, $range->buckets(), $group),
         );

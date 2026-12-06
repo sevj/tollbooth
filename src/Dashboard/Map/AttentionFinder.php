@@ -16,6 +16,9 @@ final readonly class AttentionFinder
 {
     private const int LIMIT = 10;
 
+    /** The consumers an attention names; the others are counted. */
+    private const int NAMED = 2;
+
     public function __construct(
         private TrafficReader $traffic,
         private Thresholds $thresholds,
@@ -36,12 +39,12 @@ final readonly class AttentionFinder
         foreach ($endpoints as $endpoint) {
             if ($endpoint->deprecated() && $endpoint->calls() > 0) {
                 $sunset = $endpoint->sunset();
-                $consumers = $this->consumers($group, $window, $endpoint, false);
+                $top = $this->traffic->topConsumers($window, $group, $endpoint->metadata->routeName(), false, self::NAMED);
                 $found[] = new Attention(Attention::DEPRECATED, $endpoint->metadata, $endpoint->path, null === $sunset ? 'deprecated' : 'deprecated_sunset', [
                     'calls' => $endpoint->calls(),
-                    'consumers' => self::names($consumers),
+                    'consumers' => self::names($top),
                     'sunset' => null === $sunset ? '' : gmdate('Y-m-d', $sunset),
-                ], $consumers);
+                ], $top['consumers'], $top['count']);
             }
         }
         foreach ($endpoints as $endpoint) {
@@ -51,11 +54,11 @@ final readonly class AttentionFinder
         }
         foreach ($endpoints as $endpoint) {
             if ($endpoint->throttling && null !== $endpoint->stats) {
-                $consumers = $this->consumers($group, $window, $endpoint, true);
+                $top = $this->traffic->topConsumers($window, $group, $endpoint->metadata->routeName(), true, self::NAMED);
                 $found[] = new Attention(Attention::THROTTLING, $endpoint->metadata, $endpoint->path, 'throttling', [
                     'count' => $endpoint->stats->throttled,
-                    'consumers' => self::names($consumers),
-                ], $consumers);
+                    'consumers' => self::names($top),
+                ], $top['consumers'], $top['count']);
             }
         }
         foreach ($endpoints as $endpoint) {
@@ -105,27 +108,12 @@ final readonly class AttentionFinder
     }
 
     /**
-     * @return list<array{id: string, label: string}>
+     * @param array{consumers: list<array{id: string, label: string}>, count: int} $top
      */
-    private function consumers(string $group, Window $window, MapEndpoint $endpoint, bool $throttledOnly): array
+    private static function names(array $top): string
     {
-        $consumers = [];
-        foreach ($this->traffic->byConsumer($window, $group, $endpoint->metadata->routeName()) as $consumer) {
-            if (!$throttledOnly || $consumer->throttled > 0) {
-                $consumers[] = ['id' => $consumer->key, 'label' => $consumer->label];
-            }
-        }
-
-        return $consumers;
-    }
-
-    /**
-     * @param list<array{id: string, label: string}> $consumers
-     */
-    private static function names(array $consumers): string
-    {
-        $shown = array_column(\array_slice($consumers, 0, 2), 'label');
-        $more = \count($consumers) - \count($shown);
+        $shown = array_column(\array_slice($top['consumers'], 0, self::NAMED), 'label');
+        $more = $top['count'] - \count($shown);
 
         return implode(', ', $shown).($more > 0 ? ' +'.$more : '');
     }

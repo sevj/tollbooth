@@ -6,7 +6,10 @@ namespace Tollbooth\Inbound\Doctrine;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Types\Types;
+use Symfony\Contracts\Service\ResetInterface;
 use Tollbooth\Core\Doctrine\StoredValue;
 use Tollbooth\Inbound\Attempt;
 use Tollbooth\Inbound\Channel;
@@ -19,25 +22,37 @@ use Tollbooth\Inbound\ReceptionStoreInterface;
 /**
  * @internal
  */
-final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
+final readonly class DoctrineReceptionStore implements ReceptionStoreInterface, ResetInterface
 {
+    private SourceReadings $readings;
     private string $receptions;
     private string $attempts;
     private string $states;
     private InboundSchema $schema;
 
+    /**
+     * @param list<string> $sources the configured sources, so that reading all of them at once stays on the index by source
+     */
     public function __construct(
         private Connection $connection,
         string $tablePrefix = 'tollbooth_',
+        private array $sources = [],
     ) {
         $this->schema = new InboundSchema($connection, $tablePrefix);
         $this->receptions = $this->schema->receptions();
         $this->attempts = $this->schema->attempts();
         $this->states = $this->schema->states();
+        $this->readings = new SourceReadings();
+    }
+
+    public function reset(): void
+    {
+        $this->readings->forget();
     }
 
     public function add(Reception $reception): void
     {
+        $this->readings->forget();
         $this->connection->insert($this->receptions, [
             'id' => $reception->id,
             'source' => $reception->source,
@@ -66,6 +81,7 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
 
     public function save(Reception $reception): void
     {
+        $this->readings->forget();
         $this->connection->update($this->receptions, [
             'state' => $reception->state->value,
             'error' => null === $reception->error ? null : mb_substr($reception->error, 0, 1000),
@@ -84,6 +100,7 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
 
     public function claim(string $source, string $consumer, int $limit, \DateTimeImmutable $leaseUntil, \DateTimeImmutable $now): array
     {
+        $this->readings->forget();
         $this->releaseExpired($now);
         $ids = $this->connection->createQueryBuilder()
             ->select('id')->from($this->receptions)
@@ -137,6 +154,8 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
 
     public function release(string $consumer): int
     {
+        $this->readings->forget();
+
         return (int) $this->connection->createQueryBuilder()
             ->update($this->receptions)
             ->set('state', ':received')->set('claimed_by', 'NULL')->set('lease_until', 'NULL')
@@ -149,6 +168,8 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
 
     public function releaseExpired(\DateTimeImmutable $now): int
     {
+        $this->readings->forget();
+
         return (int) $this->connection->createQueryBuilder()
             ->update($this->receptions)
             ->set('state', ':received')->set('claimed_by', 'NULL')->set('lease_until', 'NULL')
@@ -161,6 +182,7 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
 
     public function heldDue(\DateTimeImmutable $now, int $limit = 100): array
     {
+        $this->readings->forget();
         $ids = $this->connection->createQueryBuilder()
             ->select('id')->from($this->receptions)
             ->where('state = :held AND held_until <= :now')
@@ -191,30 +213,36 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
 
     public function holding(string $source): array
     {
-        $row = $this->connection->createQueryBuilder()
-            ->select('COUNT(*) AS total', 'MIN(held_since) AS oldest')->from($this->receptions)
-            ->where('source = :source AND state = :held')
-            ->setParameter('source', $source)
-            ->setParameter('held', ReceptionState::Held->value)
-            ->executeQuery()->fetchAssociative();
-
-        return ['count' => self::int($row['total'] ?? 0), 'oldest' => null === ($row['oldest'] ?? null) ? null : self::time($row['oldest'])];
+        return $this->bySource('held', ReceptionState::Held, 'held_since')[$source] ?? ['count' => 0, 'oldest' => null];
     }
 
     public function waiting(string $source): array
     {
-        $row = $this->connection->createQueryBuilder()
-            ->select('COUNT(*) AS total', 'MIN(received_at) AS oldest')->from($this->receptions)
-            ->where('source = :source AND state = :received')
-            ->setParameter('source', $source)
-            ->setParameter('received', ReceptionState::Received->value)
-            ->executeQuery()->fetchAssociative();
-        $oldest = \is_array($row) ? ($row['oldest'] ?? null) : null;
+        return $this->bySource('waiting', ReceptionState::Received, 'received_at')[$source] ?? ['count' => 0, 'oldest' => null];
+    }
 
-        return [
-            'count' => \is_array($row) ? self::int($row['total'] ?? 0) : 0,
-            'oldest' => null === $oldest ? null : self::time($oldest),
-        ];
+    /**
+     * The receptions in one state, counted for every source at once: few rows are ever held or waiting, and the
+     * health of each source asks in turn.
+     *
+     * @return array<string, array{count: int, oldest: ?\DateTimeImmutable}>
+     */
+    private function bySource(string $key, ReceptionState $state, string $since): array
+    {
+        return $this->readings->get($key, function () use ($state, $since): array {
+            $rows = $this->connection->createQueryBuilder()
+                ->select('source', 'COUNT(*) AS total', 'MIN('.$since.') AS oldest')->from($this->receptions)
+                ->where('state = :state')
+                ->groupBy('source')
+                ->setParameter('state', $state->value)
+                ->executeQuery()->fetchAllAssociative();
+            $found = [];
+            foreach ($rows as $row) {
+                $found[self::str($row['source'])] = ['count' => self::int($row['total']), 'oldest' => null === $row['oldest'] ? null : self::time($row['oldest'])];
+            }
+
+            return $found;
+        });
     }
 
     public function get(string $id): ?Reception
@@ -283,7 +311,10 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
 
     public function recordPoll(PollState $state): void
     {
+        $this->readings->forget();
         $previous = $this->pollState($state->source);
+        // Read again after the write below, not from what this read kept.
+        $this->readings->forget();
         $row = [
             'polled_at' => StoredValue::at($state->polledAt),
             'found' => $state->found,
@@ -301,10 +332,17 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
 
     public function pollState(string $source): ?PollState
     {
-        $row = $this->connection->createQueryBuilder()
-            ->select('*')->from($this->states)->where('source = :source')->setParameter('source', $source)
-            ->executeQuery()->fetchAssociative();
-        if (false === $row) {
+        // One row per polled source: all of them at once.
+        $rows = $this->readings->get('polls', function (): array {
+            $rows = [];
+            foreach ($this->connection->createQueryBuilder()->select('*')->from($this->states)->executeQuery()->fetchAllAssociative() as $row) {
+                $rows[self::str($row['source'])] = $row;
+            }
+
+            return $rows;
+        });
+        $row = $rows[$source] ?? null;
+        if (null === $row) {
             return null;
         }
 
@@ -370,23 +408,92 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
 
     public function counts(string $source, \DateTimeImmutable $since): array
     {
-        $rows = $this->connection->createQueryBuilder()
-            ->select('state', 'COUNT(*) AS total')->from($this->receptions)
-            ->where('source = :source AND received_at >= :since')
-            ->groupBy('state')
-            ->setParameter('source', $source)
-            ->setParameter('since', StoredValue::at($since))
-            ->executeQuery()->fetchAllAssociative();
+        // Every source over the same period at once: the health and the yard plan ask for each source in turn.
+        $at = StoredValue::at($since);
+        $counts = $this->readings->get('counts@'.$at, function () use ($at): array {
+            $builder = $this->connection->createQueryBuilder()
+                ->select('source', 'state', 'COUNT(*) AS total')->from($this->receptions)
+                ->where('received_at >= :since')
+                ->groupBy('source', 'state')
+                ->setParameter('since', $at);
+            if ([] !== $this->sources) {
+                $builder->andWhere('source IN (:sources)')->setParameter('sources', $this->sources, ArrayParameterType::STRING);
+            }
+            $rows = $builder->executeQuery()->fetchAllAssociative();
+            $counts = [];
+            foreach ($rows as $row) {
+                $counts[self::str($row['source'])][self::str($row['state'])] = self::int($row['total']);
+            }
 
-        $counts = [];
-        foreach ($rows as $row) {
-            $counts[self::str($row['state'])] = self::int($row['total']);
+            return $counts;
+        });
+
+        return $counts[$source] ?? [];
+    }
+
+    public function perHour(\DateTimeImmutable $since): array
+    {
+        // Grouped by the database over the day's rows only: they are counted there, never brought back one by one.
+        $platform = $this->connection->getDatabasePlatform();
+        $hour = match (true) {
+            $platform instanceof PostgreSQLPlatform => "TO_CHAR(received_at, 'YYYY-MM-DD HH24')",
+            $platform instanceof AbstractMySQLPlatform => "DATE_FORMAT(received_at, '%Y-%m-%d %H')",
+            default => 'SUBSTR(received_at, 1, 13)',
+        };
+        $builder = $this->connection->createQueryBuilder()
+            ->select($hour.' AS bucket', 'COUNT(*) AS total', 'SUM(CASE WHEN state IN (:failed) THEN 1 ELSE 0 END) AS failed')
+            ->from($this->receptions)
+            ->where('received_at >= :since AND state <> :rejected')
+            ->groupBy('bucket')
+            ->setParameter('failed', [ReceptionState::Failed->value, ReceptionState::Quarantined->value], ArrayParameterType::STRING)
+            ->setParameter('rejected', ReceptionState::Rejected->value)
+            ->setParameter('since', StoredValue::at($since));
+        if ([] !== $this->sources) {
+            $builder->andWhere('source IN (:sources)')->setParameter('sources', $this->sources, ArrayParameterType::STRING);
         }
 
-        return $counts;
+        $hours = [];
+        foreach ($builder->executeQuery()->fetchAllAssociative() as $row) {
+            $hours[self::str($row['bucket'])] = [self::int($row['total']), self::int($row['failed'])];
+        }
+
+        return $hours;
     }
 
     public function lastReceivedAt(string $source): ?\DateTimeImmutable
+    {
+        if (!\in_array($source, $this->sources, true)) {
+            // One source at a time, on its index; kept for the request, which asks more than once.
+            return $this->readings->get('last@'.$source, fn (): ?\DateTimeImmutable => $this->readLastReceivedAt($source));
+        }
+
+        // The shell's health asks for every configured source in turn: one query reads them all, each through its
+        // own subquery so that it stays on the index by source (a GROUP BY would read every reception).
+        return $this->readings->get('last', $this->readLastOfEach(...))[$source] ?? null;
+    }
+
+    /**
+     * @return array<string, \DateTimeImmutable> by source, the sources that never received anything left out
+     */
+    private function readLastOfEach(): array
+    {
+        $one = \sprintf('SELECT MIN(source) AS source, MAX(received_at) AS last_at FROM %s WHERE source = ? AND state <> ?', $this->receptions);
+        $parameters = [];
+        foreach ($this->sources as $source) {
+            $parameters[] = $source;
+            $parameters[] = ReceptionState::Rejected->value;
+        }
+        $last = [];
+        foreach ($this->connection->fetchAllAssociative(implode(' UNION ALL ', array_fill(0, \count($this->sources), $one)), $parameters) as $row) {
+            if (null !== $row['source'] && null !== $row['last_at']) {
+                $last[self::str($row['source'])] = self::time($row['last_at']);
+            }
+        }
+
+        return $last;
+    }
+
+    private function readLastReceivedAt(string $source): ?\DateTimeImmutable
     {
         $last = $this->connection->createQueryBuilder()
             ->select('MAX(received_at)')->from($this->receptions)
@@ -420,6 +527,7 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
 
     public function forgetContents(array $ids): void
     {
+        $this->readings->forget();
         if ([] === $ids) {
             return;
         }
@@ -431,6 +539,7 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface
 
     public function deleteBefore(string $source, \DateTimeImmutable $before): int
     {
+        $this->readings->forget();
         $ids = $this->connection->createQueryBuilder()
             ->select('id')->from($this->receptions)
             ->where('source = :source AND received_at < :before AND content_path IS NULL AND state <> :held')

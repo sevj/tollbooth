@@ -99,6 +99,14 @@ interface ReceptionStoreInterface
      */
     public function counts(string $source, \DateTimeImmutable $since): array;
 
+    /**
+     * The receptions of every source since $since, grouped by hour in UTC: keys "Y-m-d H", values the receptions
+     * and how many of them failed or went to quarantine. The refused ones are left out, as on the inbound screens.
+     *
+     * @return array<string, array{0: int, 1: int}>
+     */
+    public function perHour(\DateTimeImmutable $since): array;
+
     public function lastReceivedAt(string $source): ?\DateTimeImmutable;
 
     /**

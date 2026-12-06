@@ -8,6 +8,55 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-06
+
+### Added
+- Every route Tollbooth adds carries the suite's route zone in its defaults: the application's endpoints `_zone: API`
+  with the endpoint's group as `_subzone`, the webhooks `API` › `Webhooks`, and Tollbooth's own pages
+  `Switchyard` › `Tollbooth`. A tool that groups the application's routes, such as Hotbox, files them there with
+  nothing for the host to declare.
+- With switchyard-contracts 1.7, the API call being served also names the API it belongs to as its origin
+  (`tollbooth:api:{group}`, `CurrentOriginProviderInterface`), so what the call causes counts on that API's link.
+
+### Changed
+- With switchyard-kit's "Database tables" check registered, the health checks of the stored API keys and plans no
+  longer compare their tables with their definition: that check already does it for every product, in one read of the
+  database, and says which product is behind. They still read their tables, and still warn of an outdated table when
+  Tollbooth runs without the kit's check. On the demo, this removes two schema reads every five minutes.
+- Tollbooth's home page tells the day, in the form every Switchyard product now shares: the verdict with the day's
+  API calls and receptions, the calls and receptions hour by hour since midnight with the failures in red (server
+  errors for the APIs, failed or quarantined receptions; switchyard-ui's `sy_pulse()`), the endpoints failing and the
+  inbound sources in trouble to handle (five, then a link to their screen; when there are none, whether the day's
+  failures stay under the alert threshold or were replayed) and, under "Right now", the latest calls and receptions
+  that came in. The calls of the day are read from the minutes already folded, the receptions grouped by hour in
+  one query, and the latest calls and receptions in one query each: the last call is no longer read once per API.
+
+### Upgrade notes
+- The home page needs switchyard-ui 1.8 (`sy_pulse()`, `Switchyard\Ui\Chart\DayPulse`).
+
+### Fixed
+- The suite's pages that read the health of the inbound sources and the activity of the links (the general page,
+  a partner, a Flagman rule, the yard plan) asked the database about each source and each API consumer in turn, and
+  asked the same thing again within one request. The counts, the held and waiting receptions and the poll states are
+  now read for every source at once, each answer is kept for the request, and when each consumer last called is read
+  for a whole group at once.
+- The consumers page reads the top consumers' calls by endpoint in one query for its flow, instead of two per
+  consumer.
+- The attention panel of an API map reads the two consumers it names and the number of the others, instead of every
+  consumer of the endpoint it flags.
+- The keys listed on an API map read the traffic of those keys only, not of every consumer of the API.
+- The API map counts its consumers, over the period and the one before, in the database instead of reading the
+  totals of each of them.
+- The API map counts its active consumers per hour in the database, instead of reading every (hour, consumer) pair of
+  the day.
+- The yard plan reads the activity of the API consumers it draws only, not of every consumer of the group: an API
+  with many anonymous or unlinked consumers no longer reads a row for each of them on every suite page.
+- The last reception of every configured inbound source is read in one query, each source through its own subquery
+  on the index, instead of one query per source on every page of the dashboard.
+- The stored API keys are listed once per request, not once for the consumers' names and again for the dashboard.
+- A page that reads one group of calls over two windows (the last hour and the last thirty days) reads the calls not
+  yet folded into minutes once, instead of once per window, and a window two parts of a page ask for is read once.
+
 ## [1.8.1] - 2026-12-05
 
 ### Fixed
