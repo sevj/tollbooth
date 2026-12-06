@@ -30,6 +30,10 @@ final class UnrolledCallsTest extends TestCase
         self::assertSame(2, $storage->totals($from - 86_400, $from + 3600, 'endpoint', $filter)[0]->calls);
         self::assertSame(1, $queries->count, 'The longer window reads its minutes only: the calls not yet folded are the same.');
 
+        $queries->count = 0;
+        $storage->totals($from - 86_400, $from + 3600, 'endpoint', $filter);
+        self::assertSame(0, $queries->count, 'The same window asked twice is read once.');
+
         $this->call($storage, $from + 3595);
         self::assertSame(3, $storage->totals($from, $from + 3600, 'endpoint', $filter)[0]->calls, 'A new call is counted.');
     }
