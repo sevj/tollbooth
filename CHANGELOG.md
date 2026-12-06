@@ -8,6 +8,12 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Added
+- Every route Tollbooth adds carries the suite's route zone in its defaults: the application's endpoints `_zone: API`
+  with the endpoint's group as `_subzone`, the webhooks `API` › `Webhooks`, and Tollbooth's own pages
+  `Switchyard` › `Tollbooth`. A tool that groups the application's routes, such as Hotbox, files them there with
+  nothing for the host to declare.
+
 ## [1.8.1] - 2026-12-05
 
 ### Fixed

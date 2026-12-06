@@ -28,6 +28,12 @@ final class EndpointRouteLoader extends Loader
     public const string LIMITS_ATTRIBUTE = '_tollbooth_limits';
     public const string DEPRECATION_ATTRIBUTE = '_tollbooth_deprecation';
 
+    /**
+     * Where a route belongs, as every Switchyard product declares it (switchyard docs/design/suite.md).
+     */
+    public const string ZONE = '_zone';
+    public const string SUBZONE = '_subzone';
+
     private bool $loaded = false;
 
     /**
@@ -66,6 +72,9 @@ final class EndpointRouteLoader extends Loader
                     self::SCOPES_ATTRIBUTE => $endpoint->scopes,
                     self::LIMITS_ATTRIBUTE => $endpoint->limits,
                     self::DEPRECATION_ATTRIBUTE => $endpoint->deprecation,
+                    // The suite's route zones: the application's API, one subzone per group of endpoints.
+                    self::ZONE => 'API',
+                    self::SUBZONE => $endpoint->group,
                 ],
                 requirements: $endpoint->requirements,
                 methods: [$endpoint->method],
@@ -79,6 +88,12 @@ final class EndpointRouteLoader extends Loader
                 $endpoint = $collection->get($name)?->getDefault(self::ENDPOINT_ATTRIBUTE);
                 if (\is_string($endpoint)) {
                     throw new \LogicException(\sprintf('The route name "%s" of the endpoint "%s" is taken by one of Tollbooth\'s own pages. Rename the endpoint with #[Endpoint(name: ...)].', $name, $endpoint));
+                }
+            }
+            // Tollbooth's own pages sit in the suite's zone, unless the provider said otherwise.
+            foreach ($routes->all() as $route) {
+                if (!$route->hasDefault(self::ZONE)) {
+                    $route->addDefaults([self::ZONE => 'Switchyard', self::SUBZONE => 'Tollbooth']);
                 }
             }
             $collection->addCollection($routes);

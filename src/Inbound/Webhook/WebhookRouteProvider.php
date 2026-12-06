@@ -30,7 +30,7 @@ final readonly class WebhookRouteProvider implements RouteProviderInterface
         foreach ($this->paths as $source => $path) {
             $routes->add('tollbooth_inbound_webhook_'.$source, new Route(
                 '/'.ltrim($path, '/'),
-                ['_controller' => WebhookController::class, '_tollbooth_source' => $source],
+                ['_controller' => WebhookController::class, '_tollbooth_source' => $source, '_zone' => 'API', '_subzone' => 'Webhooks'],
                 methods: ['POST', 'PUT'],
             ));
         }
