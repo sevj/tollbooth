@@ -25,6 +25,13 @@ interface ConsumerActivityInterface
     public function lastCallTimes(string $group, int $since, bool $failed = false): array;
 
     /**
+     * @param list<string> $consumers
+     *
+     * @return array<string, array<string, int>> by consumer, its calls to each endpoint in [$from, $to)
+     */
+    public function callsByEndpoint(array $consumers, int $from, int $to, ?string $group = null): array;
+
+    /**
      * @return array<string, int> the most calls each consumer made in a single minute of [$from, $to)
      */
     public function minutePeaks(int $from, int $to): array;

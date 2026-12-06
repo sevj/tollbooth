@@ -20,6 +20,8 @@ of `README.md` for the definition of the public API.
   asked the same thing again within one request. The counts, the held and waiting receptions and the poll states are
   now read for every source at once, each answer is kept for the request, and when each consumer last called is read
   for a whole group at once.
+- The consumers page reads the top consumers' calls by endpoint in one query for its flow, instead of two per
+  consumer.
 
 ## [1.8.1] - 2026-12-05
 

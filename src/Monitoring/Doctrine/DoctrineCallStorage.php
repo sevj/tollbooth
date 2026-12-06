@@ -227,6 +227,21 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         return $times;
     }
 
+    public function callsByEndpoint(array $consumers, int $from, int $to, ?string $group = null): array
+    {
+        $calls = [];
+        foreach (array_chunk($consumers, 500) as $chunk) {
+            $filter = new CallQuery(group: $group);
+            foreach ($this->stats(['consumer_id', 'endpoint'], $from, $to, $filter, null, $chunk) as $row) {
+                $consumer = (string) self::scalar($row['consumer_id']);
+                $endpoint = (string) self::scalar($row['endpoint']);
+                $calls[$consumer][$endpoint] = ($calls[$consumer][$endpoint] ?? 0) + (int) self::scalar($row['calls']);
+            }
+        }
+
+        return $calls;
+    }
+
     public function minutePeaks(int $from, int $to): array
     {
         $from = intdiv($from, 60) * 60;
@@ -401,11 +416,12 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
     }
 
     /**
-     * @param list<string> $groupBy
+     * @param list<string>      $groupBy
+     * @param list<string>|null $consumers only the calls of these consumers
      *
      * @return list<array<string, mixed>>
      */
-    private function stats(array $groupBy, int $from, int $to, ?CallQuery $filter, ?string $label = null): array
+    private function stats(array $groupBy, int $from, int $to, ?CallQuery $filter, ?string $label = null, ?array $consumers = null): array
     {
         $from = intdiv($from, 60) * 60;
         $rolledUntil = max($from, min($to, $this->rolledUntil() ?? $from));
@@ -425,6 +441,9 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
                 $builder->addSelect($label.' AS label');
             }
             $this->filter($builder, $filter);
+            if (null !== $consumers) {
+                $builder->andWhere('consumer_id IN (:consumers)')->setParameter('consumers', $consumers, ArrayParameterType::STRING);
+            }
             $rows = $builder->executeQuery()->fetchAllAssociative();
         }
 
@@ -436,6 +455,9 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
             $raw->addSelect($label.' AS label');
         }
         $this->filter($raw, $filter);
+        if (null !== $consumers) {
+            $raw->andWhere('consumer_id IN (:consumers)')->setParameter('consumers', $consumers, ArrayParameterType::STRING);
+        }
 
         return [...$rows, ...$raw->executeQuery()->fetchAllAssociative()];
     }
