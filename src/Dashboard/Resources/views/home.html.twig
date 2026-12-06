@@ -1,39 +1,70 @@
 {% extends '@TollboothDashboard/layout.html.twig' %}
 {% trans_default_domain 'tollbooth' %}
 
-{# Tollbooth's entry point: one sentence on how Tollbooth is doing. It only links: nothing is done from here. #}
+{# Tollbooth's day: the verdict, the calls and receptions hour by hour, what needs someone and what just came in. It
+   only links: nothing is done from here, and the figures live on the screens of the APIs and the inbound sources. #}
 {% block title %}{{ 'dashboard.home.title'|trans }}{% endblock %}
 
 {% block crumbs %}<span class="here">{{ 'dashboard.home.crumb'|trans }}</span>{% endblock %}
 
-{% macro time(at) %}{{ at|date(at|date('Y-m-d') == 'now'|date('Y-m-d') ? 'H:i' : 'Y-m-d H:i') }}{% endmacro %}
+{% macro time(at) %}{{ at|date(at|date('Y-m-d') == 'now'|date('Y-m-d') ? 'H:i' : 'd/m H:i') }}{% endmacro %}
 
 {% block body %}
 {% import _self as home %}
-<div class="tb-hello-live">{{ sy_live('standard', {key: 'tollbooth-home'}) }}</div>
-
-<div data-refresh-region="home" class="tb-hello {{ status.state }}">
-{{ sy_mark('tollbooth', 56) }}
-
+{% set pulse = status.pulse %}
+{% set scope = status.scope %}
+{% set today %}{% if scope == 'sources' %}{{ 'dashboard.home.today.receptions'|trans({'%count%': status.receptions, '%receptions%': status.receptions|sy_number}) }}{% else %}{{ 'dashboard.home.today.calls'|trans({'%count%': status.calls, '%calls%': status.calls|sy_number}) }}{{ (scope == 'both' ? 'dashboard.home.today.and_receptions' : 'dashboard.home.today.end')|trans({'%count%': status.receptions, '%receptions%': status.receptions|sy_number}) }}{% endif %}{% endset %}
+<div class="sy-day">
+<header class="sy-verdict">
+<div data-refresh-region="home-verdict">
 {% if status.state == 'failing' %}
-<h1>{{ 'dashboard.home.failing.title'|trans({'%count%': status.problems|length}) }}</h1>
-<p class="tb-hello-text">{{ 'dashboard.home.failing.since'|trans({'%time%': home.time(status.failingSince)}) }}</p>
-<ul class="tb-hello-list">
-{% for problem in status.problems %}
-<li><a href="{{ problem.url }}"><strong>{{ problem.label }}</strong>{% if problem.detail %}<span class="what">{{ problem.detail }}</span>{% endif %}<span class="at">{{ home.time(problem.at) }}</span></a></li>
-{% endfor %}
-</ul>
-<p><a class="sy-btn pri" href="{{ status.screen }}">{{ 'dashboard.home.failing.see'|trans }} →</a></p>
-
+<h1 class="bad">{{ 'dashboard.home.failing.title'|trans({'%count%': status.problems|length}) }}</h1>
+<p>{{ 'dashboard.home.failing.since'|trans({'%time%': status.failingSince|date(status.failingSince|date('Y-m-d') == 'now'|date('Y-m-d') ? 'H:i' : 'Y-m-d H:i')}) }} {{ today }}</p>
 {% elseif status.state == 'empty' %}
 <h1>{{ 'dashboard.home.empty.title'|trans }}</h1>
-<p class="tb-hello-text">{{ 'dashboard.home.empty.text'|trans }}</p>
-
+<p>{{ 'dashboard.home.empty.text'|trans }}</p>
 {% else %}
-{% set last = status.last %}
 <h1>{{ 'dashboard.home.calm.title'|trans }}</h1>
-<p class="tb-hello-text">{{ ('dashboard.home.calm.' ~ status.scope)|trans }}
-{% if last %}{{ ('dashboard.home.calm.last_' ~ last.kind)|trans }} <a href="{{ last.url }}">{{ last.label }}</a> {{ 'dashboard.home.calm.at'|trans({'%time%': home.time(last.at)}) }}{% else %}{{ 'dashboard.home.calm.nothing_yet'|trans }}{% endif %}</p>
+<p>{{ ('dashboard.home.calm.' ~ scope)|trans }} {{ today }}</p>
 {% endif %}
+</div>
+{{ sy_live('standard', {key: 'tollbooth-home'}) }}
+</header>
+
+<section class="sy-panel" data-refresh-region="home-day">
+<div class="sy-ph"><h2>{{ 'dashboard.home.day.title'|trans }} <small>{{ ('dashboard.home.day.sub.' ~ scope)|trans }}</small></h2>{% if pulse.peak %}<span class="sub">{{ 'dashboard.home.day.peak'|trans({'%count%': pulse.peak.count|sy_number, '%time%': '%02d:00'|format(pulse.peak.hour)}) }}</span>{% endif %}</div>
+{{ sy_pulse(pulse, {label: ('dashboard.home.day.label.' ~ scope)|trans({'%count%': pulse.total, '%failed%': pulse.failures})}) }}
+</section>
+
+<div class="sy-split even" data-refresh-region="home-lists">
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'dashboard.home.todo.title'|trans }}{% if status.problems|length > 0 %} <small>{{ status.problems|length }}</small>{% endif %}</h2></div>
+{% if status.problems is empty %}
+<p class="sy-empty">{{ 'dashboard.home.todo.none'|trans }}{% if status.harmlessFailures > 0 %} {{ 'dashboard.home.todo.harmless'|trans({'%count%': status.harmlessFailures}) }}{% endif %}</p>
+{% else %}
+<div class="sy-feed big">
+{% for problem in status.shownProblems %}
+<a class="sy-feed-row" href="{{ problem.url }}"><span class="sy-dot bad" aria-hidden="true"></span><span><b>{{ problem.label }}</b>{% if problem.detail %}<span class="what" title="{{ problem.detail }}">{{ problem.detail }}</span>{% endif %}</span><time datetime="{{ problem.at|date('c') }}">{{ home.time(problem.at) }}</time></a>
+{% endfor %}
+</div>
+<a class="sy-feed-more" href="{{ status.screen }}">{{ 'dashboard.home.todo.more'|trans({'%count%': status.problems|length}) }} →</a>
+{% endif %}
+</section>
+
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'dashboard.home.now.title'|trans }}</h2></div>
+{% if status.rows is empty %}
+<p class="sy-empty">{{ ('dashboard.home.now.none.' ~ scope)|trans }}</p>
+{% else %}
+<div class="sy-feed big">
+{% for row in status.rows %}
+<a class="sy-feed-row" href="{{ row.url }}"><span class="sy-dot {{ row.tone }}" aria-hidden="true"></span><span><b>{{ row.name }}</b><span class="what">{{ row.what }}</span></span><time datetime="{{ row.at|date('c') }}">{{ home.time(row.at) }}</time></a>
+{% endfor %}
+</div>
+{% endif %}
+{% for link in status.links %}<a class="sy-feed-more" href="{{ link.url }}">{{ ('dashboard.home.now.' ~ link.kind)|trans }} →</a>
+{% endfor %}
+</section>
+</div>
 </div>
 {% endblock %}

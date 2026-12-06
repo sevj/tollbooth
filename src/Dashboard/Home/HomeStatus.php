@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tollbooth\Dashboard\Home;
 
 use Psr\Clock\ClockInterface;
+use Switchyard\Ui\Chart\DayPulse;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Tollbooth\Core\Health\HealthStatus;
@@ -13,14 +14,20 @@ use Tollbooth\Dashboard\DashboardRouteProvider as Routes;
 use Tollbooth\Dashboard\GroupCatalog;
 use Tollbooth\Dashboard\Inbound\InboundBoard;
 use Tollbooth\Dashboard\Map\Thresholds;
+use Tollbooth\Dashboard\Traffic\TrafficPanel;
+use Tollbooth\Inbound\Reception;
+use Tollbooth\Inbound\ReceptionQuery;
+use Tollbooth\Inbound\ReceptionState;
+use Tollbooth\Inbound\ReceptionStoreInterface;
 use Tollbooth\Monitoring\CallQuery;
 use Tollbooth\Monitoring\CallReaderInterface;
 use Tollbooth\Monitoring\CallRecord;
 use Tollbooth\Monitoring\Stats;
 
 /**
- * Reads what Tollbooth's home page says: the endpoints failing today on the server side and the inbound sources
- * in trouble; else the last call or reception that came in.
+ * Reads Tollbooth's day for its home page: the endpoints failing today on the server side and the inbound sources
+ * in trouble; the API calls of the day from the minutes already folded, and the receptions grouped by hour; the
+ * last calls and receptions that came in.
  *
  * An inbound source is in trouble when one of its findings is critical, or when receptions failed or went to
  * quarantine and wait to be replayed. A key about to expire or a breaking change is not a failure: their screens
@@ -32,6 +39,9 @@ final readonly class HomeStatus
 {
     private const int DETAIL_WIDTH = 120;
 
+    /** How far back "Right now" looks for receptions, so a quiet morning still shows yesterday's. */
+    private const string RECENT_WINDOW = '-7 days';
+
     public function __construct(
         private GroupCatalog $groups,
         private Thresholds $thresholds,
@@ -40,6 +50,7 @@ final readonly class HomeStatus
         private ?CallReaderInterface $calls = null,
         private ?InboundBoard $inbound = null,
         private ?ClockInterface $clock = null,
+        private ?ReceptionStoreInterface $receptions = null,
     ) {
     }
 
@@ -47,11 +58,62 @@ final readonly class HomeStatus
     {
         $now = $this->clock?->now() ?? new \DateTimeImmutable();
         $rows = $this->inbound?->rows() ?? [];
+        $since = DayPulse::startOfDay($now);
 
-        $problems = [...$this->failingEndpoints($now), ...$this->troubledSources($rows, $now)];
-        $latest = [] === $problems ? array_values(array_filter([$this->lastCall(), $this->lastReception($rows)])) : [];
+        $calls = $this->callsPerHour($since, $now);
+        $receptions = $this->receptions?->perHour($since) ?? [];
+        $hours = $calls;
+        foreach ($receptions as $hour => [$count, $failed]) {
+            $hours[$hour] = [($hours[$hour][0] ?? 0) + $count, ($hours[$hour][1] ?? 0) + $failed];
+        }
 
-        return HomeStatusView::of($problems, $latest, [] !== $this->groups->names(), [] !== $rows);
+        return HomeStatusView::of(
+            [...$this->failingEndpoints($now), ...$this->troubledSources($rows, $now)],
+            DayPulse::fromUtcHours($now, $hours),
+            DayPulse::fromUtcHours($now, $calls)->total(),
+            DayPulse::fromUtcHours($now, $receptions)->total(),
+            [] !== $this->groups->names(),
+            [] !== $rows,
+            [...$this->latestCalls(), ...$this->latestReceptions($now)],
+            $this->links(),
+        );
+    }
+
+    /**
+     * The screens that list every call and every reception. The calls are listed per API: with more than one, the
+     * list of the APIs leads to them.
+     *
+     * @return list<array{kind: string, url: string}>
+     */
+    private function links(): array
+    {
+        $links = [];
+        $groups = $this->groups->names();
+        if (null !== $this->calls && [] !== $groups) {
+            $links[] = ['kind' => 'calls', 'url' => 1 === \count($groups) ? $this->urls->generate(Routes::REQUESTS, ['group' => $groups[0]]) : $this->urls->generate(Routes::APIS)];
+        }
+        if (null !== $this->receptions && null !== $this->inbound && [] !== $this->inbound->names()) {
+            $links[] = ['kind' => 'receptions', 'url' => $this->urls->generate(Routes::INBOUND_RECEPTIONS)];
+        }
+
+        return $links;
+    }
+
+    /**
+     * The API calls of the day by hour in UTC, the server errors as failures: read minute by minute from the
+     * folded minutes, then the calls not yet folded.
+     *
+     * @return array<string, array{0: int, 1: int}>
+     */
+    private function callsPerHour(\DateTimeImmutable $since, \DateTimeImmutable $now): array
+    {
+        $hours = [];
+        foreach ($this->calls?->series($since->getTimestamp(), $now->getTimestamp() + 60) ?? [] as $minute => $stats) {
+            $hour = gmdate('Y-m-d H', $minute);
+            $hours[$hour] = [($hours[$hour][0] ?? 0) + $stats->calls, ($hours[$hour][1] ?? 0) + $stats->serverErrors];
+        }
+
+        return $hours;
     }
 
     /**
@@ -135,52 +197,48 @@ final readonly class HomeStatus
     }
 
     /**
-     * The last call any API received.
+     * The last calls any API received, in one query: a call names no group, so the webhooks' calls stay out.
+     *
+     * @return list<HomeRowView>
      */
-    private function lastCall(): ?HomeLastView
+    private function latestCalls(): array
     {
-        if (null === $this->calls) {
-            return null;
-        }
-
-        $last = null;
-        foreach ($this->groups->names() as $group) {
-            $call = $this->calls->recent(new CallQuery(group: $group, limit: 1))[0] ?? null;
-            if (null !== $call && (null === $last || $call->occurredAt > $last->occurredAt)) {
-                $last = $call;
-            }
-        }
-
-        return null === $last ? null : new HomeLastView(
-            HomeLastView::CALL,
-            $last->method.' '.$last->path,
-            self::at($last),
-            $this->urls->generate(Routes::REQUESTS, ['group' => $last->group, 'call' => $last->id]),
-        );
+        return array_map(fn (CallRecord $call): HomeRowView => new HomeRowView(
+            $call->method.' '.$call->path,
+            $call->status.' · '.round($call->duration).' ms · '.$call->consumerName,
+            self::at($call),
+            $this->urls->generate(Routes::REQUESTS, ['group' => $call->group, 'call' => $call->id]),
+            TrafficPanel::tone($call->status),
+        ), $this->calls?->recent(new CallQuery(limit: HomeStatusView::LINES)) ?? []);
     }
 
     /**
-     * The last reception of any inbound source.
+     * The last receptions of every source, in one query.
      *
-     * @param list<array{source: \Tollbooth\Inbound\Source, last: ?\DateTimeImmutable}> $rows
+     * @return list<HomeRowView>
      */
-    private function lastReception(array $rows): ?HomeLastView
+    private function latestReceptions(\DateTimeImmutable $now): array
     {
-        $source = null;
-        $at = null;
-        foreach ($rows as $row) {
-            if (null !== $row['last'] && (null === $at || $row['last'] > $at)) {
-                $source = $row['source']->name;
-                $at = $row['last'];
-            }
-        }
+        return array_map(fn (Reception $reception): HomeRowView => new HomeRowView(
+            $reception->source,
+            $this->translator->trans('dashboard.inbound.state.'.$reception->state->value, [], 'tollbooth').' · '.$this->translator->trans('dashboard.inbound.channel.'.$reception->channel->value, [], 'tollbooth'),
+            $reception->receivedAt->setTimezone($now->getTimezone()),
+            $this->urls->generate(Routes::INBOUND_RECEPTION, ['id' => $reception->id]),
+            self::tone($reception->state),
+        ), $this->receptions?->find(new ReceptionQuery(since: $now->modify(self::RECENT_WINDOW), limit: HomeStatusView::LINES)) ?? []);
+    }
 
-        return null === $source ? null : new HomeLastView(
-            HomeLastView::RECEPTION,
-            $source,
-            $at,
-            $this->urls->generate(Routes::INBOUND_SOURCE, ['source' => $source]),
-        );
+    /** The tones of the inbound screens' state badges. */
+    private static function tone(ReceptionState $state): string
+    {
+        return match ($state) {
+            ReceptionState::Handled => 'ok',
+            ReceptionState::Received, ReceptionState::Claimed => 'running',
+            ReceptionState::Held => 'waiting',
+            ReceptionState::Quarantined => 'warning',
+            ReceptionState::Failed, ReceptionState::Rejected => 'bad',
+            ReceptionState::Duplicate => 'off',
+        };
     }
 
     /** When a call came in: the record keeps milliseconds. */

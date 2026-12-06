@@ -21,6 +21,16 @@ of `README.md` for the definition of the public API.
   longer compare their tables with their definition: that check already does it for every product, in one read of the
   database, and says which product is behind. They still read their tables, and still warn of an outdated table when
   Tollbooth runs without the kit's check. On the demo, this removes two schema reads every five minutes.
+- Tollbooth's home page tells the day, in the form every Switchyard product now shares: the verdict with the day's
+  API calls and receptions, the calls and receptions hour by hour since midnight with the failures in red (server
+  errors for the APIs, failed or quarantined receptions; switchyard-ui's `sy_pulse()`), the endpoints failing and the
+  inbound sources in trouble to handle (five, then a link to their screen; when there are none, whether the day's
+  failures stay under the alert threshold or were replayed) and, under "Right now", the latest calls and receptions
+  that came in. The calls of the day are read from the minutes already folded, the receptions grouped by hour in
+  one query, and the latest calls and receptions in one query each: the last call is no longer read once per API.
+
+### Upgrade notes
+- The home page needs switchyard-ui 1.8 (`sy_pulse()`, `Switchyard\Ui\Chart\DayPulse`).
 
 ### Fixed
 - The suite's pages that read the health of the inbound sources and the activity of the links (the general page,
