@@ -462,8 +462,35 @@ final readonly class DoctrineReceptionStore implements ReceptionStoreInterface, 
 
     public function lastReceivedAt(string $source): ?\DateTimeImmutable
     {
-        // One source at a time, on its index; kept for the request, which asks more than once.
-        return $this->readings->get('last@'.$source, fn (): ?\DateTimeImmutable => $this->readLastReceivedAt($source));
+        if (!\in_array($source, $this->sources, true)) {
+            // One source at a time, on its index; kept for the request, which asks more than once.
+            return $this->readings->get('last@'.$source, fn (): ?\DateTimeImmutable => $this->readLastReceivedAt($source));
+        }
+
+        // The shell's health asks for every configured source in turn: one query reads them all, each through its
+        // own subquery so that it stays on the index by source (a GROUP BY would read every reception).
+        return $this->readings->get('last', $this->readLastOfEach(...))[$source] ?? null;
+    }
+
+    /**
+     * @return array<string, \DateTimeImmutable> by source, the sources that never received anything left out
+     */
+    private function readLastOfEach(): array
+    {
+        $one = \sprintf('SELECT MIN(source) AS source, MAX(received_at) AS last_at FROM %s WHERE source = ? AND state <> ?', $this->receptions);
+        $parameters = [];
+        foreach ($this->sources as $source) {
+            $parameters[] = $source;
+            $parameters[] = ReceptionState::Rejected->value;
+        }
+        $last = [];
+        foreach ($this->connection->fetchAllAssociative(implode(' UNION ALL ', array_fill(0, \count($this->sources), $one)), $parameters) as $row) {
+            if (null !== $row['source'] && null !== $row['last_at']) {
+                $last[self::str($row['source'])] = self::time($row['last_at']);
+            }
+        }
+
+        return $last;
     }
 
     private function readLastReceivedAt(string $source): ?\DateTimeImmutable

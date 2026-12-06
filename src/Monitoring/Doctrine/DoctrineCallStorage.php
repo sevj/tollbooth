@@ -221,8 +221,11 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         return $calls;
     }
 
-    public function lastCallTimes(string $group, int $since, bool $failed = false): array
+    public function lastCallTimes(string $group, int $since, bool $failed = false, ?array $consumers = null): array
     {
+        if ([] === $consumers) {
+            return [];
+        }
         $builder = $this->connection->createQueryBuilder()
             ->select('consumer_id', 'MAX(occurred_at) AS last_at')
             ->from($this->calls)
@@ -233,6 +236,9 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         if ($failed) {
             $builder->andWhere('status >= 500 AND status < 600');
         }
+        if (null !== $consumers) {
+            $builder->andWhere('consumer_id IN (:consumers)')->setParameter('consumers', $consumers, ArrayParameterType::STRING);
+        }
 
         $times = [];
         foreach ($builder->executeQuery()->fetchAllAssociative() as $row) {
@@ -240,6 +246,20 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         }
 
         return $times;
+    }
+
+    public function consumerTotals(array $consumers, int $from, int $to, string $group): array
+    {
+        $totals = [];
+        foreach (array_chunk($consumers, 500) as $chunk) {
+            foreach ($this->stats(['consumer_id'], $from, $to, new CallQuery(group: $group), 'MAX(consumer_name)', $chunk) as $row) {
+                $id = (string) self::scalar($row['consumer_id']);
+                $stats = $this->toStats($id, (string) (self::scalar($row['label'] ?? null) ?? $id), $row);
+                $totals[$id] = isset($totals[$id]) ? $totals[$id]->merge($stats) : $stats;
+            }
+        }
+
+        return array_values($totals);
     }
 
     public function callsByEndpoint(array $consumers, int $from, int $to, ?string $group = null): array
