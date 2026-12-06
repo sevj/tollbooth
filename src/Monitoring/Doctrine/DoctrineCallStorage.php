@@ -161,37 +161,75 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         ];
     }
 
+    public function consumerCount(int $from, int $to, ?CallQuery $filter = null): int
+    {
+        // Same period as totals(): from the start of its minute, rolled minutes then raw calls.
+        $from = intdiv($from, 60) * 60;
+        $rolledUntil = max($from, min($to, $this->rolledUntil() ?? $from));
+        $parts = [];
+        $parameters = [];
+        $types = [];
+        foreach ([[$this->minutes, $from, $rolledUntil], [$this->calls, $rolledUntil, $to]] as $i => [$table, $start, $end]) {
+            if ($end <= $start) {
+                continue;
+            }
+            $builder = $this->connection->createQueryBuilder()
+                ->select('DISTINCT consumer_id')
+                ->from($table)
+                ->where(\sprintf('minute >= :from%1$d AND minute < :until%1$d', $i))
+                ->setParameter('from'.$i, $start, ParameterType::INTEGER)
+                ->setParameter('until'.$i, $end, ParameterType::INTEGER);
+            $this->filter($builder, $filter);
+            $parts[] = $builder->getSQL();
+            $parameters += $builder->getParameters();
+            $types += $builder->getParameterTypes();
+        }
+        if ([] === $parts) {
+            return 0;
+        }
+
+        return (int) self::scalar($this->connection->fetchOne('SELECT COUNT(*) FROM ('.implode(' UNION ', $parts).') seen', $parameters, $types));
+    }
+
     public function activeConsumers(int $from, int $to, int $buckets, ?CallQuery $filter = null): array
     {
         $buckets = max(1, $buckets);
         $size = max(1, intdiv($to - $from, $buckets));
         $rolledUntil = max($from, min($to, $this->rolledUntil() ?? $from));
-        $seen = [];
-        foreach ([[$this->minutes, $from, $rolledUntil], [$this->calls, $rolledUntil, $to]] as [$table, $start, $end]) {
+        // The database counts the consumers of each bucket: a day of a busy API is thousands of (bucket, consumer)
+        // pairs. The bucket is computed without FLOOR, which SQLite lacks, and without "/" rounding on MySQL.
+        // The remainder of the period joins the last bucket.
+        $bucket = 'CASE WHEN minute - :origin >= :lastStart THEN :last ELSE (minute - :origin - (minute - :origin) % :size) / :size END';
+        $parts = [];
+        $parameters = ['origin' => $from, 'size' => $size, 'lastStart' => ($buckets - 1) * $size, 'last' => $buckets - 1];
+        $types = ['origin' => ParameterType::INTEGER, 'size' => ParameterType::INTEGER, 'lastStart' => ParameterType::INTEGER, 'last' => ParameterType::INTEGER];
+        foreach ([[$this->minutes, $from, $rolledUntil], [$this->calls, $rolledUntil, $to]] as $i => [$table, $start, $end]) {
             if ($end <= $start) {
                 continue;
             }
             $builder = $this->connection->createQueryBuilder()
-                ->select('DISTINCT (minute - :origin) / :size AS bucket', 'consumer_id')
+                ->select('DISTINCT '.$bucket.' AS bucket', 'consumer_id')
                 ->from($table)
-                ->where('minute >= :from AND minute < :until')
-                ->setParameter('origin', $from, ParameterType::INTEGER)
-                ->setParameter('size', $size, ParameterType::INTEGER)
-                ->setParameter('from', $start, ParameterType::INTEGER)
-                ->setParameter('until', $end, ParameterType::INTEGER);
+                ->where(\sprintf('minute >= :from%1$d AND minute < :until%1$d', $i))
+                ->setParameter('from'.$i, $start, ParameterType::INTEGER)
+                ->setParameter('until'.$i, $end, ParameterType::INTEGER);
             $this->filter($builder, $filter);
-            foreach ($builder->executeQuery()->fetchAllAssociative() as $row) {
-                $bucket = min($buckets - 1, max(0, (int) self::scalar($row['bucket'] ?? 0)));
-                $seen[$bucket][(string) self::scalar($row['consumer_id'] ?? '')] = true;
-            }
+            $parts[] = $builder->getSQL();
+            $parameters += $builder->getParameters();
+            $types += $builder->getParameterTypes();
         }
 
-        $counts = [];
-        for ($bucket = 0; $bucket < $buckets; ++$bucket) {
-            $counts[] = \count($seen[$bucket] ?? []);
+        $counts = array_fill(0, $buckets, 0);
+        if ([] === $parts) {
+            return $counts;
+        }
+        // UNION, not UNION ALL: a consumer seen in both tables within one bucket counts once.
+        foreach ($this->connection->fetchAllAssociative('SELECT bucket, COUNT(*) AS consumers FROM ('.implode(' UNION ', $parts).') seen GROUP BY bucket', $parameters, $types) as $row) {
+            $index = min($buckets - 1, max(0, (int) self::scalar($row['bucket'] ?? 0)));
+            $counts[$index] += (int) self::scalar($row['consumers'] ?? 0);
         }
 
-        return $counts;
+        return array_values($counts);
     }
 
     public function lastCalls(array $consumers): array

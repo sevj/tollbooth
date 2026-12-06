@@ -44,6 +44,15 @@ final readonly class TrafficReader
         return $this->calls->totals($window->from, $window->to, 'consumer', new CallQuery(endpoint: $endpoint, group: $group));
     }
 
+    public function consumerCount(Window $window, string $group): int
+    {
+        if ($this->calls instanceof ActiveConsumersInterface) {
+            return $this->calls->consumerCount($window->from, $window->to, new CallQuery(group: $group));
+        }
+
+        return \count($this->byConsumer($window, $group));
+    }
+
     /**
      * @return list<int>
      */
