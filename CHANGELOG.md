@@ -18,6 +18,12 @@ of `README.md` for the definition of the public API.
 
 ### Fixed
 - The stored API keys are listed once per request, not once for the consumers' names and again for the dashboard.
+
+### Changed
+- With switchyard-kit's "Database tables" check registered, the health checks of the stored API keys and plans no
+  longer compare their tables with their definition: that check already does it for every product, in one read of the
+  database, and says which product is behind. They still read their tables, and still warn of an outdated table when
+  Tollbooth runs without the kit's check. On the demo, this removes two schema reads every five minutes.
 - The suite's pages that read the health of the inbound sources and the activity of the links (the general page,
   a partner, a Flagman rule, the yard plan) asked the database about each source and each API consumer in turn, and
   asked the same thing again within one request. The counts, the held and waiting receptions and the poll states are

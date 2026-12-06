@@ -54,6 +54,7 @@ use Tollbooth\Changes\SnapshotStore;
 use Tollbooth\Core\Attribute\Endpoint;
 use Tollbooth\Core\DependencyInjection\ApplicationNormalizersPass;
 use Tollbooth\Core\DependencyInjection\EndpointPass;
+use Tollbooth\Core\DependencyInjection\SuiteTablesCheckPass;
 use Tollbooth\Core\Health\FindingProviderInterface;
 use Tollbooth\Core\Health\HealthCheckInterface;
 use Tollbooth\Core\Health\MetadataCheck;
@@ -723,6 +724,7 @@ final class TollboothBundle extends AbstractBundle
         $container->addCompilerPass(new WebhookPass());
         $container->addCompilerPass(new ApplicationNormalizersPass(array_map(self::serializerName(...), NameCase::cases())), PassConfig::TYPE_BEFORE_OPTIMIZATION, 1);
         $container->addCompilerPass(new ManageableKeyProviderPass());
+        $container->addCompilerPass(new SuiteTablesCheckPass());
     }
 
     /**
@@ -851,13 +853,15 @@ final class TollboothBundle extends AbstractBundle
         if ($config['rate_limit']['enabled'] && $config['rate_limit']['doctrine_plans']['enabled']) {
             $services->set(PlanStoreCheck::class)
                 ->args([service(DoctrinePlanStore::class), [] !== $config['rate_limit']['plans'], service('cache.app')->nullOnInvalid()])
-                ->tag(self::INTERNAL_CHECK, ['priority' => 75]);
+                ->tag(self::INTERNAL_CHECK, ['priority' => 75])
+                ->tag(SuiteTablesCheckPass::TAG);
         }
 
         if ($config['auth']['doctrine_keys']['enabled']) {
             $services->set(ApiKeyStoreCheck::class)
                 ->args([service(DoctrineApiKeyStore::class), service('cache.app')->nullOnInvalid()])
-                ->tag(self::INTERNAL_CHECK, ['priority' => 55]);
+                ->tag(self::INTERNAL_CHECK, ['priority' => 55])
+                ->tag(SuiteTablesCheckPass::TAG);
         }
 
         if ($config['monitoring']['enabled']) {

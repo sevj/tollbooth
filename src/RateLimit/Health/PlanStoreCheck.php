@@ -19,6 +19,7 @@ final readonly class PlanStoreCheck implements HealthCheckInterface
         private DoctrinePlanStore $store,
         private bool $declared = false,
         private ?CacheInterface $cache = null,
+        private bool $suiteChecksTables = false,
     ) {
     }
 
@@ -35,7 +36,7 @@ final readonly class PlanStoreCheck implements HealthCheckInterface
             return CheckResult::critical('The table of rate limit plans cannot be read: only the plans declared in the configuration apply. Run tollbooth:plan:setup, or check the connection.', 'plan_storage.unreadable');
         }
 
-        if (SchemaDrift::pending($this->name(), $this->store->setupSql(...), $this->cache)) {
+        if (!$this->suiteChecksTables && SchemaDrift::pending($this->name(), $this->store->setupSql(...), $this->cache)) {
             return CheckResult::warning('The table of rate limit plans is out of date. Run tollbooth:plan:setup.', 'plan_storage.outdated');
         }
 
