@@ -15,6 +15,7 @@ use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\ProductHealthDetailsProviderInterface;
 use Switchyard\Kit\Link\LinkOriginProviderInterface;
+use Switchyard\Kit\Mcp\AgentToolInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Switchyard\Ui\Form\FormGuard;
@@ -137,6 +138,9 @@ use Tollbooth\Inbound\InboundServices;
 use Tollbooth\Inbound\ReceptionStoreInterface;
 use Tollbooth\Inbound\SourceRegistry;
 use Tollbooth\Inbound\WebhookPass;
+use Tollbooth\Mcp\ListEndpointsTool;
+use Tollbooth\Mcp\ListReceptionsTool;
+use Tollbooth\Mcp\ListRequestsTool;
 use Tollbooth\Monitoring\AutoRollup;
 use Tollbooth\Monitoring\CallBreakdownInterface;
 use Tollbooth\Monitoring\CallIdListener;
@@ -1037,6 +1041,22 @@ final class TollboothBundle extends AbstractBundle
         $services->set(TollboothNavigation::class)
             ->args([service(Shell::class), $config['inbound']['enabled'] ? service(InboundBoard::class) : null])
             ->tag('switchyard.navigation');
+        // Agents read the APIs and the receptions through the suite's MCP server (switchyard-kit 1.10): the tools
+        // link to these screens.
+        if (interface_exists(AgentToolInterface::class)) {
+            if ($monitoring) {
+                $services->set(ListEndpointsTool::class)
+                    ->args([service(GroupCatalog::class), service(CallReaderInterface::class), service('router'), service('clock')])
+                    ->tag('switchyard.agent_tool');
+                $services->set(ListRequestsTool::class)->args([service(CallReaderInterface::class), service('router')])->tag('switchyard.agent_tool');
+            }
+            if ($config['inbound']['enabled']) {
+                $services->set(ListReceptionsTool::class)
+                    ->args([service(ReceptionStoreInterface::class), service(SourceRegistry::class), service('router')])
+                    ->tag('switchyard.agent_tool');
+            }
+        }
+
         if ($config['health']['enabled'] && interface_exists(HealthCheckProviderInterface::class)) {
             $services->set(TollboothHealthProvider::class)
                 ->args([service(HealthRunner::class), service('router'), service('translator')])
