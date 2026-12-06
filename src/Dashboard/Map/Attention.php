@@ -19,7 +19,7 @@ final readonly class Attention
     /**
      * @param self::*                                $kind
      * @param array<string, string|int|float>        $parameters
-     * @param list<array{id: string, label: string}> $consumers
+     * @param list<array{id: string, label: string}> $consumers  the first consumers concerned, the ones the page names
      */
     public function __construct(
         public string $kind,
@@ -28,6 +28,15 @@ final readonly class Attention
         public string $message,
         public array $parameters = [],
         public array $consumers = [],
+        public ?int $consumerCount = null,
     ) {
+    }
+
+    /**
+     * All the consumers concerned: $consumers holds only the first few, the ones the page names.
+     */
+    public function consumerCount(): int
+    {
+        return $this->consumerCount ?? \count($this->consumers);
     }
 }

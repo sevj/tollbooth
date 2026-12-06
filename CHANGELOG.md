@@ -40,6 +40,8 @@ of `README.md` for the definition of the public API.
   for a whole group at once.
 - The consumers page reads the top consumers' calls by endpoint in one query for its flow, instead of two per
   consumer.
+- The attention panel of an API map reads the two consumers it names and the number of the others, instead of every
+  consumer of the endpoint it flags.
 - The keys listed on an API map read the traffic of those keys only, not of every consumer of the API.
 - The API map counts its consumers, over the period and the one before, in the database instead of reading the
   totals of each of them.

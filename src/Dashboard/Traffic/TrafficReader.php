@@ -8,6 +8,7 @@ use Tollbooth\Monitoring\ActiveConsumersInterface;
 use Tollbooth\Monitoring\CallQuery;
 use Tollbooth\Monitoring\CallReaderInterface;
 use Tollbooth\Monitoring\CallRecord;
+use Tollbooth\Monitoring\ConsumerActivityInterface;
 use Tollbooth\Monitoring\LatencyHistogram;
 use Tollbooth\Monitoring\Stats;
 
@@ -42,6 +43,25 @@ final readonly class TrafficReader
     public function byConsumer(Window $window, string $group, ?string $endpoint = null): array
     {
         return $this->calls->totals($window->from, $window->to, 'consumer', new CallQuery(endpoint: $endpoint, group: $group));
+    }
+
+    /**
+     * @return array{consumers: list<array{id: string, label: string}>, count: int}
+     */
+    public function topConsumers(Window $window, string $group, string $endpoint, bool $throttledOnly, int $limit): array
+    {
+        if ($this->calls instanceof ConsumerActivityInterface) {
+            return $this->calls->topConsumers($window->from, $window->to, new CallQuery(endpoint: $endpoint, group: $group), $throttledOnly, $limit);
+        }
+
+        $consumers = [];
+        foreach ($this->byConsumer($window, $group, $endpoint) as $consumer) {
+            if (!$throttledOnly || $consumer->throttled > 0) {
+                $consumers[] = ['id' => $consumer->key, 'label' => $consumer->label];
+            }
+        }
+
+        return ['consumers' => \array_slice($consumers, 0, $limit), 'count' => \count($consumers)];
     }
 
     public function consumerCount(Window $window, string $group): int

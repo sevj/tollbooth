@@ -26,6 +26,13 @@ interface ConsumerActivityInterface
     public function lastCallTimes(string $group, int $since, bool $failed = false, ?array $consumers = null): array;
 
     /**
+     * The consumers that called most in [$from, $to), as totals() by consumer orders them, and how many there are in all.
+     *
+     * @return array{consumers: list<array{id: string, label: string}>, count: int}
+     */
+    public function topConsumers(int $from, int $to, CallQuery $filter, bool $throttledOnly, int $limit): array;
+
+    /**
      * What totals() answers by consumer, for these consumers only: a group may have many more than a page shows.
      *
      * @param list<string> $consumers

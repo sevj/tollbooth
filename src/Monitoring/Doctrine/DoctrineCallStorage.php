@@ -286,6 +286,52 @@ final readonly class DoctrineCallStorage implements CallRecorderInterface, CallR
         return $times;
     }
 
+    public function topConsumers(int $from, int $to, CallQuery $filter, bool $throttledOnly, int $limit): array
+    {
+        $from = intdiv($from, 60) * 60;
+        $rolledUntil = max($from, min($to, $this->rolledUntil() ?? $from));
+        $parts = [];
+        $parameters = [];
+        $types = [];
+        foreach ([
+            [$this->minutes, $from, $rolledUntil, 'SUM(calls)', 'SUM(throttled)'],
+            [$this->calls, $rolledUntil, $to, 'COUNT(*)', 'SUM(CASE WHEN status = 429 THEN 1 ELSE 0 END)'],
+        ] as $i => [$table, $start, $end, $calls, $throttled]) {
+            if ($end <= $start) {
+                continue;
+            }
+            $builder = $this->connection->createQueryBuilder()
+                ->select('consumer_id', 'MAX(consumer_name) AS label', $calls.' AS calls', $throttled.' AS throttled')
+                ->from($table)
+                ->where(\sprintf('minute >= :from%1$d AND minute < :until%1$d', $i))
+                ->groupBy('consumer_id')
+                ->setParameter('from'.$i, $start, ParameterType::INTEGER)
+                ->setParameter('until'.$i, $end, ParameterType::INTEGER);
+            $this->filter($builder, $filter);
+            $parts[] = $builder->getSQL();
+            $parameters += $builder->getParameters();
+            $types += $builder->getParameterTypes();
+        }
+        if ([] === $parts) {
+            return ['consumers' => [], 'count' => 0];
+        }
+
+        // The database adds the rolled and raw parts up, counts the consumers and keeps the first few: the page names two.
+        $sql = \sprintf(
+            'SELECT consumer_id, label, COUNT(*) OVER () AS total FROM (SELECT consumer_id, MAX(label) AS label, SUM(calls) AS calls FROM (%s) parts GROUP BY consumer_id%s) consumers ORDER BY calls DESC, consumer_id',
+            implode(' UNION ALL ', $parts),
+            $throttledOnly ? ' HAVING SUM(throttled) > 0' : '',
+        );
+        $rows = $this->connection->fetchAllAssociative($this->connection->getDatabasePlatform()->modifyLimitQuery($sql, max(1, $limit)), $parameters, $types);
+        $consumers = [];
+        foreach ($rows as $row) {
+            $id = (string) self::scalar($row['consumer_id'] ?? '');
+            $consumers[] = ['id' => $id, 'label' => (string) (self::scalar($row['label'] ?? null) ?? $id)];
+        }
+
+        return ['consumers' => $consumers, 'count' => [] === $rows ? 0 : (int) self::scalar($rows[0]['total'] ?? 0)];
+    }
+
     public function consumerTotals(array $consumers, int $from, int $to, string $group): array
     {
         $totals = [];
