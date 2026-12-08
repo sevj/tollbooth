@@ -8,7 +8,9 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
-### Agent tools
+## [1.10.0] - 2026-12-09
+
+### Added
 - With switchyard-kit 1.10, the suite's MCP server offers coding agents three Tollbooth tools, read-only and limited
   to what the dashboard shows: `tollbooth_list_endpoints` (each endpoint's calls, 4xx, 5xx, 429, error rate and p95
   over a window, those with server errors first and those never called last), `tollbooth_list_requests` (the calls,
