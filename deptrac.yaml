@@ -42,8 +42,13 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Tollbooth\\Dashboard\\.*
+    - name: Mcp
+      collectors:
+        - type: classLike
+          value: ^Tollbooth\\Mcp\\.*
   ruleset:
-    Bundle: [Core, Auth, Docs, RateLimit, Monitoring, Health, Changes, Inbound, Dashboard]
+    Bundle: [Core, Auth, Docs, RateLimit, Monitoring, Health, Changes, Inbound, Dashboard, Mcp]
+    Mcp: [Core, Monitoring, Inbound, Dashboard]
     Core: ~
     Auth: [Core]
     Docs: [Core]
