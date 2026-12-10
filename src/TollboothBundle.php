@@ -7,6 +7,7 @@ namespace Tollbooth;
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
 use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
+use Switchyard\Contracts\Digest\DigestSectionProviderInterface;
 use Switchyard\Contracts\Link\CurrentOriginProviderInterface;
 use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
@@ -111,6 +112,7 @@ use Tollbooth\Dashboard\Shell;
 use Tollbooth\Dashboard\Suite\ApiSignals;
 use Tollbooth\Dashboard\Suite\ReferencedObjects;
 use Tollbooth\Dashboard\Suite\TollboothActivityProvider;
+use Tollbooth\Dashboard\Suite\TollboothDigestSections;
 use Tollbooth\Dashboard\Suite\TollboothHealthDetails;
 use Tollbooth\Dashboard\Suite\TollboothHealthProvider;
 use Tollbooth\Dashboard\Suite\TollboothLinkReferences;
@@ -1076,6 +1078,12 @@ final class TollboothBundle extends AbstractBundle
                 ->args([service(GroupCatalog::class), service(CallReaderInterface::class), service('clock')->nullOnInvalid()])
                 ->tag('switchyard.alert_type_provider')
                 ->tag('switchyard.signal_state_provider');
+        }
+        // Tollbooth's section of the suite's digests (Flagman), with switchyard-contracts 1.8. It reads the recorded calls.
+        if ($config['monitoring']['enabled'] && interface_exists(DigestSectionProviderInterface::class)) {
+            $services->set(TollboothDigestSections::class)
+                ->args([service(GroupCatalog::class), service(CallReaderInterface::class), service('translator'), service('router')])
+                ->tag('switchyard.digest_section_provider');
         }
         if (interface_exists(ProductSummaryProviderInterface::class)) {
             $services->set(TollboothSummaryProvider::class)

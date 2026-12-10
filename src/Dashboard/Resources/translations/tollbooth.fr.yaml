@@ -860,6 +860,27 @@ dashboard:
     light: clair
     dark: sombre
   suite:
+    digest:
+      api: API
+      api_description: Les appels servis par les API sur la période, les endpoints en échec, ceux dépréciés encore appelés et les clients refusés pour leur quota.
+      calls: Appels
+      server_errors: Erreurs serveur
+      client_errors: Erreurs client
+      throttled: Refusés pour quota
+      p95: p95
+      deprecated: 'Déprécié, encore appelé : %endpoint%'
+      sunset: 'Supprimé le %date%'
+      no_sunset: Pas de date de suppression
+      quota: '%consumer% refusé pour son quota'
+      quota_detail: '{1}1 appel refusé sur %calls%|]1,Inf[%count% appels refusés sur %calls%'
+      all_endpoints: Tous les endpoints
+      more_endpoints: '%count% autres endpoints appelés'
+      col:
+        endpoint: Endpoint
+        calls: Appels
+        server_errors: 5xx
+        client_errors: 4xx
+        p95: p95
     summary:
       requests_today: Requêtes aujourd'hui
       error_rate: Taux d'erreur
