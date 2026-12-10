@@ -860,6 +860,27 @@ dashboard:
     light: light
     dark: dark
   suite:
+    digest:
+      api: API
+      api_description: The calls the APIs served over the period, the endpoints that failed, the deprecated ones still called and the consumers refused for their quota.
+      calls: Calls
+      server_errors: Server errors
+      client_errors: Client errors
+      throttled: Refused for quota
+      p95: p95
+      deprecated: 'Deprecated, still called: %endpoint%'
+      sunset: 'Removed on %date%'
+      no_sunset: No removal date
+      quota: '%consumer% refused for its quota'
+      quota_detail: '{1}1 call refused out of %calls%|]1,Inf[%count% calls refused out of %calls%'
+      all_endpoints: All endpoints
+      more_endpoints: '%count% more endpoints called'
+      col:
+        endpoint: Endpoint
+        calls: Calls
+        server_errors: 5xx
+        client_errors: 4xx
+        p95: p95
     summary:
       requests_today: Requests today
       error_rate: Error rate

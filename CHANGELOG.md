@@ -8,6 +8,15 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-10
+
+### Added
+- Tollbooth gives an **API** section to the suite's digests (Flagman), through switchyard-contracts'
+  `Digest\DigestSectionProviderInterface`: the calls the APIs served over the period with their server and client
+  errors, the calls refused for a quota and the p95, the endpoints called with the failing ones first, the deprecated
+  endpoints still called with their removal date, and the consumers refused for their quota. A period without call is
+  left out of the digest. It is registered when monitoring is on and switchyard-contracts 1.8 is installed.
+
 ## [1.10.0] - 2026-12-09
 
 ### Added
