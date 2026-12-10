@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-10
+
 ### Added
 - Tollbooth gives an **API** section to the suite's digests (Flagman), through switchyard-contracts'
   `Digest\DigestSectionProviderInterface`: the calls the APIs served over the period with their server and client
